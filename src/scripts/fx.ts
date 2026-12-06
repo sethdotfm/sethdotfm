@@ -124,7 +124,14 @@ const runes: Effect = {
   enter() {
     for (const el of textTargets()) {
       const letters = splitChars(el).filter((c) => futhark[(c.textContent ?? '').toLowerCase()]);
-      for (const c of letters) c.dataset.r = futhark[c.textContent!.toLowerCase()];
+      for (const c of letters) {
+        c.dataset.r = futhark[c.textContent!.toLowerCase()];
+        // The letter gets its own box so it and the rune can share one grid cell and baseline.
+        const l = document.createElement('span');
+        l.className = 'fx-l';
+        l.textContent = c.textContent;
+        c.replaceChildren(l);
+      }
       runeChars.set(el, letters);
       el.addEventListener('pointerenter', onRuneOver);
       el.addEventListener('pointerleave', onRuneOut);
@@ -206,7 +213,16 @@ const depths: [string, number][] = [
   ['.about-section', -200],
   ['.colophon', -260],
 ];
-type Layer = { el: HTMLElement; z: number; x: number; y: number };
+// Real thickness: each layer gets flat copies stacked behind it, 1px apart.
+const thickness: Record<string, number> = {
+  '.name': 14,
+  '.lede': 6,
+  '.contacts': 6,
+  '.specimen-mark': 18,
+  '.about-section': 6,
+  '.colophon': 4,
+};
+type Layer = { el: HTMLElement; z: number; x: number; y: number; slices: HTMLElement[] };
 let layers: Layer[] = [];
 let yaw = 0;
 let pitch = 0;
@@ -222,6 +238,12 @@ const measure = () => {
     const r = l.el.getBoundingClientRect();
     l.x = r.left + scrollX;
     l.y = r.top + scrollY;
+    for (const s of l.slices) {
+      s.style.left = `${l.x}px`;
+      s.style.top = `${l.y}px`;
+      s.style.width = `${r.width}px`;
+      s.style.height = `${r.height}px`;
+    }
   }
 };
 const render = () => {
@@ -230,8 +252,13 @@ const render = () => {
   document.body.style.perspectiveOrigin = `${cx}px ${cy}px`;
   const turn = `rotateX(${pitch.toFixed(2)}deg) rotateY(${yaw.toFixed(2)}deg)`;
   for (const l of layers) {
-    l.el.style.transformOrigin = `${(cx - l.x).toFixed(1)}px ${(cy - l.y).toFixed(1)}px`;
+    const origin = `${(cx - l.x).toFixed(1)}px ${(cy - l.y).toFixed(1)}px`;
+    l.el.style.transformOrigin = origin;
     l.el.style.transform = `${turn} translateZ(${l.z}px)`;
+    l.slices.forEach((s, k) => {
+      s.style.transformOrigin = origin;
+      s.style.transform = `${turn} translateZ(${l.z - k - 1}px)`;
+    });
   }
 };
 const onResize = () => {
@@ -286,7 +313,20 @@ const orbit: Effect = {
     yaw = 0;
     pitch = 0;
     layers = depths.flatMap(([sel, z]) =>
-      [...document.querySelectorAll<HTMLElement>(sel)].map((el) => ({ el, z, x: 0, y: 0 })),
+      [...document.querySelectorAll<HTMLElement>(sel)].map((el) => {
+        const slices = Array.from({ length: thickness[sel] ?? 4 }, () => {
+          const s = el.cloneNode(true) as HTMLElement;
+          s.removeAttribute('id');
+          s.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+          s.classList.remove('draw');
+          s.classList.add('fx-slice');
+          s.setAttribute('aria-hidden', 'true');
+          s.setAttribute('inert', '');
+          document.body.append(s);
+          return s;
+        });
+        return { el, z, x: 0, y: 0, slices };
+      }),
     );
     measure();
     render();
@@ -311,6 +351,7 @@ const orbit: Effect = {
     for (const l of layers) {
       l.el.style.transform = '';
       l.el.style.transformOrigin = '';
+      for (const s of l.slices) s.remove();
     }
     layers = [];
     document.body.style.perspectiveOrigin = '';

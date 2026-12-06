@@ -88,27 +88,33 @@ html.fx-dark {
   }
 }
 
-/* Runes: the letter stays (transparent) to hold the layout; the rune sits on top */
+/* Runes: letter and rune share one grid cell on a common baseline. The letter (hidden)
+   sets the width; the zero-width rune centers over it, so nothing reflows on hover. */
 .fx-runes .fx-ch[data-r] {
-  position: relative;
+  display: inline-grid;
+  align-items: baseline;
+  justify-items: center;
+}
+.fx-runes .fx-ch[data-r] > .fx-l {
+  grid-area: 1 / 1;
   -webkit-text-fill-color: transparent;
 }
 .fx-runes .fx-ch[data-r]::after {
   content: attr(data-r);
-  position: absolute;
-  left: 50%;
-  top: 0;
-  transform: translateX(-50%);
+  grid-area: 1 / 1;
+  display: flex;
+  justify-content: center;
+  width: 0;
   font-family: 'Noto Sans Runic', sans-serif;
   font-weight: 400;
   -webkit-text-fill-color: currentColor;
   text-shadow: 0 0 14px oklch(0.62 0.12 155 / 0.45);
 }
-.fx-runes .fx-ch.on {
+.fx-runes .fx-ch.on > .fx-l {
   -webkit-text-fill-color: currentColor;
 }
 .fx-runes .fx-ch.on::after {
-  content: none;
+  visibility: hidden;
 }
 .fx-runes :is(.name, .lede, .about-title, .about) {
   cursor: help;
@@ -170,17 +176,28 @@ html.fx-dark {
 .fx-orbit-dragging main {
   cursor: grabbing;
 }
-/* Extruded type: stacked hard shadows read as a block's side face. */
-.fx-orbit .name {
-  text-shadow:
-    0 1px 0 var(--forest), 0 2px 0 var(--forest), 0 3px 0 var(--forest), 0 4px 0 var(--forest),
-    0 5px 0 var(--forest), 0 6px 0 var(--forest), 0 7px 0 var(--forest), 0 8px 0 var(--forest),
-    0 9px 0 var(--forest), 0 10px 0 var(--forest);
+/* Slices: flat copies stacked 1px apart behind each layer give it real thickness. */
+.fx-slice {
+  /* !important beats each layer's own scoped position and margin rules. */
+  position: absolute !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+  pointer-events: none;
+  color: var(--forest);
+  -webkit-text-fill-color: var(--forest);
+  text-decoration-color: var(--forest);
+  border-color: var(--forest) !important;
+  backface-visibility: visible;
 }
-.fx-orbit :is(.lede, .contacts, .about-title, .about, .colophon) {
-  text-shadow: 0 1px 0 var(--forest), 0 2px 0 var(--forest), 0 3px 0 var(--forest);
+.fx-slice * {
+  color: var(--forest) !important;
+  -webkit-text-fill-color: var(--forest) !important;
+  text-decoration-color: var(--forest) !important;
+  border-color: var(--forest) !important;
 }
-.fx-orbit .specimen-mark {
-  filter: drop-shadow(0 3px 0 var(--forest-deep)) drop-shadow(0 3px 0 var(--forest-deep))
-    drop-shadow(0 3px 0 var(--forest-deep));
+svg.fx-slice {
+  color: var(--forest-deep);
+}
+.fx-dark svg.fx-slice {
+  color: oklch(0.6 0.07 155);
 }
