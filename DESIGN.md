@@ -1,0 +1,205 @@
+---
+name: Seth Williams
+description: A specimen sheet for one glyph, Seth's handwritten S, on cool paper with forest green and hairline rules.
+colors:
+  paper: "#F2F2EE"
+  ink: "#1C211E"
+  forest: "#2D4B39"
+  forest-deep: "#163824"
+  stone: "#636963"
+  rule: "#CFD2CE"
+typography:
+  display:
+    fontFamily: "Source Serif 4 Variable, Source Serif 4, Georgia, serif"
+    fontSize: "clamp(3rem, 7.2vw, 6rem)"
+    fontWeight: 400
+    lineHeight: 0.98
+    letterSpacing: "-0.025em"
+  wordmark:
+    fontFamily: "Source Serif 4 Variable, Source Serif 4, Georgia, serif"
+    fontSize: "1.25rem"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "-0.01em"
+  body:
+    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "clamp(1.125rem, 1.4vw, 1.3rem)"
+    fontWeight: 400
+    lineHeight: 1.45
+  label:
+    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  readout:
+    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 600
+    lineHeight: 1.5
+    fontFeature: "tnum"
+spacing:
+  gutter: "clamp(1.25rem, 4vw, 3.5rem)"
+  row: "0.7rem"
+  section: "clamp(3rem, 8vw, 6rem)"
+rounded:
+  focus: "2px"
+components:
+  link:
+    textColor: "{colors.forest}"
+  link-hover:
+    textColor: "{colors.forest-deep}"
+  contact-row:
+    textColor: "{colors.ink}"
+    padding: "0.7rem 0"
+  contact-label:
+    textColor: "{colors.stone}"
+    typography: "{typography.label}"
+  contact-primary:
+    textColor: "{colors.forest}"
+  readout-value:
+    textColor: "{colors.ink}"
+    typography: "{typography.readout}"
+  lockup-mark:
+    textColor: "{colors.forest}"
+    height: "2rem"
+---
+
+# Design system: Seth Williams
+
+## Overview
+
+**Creative North Star: "The Specimen Sheet"**
+
+The page treats Seth's S as a type specimen. The glyph is large, drawn in forest green, and measured with live readouts. One weight slider thickens the mark and the serif name together, so the mark and the wordmark read as one family. Paper, ink and hairlines carry everything else.
+
+The system is flat and quiet. There are no cards, shadows or filled panels. Structure comes from hairline rules, type size and white space. Green marks only the S, the slider and links, so it stays rare.
+
+The mark is Seth's own drawing. The system exists to show it, never to restyle it.
+
+**Key characteristics:**
+- Cool off-white paper, near-black ink, one forest green.
+- Serif for the name, sans for everything else, tabular figures for readouts.
+- One shared weight axis drives stroke and serif weight.
+- Hairline rules instead of boxes.
+- The S writes itself once on load.
+
+## Colors
+
+A cool, nearly neutral paper and ink pair with one deep green. Values are authored in OKLCH in `src/styles/global.css`; the hex values here are the portable equivalents.
+
+### Primary
+- **Forest** (#2D4B39, oklch(0.385 0.062 155)): the S mark, the slider track and thumb, links, text selection background, focus ring, `accent-color`.
+- **Forest deep** (#163824, oklch(0.31 0.055 155)): link hover only.
+
+### Neutral
+- **Paper** (#F2F2EE, oklch(0.958 0.004 125)): page ground, `theme-color`, favicon tile, slider thumb border.
+- **Ink** (#1C211E, oklch(0.235 0.008 155)): body text, the lockup name, readout values.
+- **Stone** (#636963, oklch(0.5 0.012 150)): labels, captions, section titles, readout names. Never for body copy.
+- **Rule** (#CFD2CE, oklch(0.86 0.006 140)): every hairline, and the resting underline on contact links.
+
+### Named rules
+**The Green Is Rare Rule.** Forest appears on the mark, the slider and links. Do not use it for headings, backgrounds, buttons or decoration.
+
+**The Hairline Only Rule.** Separation is a 1px rule in the rule color. No fills, no shadows, no boxes.
+
+## Typography
+
+**Display and wordmark:** Source Serif 4 Variable, with Georgia as fallback.
+**Text, labels and readouts:** Hanken Grotesk Variable, with system-ui as fallback.
+
+**Character:** A bookish serif for the name against a plain grotesk for everything functional. The serif's weight axis is the one that moves.
+
+### Hierarchy
+- **Display** (serif, wght from `--w`, default 400, clamp(3rem, 7.2vw, 6rem), line-height 0.98, tracking -0.025em): the h1 "Seth Williams". Balanced wrapping.
+- **Wordmark** (serif, 500, 1.25rem, tracking -0.01em): the header lockup name. Fixed at 500, it does not follow the slider.
+- **Body** (sans, 400, clamp(1.125rem, 1.4vw, 1.3rem), 1.45): the intro line, capped at 30ch.
+- **Label** (sans, 400, 0.875rem, stone): contact labels, section titles at weight 600, footer.
+- **Readout** (sans, 600 for values, 0.75rem to 0.875rem, tabular figures, stone for names and ink for values): slider ends, weight and stroke numbers, weight captions. Values sit in a fixed-width `output` (2.2em) so digits do not shift.
+
+### The shared weight axis
+One custom property, `--w`, holds a wght value from 200 to 900 (default 400). The h1 uses it as `font-weight`. The mark uses it through `--stroke`.
+
+**Stroke = 1 + wght × 0.0808**, in mark viewBox units. 400 gives 33.4, close to the drawn 33.33. 200 gives 17, 900 gives 74. The formula lives in `global.css` and twice in `index.astro` (the weight list and the slider script), and all three must stay in step. The five-weights row sets `font-variation-settings: 'wght'` on each name from the same list (200, 350, 500, 700, 900).
+
+### Named rules
+**The One Axis Rule.** Mark stroke and serif weight change together or not at all. Do not add a second slider or tie either to a different value.
+
+**The Sans Carries Function Rule.** Anything that is a label, number or control is Hanken Grotesk. The serif is only for names.
+
+## Layout
+
+A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem), also the side padding). The hero fills the viewport below the header (min-height 100svh minus 4.5rem), items centered vertically. The intro takes columns 1 to 6 (max 36rem). The specimen takes columns 7 to 12, at most 74svh tall and 46rem.
+
+At 960px and below the grid collapses to one column. The intro comes first, the mark follows at about 32svh tall, and the slider turns horizontal under it. The five-weights row goes from five columns to two, with the last item spanning both.
+
+On the landing page the header shows the mark alone, because the h1 sits right below it and says the name. Pages without a name-sized h1 use the full lockup.
+
+Spacing is loose and vertical. Contact rows pad 0.7rem top and bottom. Sections are separated by clamp(3rem, 8vw, 6rem).
+
+## Elevation & depth
+
+Flat. Nothing has a shadow. Depth comes from size and from one hairline rule above each list. The only layering is the slider thumb, which has a paper ring and a 1px forest outline.
+
+**The Flat Rule.** Do not add box-shadow, blur or elevation to any element.
+
+## Shapes
+
+Geometry is round and hand-drawn only where Seth drew it. The mark uses round caps and round joins. The slider thumb is a circle (1.125rem). Everything else is rectilinear with no corner radius; the only radius is 2px on the focus ring. The slider track is a 1px line, vertical on desktop.
+
+### The S mark
+- **Path data is never edited.** Two paths, copied from `brand/s-mark.svg`. Only stroke width and color change. Color is `currentColor`, almost always forest.
+- **Round caps and joins**, fill none, `pathLength="1"` on each path so the write-on animation works.
+- **Two viewBoxes.** `tight` (186 404 194 318) fits the default 33.33 stroke and is used in the lockup. `specimen` (166 384 234 358) leaves room for strokes up to about 74 and is used for the large mark and the five-weights row. Use specimen anywhere stroke can vary.
+- **Lockup proportions.** Mark height is 1.6 times the name size (2rem against 1.25rem). Gap is 0.48 times the name size (0.6rem). Name is serif at wght 500. `scripts/build-wordmark.mjs` encodes the same ratios for `brand/wordmark.svg`; keep them in step.
+- **Favicon.** A paper (#F2F2EE) tile with corner radius about 22% of the side, the mark in forest (#2D4B39) at stroke 52, which is heavier than the page default so it holds at 16px. Regenerate with `npm run wordmark`.
+
+## Components
+
+Components are plain elements with rules and type, not boxes.
+
+### Links
+- Forest text, 1px underline offset 0.22em. Hover goes to forest deep with a 2px underline.
+- In the contact list the underline rests in the rule color and turns to the text color on hover. The primary contact (email, listed first) is 1.125rem at weight 600 with a regular underline.
+
+### Contact list
+- A hairline above and below each row. Two columns: 6.5rem label in stone, then the link. No icons.
+
+### Weight slider
+- A vertical 1px forest line with a 1.125rem forest circle thumb, a paper ring and a 1px forest outline. Ends labeled 900 (top) and 200 (bottom). Turns horizontal at 960px and below.
+- Double-click resets to 400. The thumb scales to 1.2 while pressed. Focus uses the global 2px forest ring.
+- Readouts below show Weight and Stroke with tabular figures.
+
+### Focus
+- 2px forest outline, 4px offset (2px on the slider), 2px radius. Do not remove it.
+
+### Motion
+- **Write-on.** On load the S draws along its path: 1100ms, delay 150ms, ease-out `cubic-bezier(0.16, 1, 0.3, 1)`. The top serif stroke draws after, 420ms starting at 1000ms. Only the large specimen mark does this.
+- **Reduced motion.** The animation lives inside `prefers-reduced-motion: no-preference`. With reduced motion the mark shows fully drawn and nothing animates.
+- The slider thumb scale uses the same ease-out at 160ms. Nothing else moves.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** keep the S path data exactly as drawn and vary only stroke width and color.
+- **Do** derive stroke from `--w` with 1 + wght × 0.0808 wherever the mark and serif share a weight.
+- **Do** use hairline rules in the rule color to separate content.
+- **Do** keep green to the mark, the slider and links.
+- **Do** use Hanken Grotesk with tabular figures for any number, label or control.
+- **Do** put the large mark and the name in the same row on wide screens and stack them under 960px.
+- **Do** gate any new motion behind `prefers-reduced-motion: no-preference` with a finished static state.
+
+### Don't:
+- **Don't** redraw, round off or recolor the S beyond forest and ink.
+- **Don't** use cards, shadows, filled panels or rounded containers.
+- **Don't** set body copy or headings in stone or forest.
+- **Don't** center a name over a stack of links; the hero is asymmetric on purpose.
+- **Don't** add decorative imagery, gradients or icons.
+
+## Extending to portfolio and blog
+
+- Use the full lockup in the header on pages whose h1 is not the name. Keep the 12-column grid, the gutter and the 960px breakpoint.
+- Page titles are serif at display weight 400 and size down from the hero clamp. Article text is Source Serif 4 at 400 in ink, 65ch to 70ch wide; navigation, dates, tags and metadata are Hanken Grotesk in stone.
+- Lists of posts or projects are rows between hairlines, like the contact list: a stone label (date or type) in a left column, a forest link on the right. No cards, no thumbnails in boxes.
+- Any new specimen of the mark uses the specimen viewBox. Link color rules stay the same.
+- Do not link to sections that do not exist yet. Placeholder copy stays labeled until Seth replaces it.
+- The slider is for the landing page. Other pages show the mark at the default stroke.
