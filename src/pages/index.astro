@@ -1,0 +1,389 @@
+---
+import '../styles/global.css';
+import SMark from '../components/SMark.astro';
+import { site } from '../content/site';
+
+const weights = [200, 350, 500, 700, 900];
+const strokeFor = (w: number) => Math.round(1 + w * 0.0808);
+const year = new Date().getFullYear();
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site.name}</title>
+    <meta name="description" content={site.intro} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#F2F2EE" />
+    <!-- PLACEHOLDER: remove once site.ts holds real content, so the stand-in links aren't indexed. -->
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <header class="masthead">
+      <a class="lockup" href="/" aria-label={`${site.name}, home`}>
+        <SMark class="lockup-mark" />
+        
+      </a>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="name">
+        <div class="intro">
+          <h1 id="name" class="name">{site.name}</h1>
+          <p class="lede" data-placeholder>{site.intro}</p>
+          <ul class="contacts">
+            {site.contacts.map((c, i) => (
+              <li class:list={[{ primary: i === 0 }]}>
+                <span class="contact-label">{c.label}</span>
+                <a href={c.href} data-placeholder>{c.value}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <figure class="specimen">
+          <SMark class="specimen-mark draw" fit="specimen" label="Seth's handwritten S mark" />
+          <div class="axis">
+            <span class="axis-end" aria-hidden="true">900</span>
+            <input
+              id="weight"
+              class="axis-input"
+              type="range"
+              min="200"
+              max="900"
+              step="1"
+              value="400"
+              aria-label="Weight of the mark and the name"
+              aria-valuetext="Weight 400"
+            />
+            <span class="axis-end" aria-hidden="true">200</span>
+          </div>
+          <figcaption class="readout">
+            <span>Weight <output for="weight" id="w-out">400</output></span>
+            <span>Stroke <output for="weight" id="s-out">33</output></span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="weights" aria-labelledby="weights-title">
+        <h2 id="weights-title" class="section-title">The mark at five weights</h2>
+        <ol class="weight-row">
+          {weights.map((w) => (
+            <li>
+              <SMark class="weight-mark" fit="specimen" stroke={strokeFor(w)} />
+              <span class="weight-name" style={`font-variation-settings: 'wght' ${w}`}>{site.name}</span>
+              <span class="weight-label">{w} · stroke {strokeFor(w)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+    </main>
+
+    <footer class="colophon">
+      <span>© {year} {site.name}</span>
+    </footer>
+
+    <script>
+      const input = document.getElementById('weight') as HTMLInputElement;
+      const wOut = document.getElementById('w-out')!;
+      const sOut = document.getElementById('s-out')!;
+      const root = document.documentElement;
+      const sync = () => {
+        const w = Number(input.value);
+        root.style.setProperty('--w', String(w));
+        wOut.textContent = String(w);
+        sOut.textContent = String(Math.round(1 + w * 0.0808));
+        input.setAttribute('aria-valuetext', `Weight ${w}`);
+      };
+      input.addEventListener('input', sync);
+      input.addEventListener('dblclick', () => {
+        input.value = '400';
+        sync();
+      });
+      sync();
+    </script>
+
+    <style>
+      .masthead {
+        padding: clamp(1.25rem, 3vw, 2rem) var(--gutter) 0;
+      }
+      .lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .lockup :global(.lockup-mark) {
+        height: 2rem;
+        width: auto;
+        color: var(--forest);
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 0 var(--gutter);
+        align-items: center;
+        min-height: calc(100svh - 4.5rem);
+        padding: 0 var(--gutter) clamp(2rem, 5vh, 4rem);
+      }
+      .intro {
+        grid-column: 1 / span 6;
+        max-width: 36rem;
+      }
+      .name {
+        margin: 0 0 1.5rem;
+        font-family: var(--serif);
+        font-size: clamp(3rem, 7.2vw, 6rem);
+        font-weight: var(--w);
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        text-wrap: balance;
+      }
+      .lede {
+        margin: 0 0 2.5rem;
+        max-width: 30ch;
+        font-size: clamp(1.125rem, 1.4vw, 1.3rem);
+        line-height: 1.45;
+      }
+      .contacts {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid var(--rule);
+      }
+      .contacts li {
+        display: grid;
+        grid-template-columns: 6.5rem 1fr;
+        align-items: baseline;
+        padding: 0.7rem 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .contact-label {
+        color: var(--stone);
+        font-size: 0.875rem;
+      }
+      .contacts a {
+        font-size: 1rem;
+        text-decoration-color: var(--stone);
+      }
+      .contacts a:hover {
+        text-decoration-color: currentColor;
+      }
+      .contacts .primary a {
+        font-size: 1.125rem;
+        font-weight: 600;
+        text-decoration: underline;
+      }
+
+      .specimen {
+        grid-column: 7 / span 6;
+        margin: 0;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-rows: 1fr auto;
+        align-items: center;
+        gap: 1rem clamp(1rem, 3vw, 2.5rem);
+        height: min(74svh, 46rem);
+      }
+      .specimen :global(.specimen-mark) {
+        height: 100%;
+        width: 100%;
+        min-height: 0;
+        color: var(--forest);
+      }
+      .axis {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.6rem;
+        height: 78%;
+        font-size: 0.75rem;
+        color: var(--stone);
+        font-variant-numeric: tabular-nums;
+      }
+      .axis-input {
+        flex: 1;
+        writing-mode: vertical-lr;
+        direction: rtl;
+        width: 1.75rem;
+        margin: 0;
+        background: transparent;
+        appearance: none;
+        cursor: ns-resize;
+      }
+      .axis-input::-webkit-slider-runnable-track {
+        width: 1px;
+        background: var(--forest);
+      }
+      .axis-input::-moz-range-track {
+        width: 1px;
+        background: var(--forest);
+      }
+      .axis-input::-webkit-slider-thumb {
+        appearance: none;
+        width: 1.125rem;
+        height: 1.125rem;
+        margin-left: -0.53rem;
+        border-radius: 50%;
+        background: var(--forest);
+        border: 3px solid var(--paper);
+        box-shadow: 0 0 0 1px var(--forest);
+        transition: transform 160ms var(--ease-out);
+      }
+      .axis-input::-moz-range-thumb {
+        width: 1.125rem;
+        height: 1.125rem;
+        border-radius: 50%;
+        background: var(--forest);
+        border: 3px solid var(--paper);
+        box-shadow: 0 0 0 1px var(--forest);
+      }
+      .axis-input:active::-webkit-slider-thumb {
+        transform: scale(1.2);
+      }
+      .axis-input:focus-visible {
+        outline-offset: 2px;
+      }
+      .readout {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: flex-end;
+        gap: 1.5rem;
+        font-size: 0.875rem;
+        color: var(--stone);
+        font-variant-numeric: tabular-nums;
+      }
+      .readout output {
+        display: inline-block;
+        min-width: 2.2em;
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .draw :global(path) {
+          stroke-dasharray: 1 1;
+          animation: write 1100ms var(--ease-out) 150ms both;
+        }
+        .draw :global(path + path) {
+          animation-duration: 420ms;
+          animation-delay: 1000ms;
+        }
+      }
+      @keyframes write {
+        from {
+          stroke-dashoffset: 1;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      .weights {
+        padding: clamp(2.5rem, 5vw, 4rem) var(--gutter) 0;
+      }
+      .section-title {
+        margin: 0 0 1.25rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--stone);
+      }
+      .weight-row {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 2rem var(--gutter);
+        padding-top: 2rem;
+        border-top: 1px solid var(--rule);
+      }
+      .weight-row li {
+        display: grid;
+        justify-items: start;
+        gap: 0.75rem;
+      }
+      .weight-row :global(.weight-mark) {
+        height: clamp(6rem, 12vw, 10rem);
+        width: auto;
+        justify-self: start;
+        color: var(--forest);
+      }
+      .weight-name {
+        font-family: var(--serif);
+        font-size: clamp(1.375rem, 1.8vw, 1.75rem);
+        line-height: 1.1;
+      }
+      .weight-label {
+        font-size: 0.8125rem;
+        color: var(--stone);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .colophon {
+        padding: clamp(3rem, 8vw, 6rem) var(--gutter) 2rem;
+        font-size: 0.875rem;
+        color: var(--stone);
+      }
+
+      @media (max-width: 960px) {
+        .hero {
+          grid-template-columns: 1fr;
+          min-height: auto;
+          padding-top: 1rem;
+          gap: 1.25rem;
+        }
+        .intro,
+        .specimen {
+          grid-column: 1;
+        }
+        .specimen {
+          height: auto;
+          grid-template-columns: 1fr;
+        }
+        .specimen :global(.specimen-mark) {
+          height: min(32svh, 16rem);
+        }
+        .axis {
+          flex-direction: row-reverse;
+          height: auto;
+          width: 100%;
+        }
+        .axis-input {
+          writing-mode: horizontal-tb;
+          direction: ltr;
+          height: 2.75rem;
+          width: auto;
+          cursor: ew-resize;
+        }
+        .axis-input::-webkit-slider-runnable-track {
+          width: auto;
+          height: 1px;
+        }
+        .axis-input::-moz-range-track {
+          width: auto;
+          height: 1px;
+        }
+        .axis-input::-webkit-slider-thumb {
+          margin-left: 0;
+          margin-top: -0.53rem;
+        }
+        .readout {
+          justify-content: flex-start;
+        }
+        .weight-row {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .weight-row li:last-child {
+          grid-column: span 2;
+        }
+      }
+    </style>
+  </body>
+</html>

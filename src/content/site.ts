@@ -1,0 +1,16 @@
+// PLACEHOLDER: every string in this file is a stand-in. Replace with Seth's own words and real handles before publishing.
+export const site = {
+  name: 'Seth Williams',
+  // PLACEHOLDER intro.
+  intro: 'I make small, careful tools and put this mark on the ones I finish.',
+  // PLACEHOLDER: the domain is assumed from the project folder name.
+  url: 'https://seth.fm',
+  contacts: [
+    // PLACEHOLDER: fake address. The first entry is the primary action.
+    { label: 'Email', value: 'hello@example.com', href: 'mailto:hello@example.com' },
+    // PLACEHOLDER handle.
+    { label: 'GitHub', value: 'github.com/your-handle', href: 'https://github.com/your-handle' },
+    // PLACEHOLDER handle.
+    { label: 'LinkedIn', value: 'linkedin.com/in/your-handle', href: 'https://www.linkedin.com/in/your-handle' },
+  ],
+};

@@ -1,0 +1,36 @@
+---
+// Path data comes unchanged from brand/s-mark.svg; never edit the curves, only the stroke.
+interface Props {
+  class?: string;
+  label?: string;
+  /** viewBox padding for heavy strokes: "tight" fits the 33.33 default stroke, "specimen" fits up to ~74 */
+  fit?: 'tight' | 'specimen';
+  stroke?: number;
+}
+const { class: cls, label, fit = 'tight', stroke } = Astro.props;
+const viewBox = fit === 'tight' ? '186 404 194 318' : '166 384 234 358';
+const style = stroke ? `--stroke:${stroke}` : undefined;
+---
+<svg
+  class:list={['s-mark', cls]}
+  viewBox={viewBox}
+  style={style}
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <path pathLength="1" d="M354,454C318,459 270,482 248,517C226,552 296,576 321,597C346,618 316,670 203,705" />
+    <path pathLength="1" d="M363,421L345,500" />
+  </g>
+</svg>
+<style>
+  .s-mark {
+    display: block;
+    overflow: visible;
+  }
+  .s-mark g {
+    stroke-width: var(--stroke, 33.33);
+  }
+</style>
