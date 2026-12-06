@@ -38,13 +38,13 @@ const year = new Date().getFullYear();
         <figure class="specimen">
           <SMark class="specimen-mark draw" fit="specimen" smooth label="Seth's handwritten S mark" />
           <div class="axis">
-            <span class="axis-end" aria-hidden="true">900</span>
+            <span class="axis-end" aria-hidden="true">800</span>
             <input
               id="weight"
               class="axis-input"
               type="range"
               min="200"
-              max="900"
+              max="800"
               step="1"
               value="400"
               aria-label="Weight of the mark and the name"
@@ -53,7 +53,7 @@ const year = new Date().getFullYear();
             <script is:inline>
               // Runs before first paint so the page never flashes the default weight.
               (() => {
-                const w = 200 + Math.floor(Math.random() * 701);
+                const w = 200 + Math.floor(Math.random() * 601);
                 document.getElementById('weight').value = String(w);
                 document.documentElement.style.setProperty('--w', String(w));
               })();
@@ -162,7 +162,6 @@ const year = new Date().getFullYear();
         font-weight: 500;
         line-height: 1.15;
         letter-spacing: -0.015em;
-        text-align: center;
         text-wrap: balance;
       }
       .about {
@@ -347,9 +346,6 @@ const year = new Date().getFullYear();
         /* Justified text at phone width needs more words per line to avoid rivers. */
         .about {
           font-size: 1.125rem;
-        }
-        .about-title {
-          text-align: left;
         }
         .axis-input {
           writing-mode: horizontal-tb;

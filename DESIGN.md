@@ -114,14 +114,14 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 - **Wordmark** (serif, 500): the lockup name in `brand/wordmark.svg`. Fixed at 500, it does not follow the slider.
 - **Body** (sans, 400, clamp(1.125rem, 1.4vw, 1.3rem), 1.45): the intro line, capped at 30ch.
 - **About** (serif, 400, clamp(1.25rem, 1.7vw, 1.5rem), 1.125rem on phones, ink, line-height 1.45, justified with `hyphens: auto`, max 38rem, centered on wide screens): the paragraph in its own section below a full-width hairline under the hero. Serif so it reads as the page's second voice after the name.
-- **Section title** (serif, 500, clamp(1.75rem, 2.6vw, 2.25rem), ink, tracking -0.015em): heads the about section, centered over the paragraph on wide screens, left on phones.
+- **Section title** (serif, 500, clamp(1.75rem, 2.6vw, 2.25rem), ink, tracking -0.015em): heads the about section, left-aligned over the paragraph.
 - **Label** (sans, 400, 0.875rem, stone): contact labels, section titles at weight 600, footer.
 - **Readout** (sans, 600 for values, 0.75rem to 0.875rem, tabular figures, stone for names and ink for values): slider ends, weight and stroke numbers, weight captions. Values sit in a fixed-width `output` (2.2em) so digits do not shift.
 
 ### The shared weight axis
-One custom property, `--w`, holds a wght value from 200 to 900, matching Source Serif 4's axis. Each page load starts it at a random value. The h1 uses it as `font-weight`. The mark uses it through `--stroke`.
+One custom property, `--w`, holds a wght value from 200 to 800, inside Source Serif 4's 200-900 axis. Each page load starts it at a random value. The h1 uses it as `font-weight`. The mark uses it through `--stroke`.
 
-**Stroke = 1 + wght × 0.0808**, in mark viewBox units. 400 gives 33.4, close to the drawn 33.33. 200 gives 17, 900 gives 74. The formula lives in `global.css` and the slider script in `index.astro`; keep them in step.
+**Stroke = 1 + wght × 0.0808**, in mark viewBox units. 400 gives 33.4, close to the drawn 33.33. 200 gives 17, 800 gives 66. The formula lives in `global.css` and the slider script in `index.astro`; keep them in step.
 
 Above a stroke of about 45 the inner side of the lower bend folds into a sharp cusp. The large mark runs through a blur-and-threshold filter (`smooth` on `SMark`) that rounds it: blur stdDeviation is stroke × 0.07, then a steep alpha ramp. The path data stays untouched.
 
@@ -153,7 +153,7 @@ Geometry is round and hand-drawn only where Seth drew it. The mark uses round ca
 ### The S mark
 - **Path data is never edited.** Two paths, copied from `brand/s-mark.svg`. Only stroke width and color change. Color is `currentColor`, almost always forest.
 - **Round caps and joins**, fill none, `pathLength="1"` on each path so the write-on animation works.
-- **Two viewBoxes.** `tight` (186 404 194 318) fits the default 33.33 stroke and is used in the lockup. `specimen` (158 376 250 374) leaves room for strokes up to 82 (more than the 74 the slider reaches) and is used for the large mark. Use specimen anywhere stroke can vary.
+- **Two viewBoxes.** `tight` (186 404 194 318) fits the default 33.33 stroke and is used in the lockup. `specimen` (158 376 250 374) leaves room for strokes up to 82 (more than the 66 the slider reaches) and is used for the large mark. Use specimen anywhere stroke can vary.
 - **Lockup proportions.** Mark height is 1.6 times the name size (2rem against 1.25rem). Gap is 0.48 times the name size (0.6rem). Name is serif at wght 500. `scripts/build-wordmark.mjs` encodes the same ratios for `brand/wordmark.svg`; keep them in step.
 - **Favicon.** A paper (#F2F2EE) tile with corner radius about 22% of the side, the mark in forest (#2D4B39) at stroke 52, which is heavier than the page default so it holds at 16px. Regenerate with `npm run wordmark`.
 
@@ -169,7 +169,7 @@ Components are plain elements with rules and type, not boxes.
 - A hairline above and below each row. Two columns: 6.5rem label in stone, then the link. No icons.
 
 ### Weight slider
-- A vertical 1px forest line with a 1.125rem forest circle thumb, a paper ring and a 1px forest outline. Ends labeled 900 (top) and 200 (bottom). Turns horizontal at 960px and below.
+- A vertical 1px forest line with a 1.125rem forest circle thumb, a paper ring and a 1px forest outline. Ends labeled 800 (top) and 200 (bottom). Turns horizontal at 960px and below.
 - Double-click resets to 400. The thumb scales to 1.2 while pressed. Focus uses the global 2px forest ring.
 - Readouts below show Weight and Stroke with tabular figures.
 
