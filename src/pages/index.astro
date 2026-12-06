@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import '../styles/fx.css';
+import '@fontsource/noto-sans-runic';
 import SMark from '../components/SMark.astro';
 import { site } from '../content/site';
 
@@ -15,7 +17,8 @@ const year = new Date().getFullYear();
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#F2F2EE" />
+    <meta name="theme-color" content="#F2F2EE" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141815" media="(prefers-color-scheme: dark)" />
     <!-- PLACEHOLDER: remove once site.ts holds real content, so the stand-in links aren't indexed. -->
     <meta name="robots" content="noindex" />
   </head>
@@ -27,12 +30,6 @@ const year = new Date().getFullYear();
         <feTile result="grid" />
         <feComposite in="SourceGraphic" in2="grid" operator="in" />
         <feMorphology operator="dilate" radius="5" />
-      </filter>
-      <filter id="fx-wave" x="-5%" y="-5%" width="110%" height="110%">
-        <feTurbulence type="turbulence" baseFrequency="0.008 0.03" numOctaves="2" seed="3">
-          <animate id="fx-wave-anim" attributeName="baseFrequency" dur="7s" values="0.008 0.03;0.014 0.05;0.008 0.03" repeatCount="indefinite" />
-        </feTurbulence>
-        <feDisplacementMap in="SourceGraphic" scale="22" xChannelSelector="R" yChannelSelector="G" />
       </filter>
     </svg>
     <main>
@@ -89,7 +86,7 @@ const year = new Date().getFullYear();
               class="fx-input"
               type="range"
               min="0"
-              max="6"
+              max="7"
               step="1"
               value="0"
               aria-label="Effects"
@@ -98,15 +95,18 @@ const year = new Date().getFullYear();
             <script is:inline>
               // The normal stop lands somewhere new on every load; the other stops fill in around it.
               (() => {
-                const effects = ['pixel', 'invert', 'mirror', 'roll', 'wave', 'split'];
-                const home = Math.floor(Math.random() * 7);
+                const effects = ['pixel', 'dark', 'mirror', 'split', 'runes', 'scatter', 'orbit'];
+                const home = Math.floor(Math.random() * 8);
                 effects.splice(home, 0, 'none');
                 const input = document.getElementById('fx');
                 input.dataset.stops = effects.join(' ');
-                input.value = String(home);
+                // A dark system setting opens on the dark stop instead of normal.
+                const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+                input.value = String(dark ? effects.indexOf('dark') : home);
+                if (dark) document.documentElement.classList.add('fx-dark');
               })();
             </script>
-            <span class="fx-ticks" aria-hidden="true">{Array.from({ length: 7 }, () => <i />)}</span>
+            <span class="fx-ticks" aria-hidden="true">{Array.from({ length: 8 }, () => <i />)}</span>
           </div>
         </figure>
       </section>
@@ -124,6 +124,8 @@ const year = new Date().getFullYear();
     </footer>
 
     <script>
+      import { initFx } from '../scripts/fx';
+
       const input = document.getElementById('weight') as HTMLInputElement;
       const wOut = document.getElementById('w-out')!;
       const sOut = document.getElementById('s-out')!;
@@ -155,31 +157,7 @@ const year = new Date().getFullYear();
 
       let intro = 0;
       const stopIntro = () => cancelAnimationFrame(intro);
-      const fx = document.getElementById('fx') as HTMLInputElement;
-      const stops = (fx.dataset.stops ?? 'none').split(' ');
-      const names: Record<string, string> = {
-        none: 'Normal',
-        pixel: 'Pixels',
-        invert: 'Inverted',
-        mirror: 'Mirror',
-        roll: 'Barrel roll',
-        wave: 'Wave',
-        split: 'Split',
-      };
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.getElementById('fx-wave-anim')?.remove();
-      const applyFx = () => {
-        const effect = stops[Number(fx.value)] ?? 'none';
-        for (const e of stops) root.classList.toggle(`fx-${e}`, e === effect && e !== 'none');
-        if (effect === 'roll') {
-          // Restart the roll on every arrival.
-          root.classList.remove('fx-roll');
-          void root.offsetWidth;
-          root.classList.add('fx-roll');
-        }
-        fx.setAttribute('aria-valuetext', names[effect] ?? effect);
-      };
-      fx.addEventListener('input', applyFx);
-      applyFx();
+      initFx();
 
       input.addEventListener('pointerdown', stopIntro);
       input.addEventListener('keydown', stopIntro);
@@ -471,38 +449,6 @@ const year = new Date().getFullYear();
         position: absolute;
         width: 0;
         height: 0;
-      }
-
-      :global(.fx-target) {
-        transition: transform 600ms var(--ease-out);
-      }
-      :global(html) {
-        transition: filter 500ms var(--ease-out);
-      }
-      :global(html.fx-invert) {
-        filter: invert(1) hue-rotate(180deg);
-      }
-      :global(.fx-pixel .fx-target) {
-        filter: url(#fx-pixel);
-      }
-      :global(.fx-wave .fx-target) {
-        filter: url(#fx-wave);
-      }
-      :global(.fx-mirror .fx-target) {
-        transform: scaleX(-1);
-      }
-      :global(.fx-split .fx-target) {
-        filter: drop-shadow(-3px 0 0 oklch(0.62 0.24 15 / 0.7)) drop-shadow(3px 0 0 oklch(0.72 0.14 215 / 0.7));
-      }
-      @media (prefers-reduced-motion: no-preference) {
-        :global(.fx-roll .fx-target) {
-          animation: barrel-roll 1100ms cubic-bezier(0.65, 0, 0.35, 1);
-        }
-      }
-      @keyframes barrel-roll {
-        to {
-          transform: rotate(360deg);
-        }
       }
 
       @media (max-width: 960px) {
