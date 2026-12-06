@@ -67,8 +67,11 @@ const year = new Date().getFullYear();
         </figure>
       </section>
 
-      <section class="about-section" aria-label="About">
-        <p class="about" data-placeholder>{site.about}</p>
+      <section class="about-section" aria-labelledby="about-title">
+        <div class="about-inner">
+          <h2 id="about-title" class="about-title" data-placeholder>{site.aboutTitle}</h2>
+          <p class="about" data-placeholder>{site.about}</p>
+        </div>
       </section>
     </main>
 
@@ -142,13 +145,28 @@ const year = new Date().getFullYear();
         border-bottom: 1px solid var(--rule);
       }
       .about-section {
+        /* Positioned so it paints above the hero's layer, where the phone layout's background S lives. */
+        position: relative;
         margin: 0 var(--gutter);
         padding: clamp(2.5rem, 6vw, 4.5rem) 0 0;
         border-top: 1px solid var(--rule);
       }
+      .about-inner {
+        max-width: 38rem;
+        margin: 0 auto;
+      }
+      .about-title {
+        margin: 0 0 1.25rem;
+        font-family: var(--serif);
+        font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+        font-weight: 500;
+        line-height: 1.15;
+        letter-spacing: -0.015em;
+        text-align: center;
+        text-wrap: balance;
+      }
       .about {
         margin: 0;
-        max-width: 38rem;
         text-align: justify;
         hyphens: auto;
         font-family: var(--serif);
@@ -329,6 +347,9 @@ const year = new Date().getFullYear();
         /* Justified text at phone width needs more words per line to avoid rivers. */
         .about {
           font-size: 1.125rem;
+        }
+        .about-title {
+          text-align: left;
         }
         .axis-input {
           writing-mode: horizontal-tb;
