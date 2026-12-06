@@ -51,11 +51,15 @@ const year = new Date().getFullYear();
               aria-valuetext="Weight 400"
             />
             <script is:inline>
-              // Runs before first paint so the page never flashes the default weight.
+              // Runs before first paint: picks the target weight and paints the start weight (200)
+              // so the page never flashes the default. The module script animates to the target.
               (() => {
+                const input = document.getElementById('weight');
                 const w = 200 + Math.floor(Math.random() * 601);
-                document.getElementById('weight').value = String(w);
-                document.documentElement.style.setProperty('--w', String(w));
+                const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                input.dataset.target = String(w);
+                input.value = still ? String(w) : '200';
+                document.documentElement.style.setProperty('--w', input.value);
               })();
             </script>
             <span class="axis-end" aria-hidden="true">200</span>
@@ -95,12 +99,43 @@ const year = new Date().getFullYear();
         blur?.setAttribute('stdDeviation', (stroke * 0.07).toFixed(2));
         input.setAttribute('aria-valuetext', `Weight ${w}`);
       };
+      // CSS `ease`, cubic-bezier(0.25, 0.1, 0.25, 1), solved for y at time t.
+      const ease = (t: number) => {
+        const [x1, y1, x2, y2] = [0.25, 0.1, 0.25, 1];
+        const bez = (u: number, a: number, b: number) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
+        let lo = 0;
+        let hi = 1;
+        for (let i = 0; i < 20; i++) {
+          const mid = (lo + hi) / 2;
+          if (bez(mid, x1, x2) < t) lo = mid;
+          else hi = mid;
+        }
+        return bez((lo + hi) / 2, y1, y2);
+      };
+
+      let intro = 0;
+      const stopIntro = () => cancelAnimationFrame(intro);
+      input.addEventListener('pointerdown', stopIntro);
+      input.addEventListener('keydown', stopIntro);
       input.addEventListener('input', sync);
       input.addEventListener('dblclick', () => {
         input.value = '400';
         sync();
       });
+
+      const from = Number(input.value);
+      const to = Number(input.dataset.target ?? from);
       sync();
+      if (to !== from) {
+        const start = performance.now();
+        const step = (now: number) => {
+          const t = Math.min(1, (now - start) / 500);
+          input.value = String(Math.round(from + (to - from) * ease(t)));
+          sync();
+          if (t < 1) intro = requestAnimationFrame(step);
+        };
+        intro = requestAnimationFrame(step);
+      }
     </script>
 
     <style>
