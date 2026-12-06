@@ -20,12 +20,27 @@ const year = new Date().getFullYear();
     <meta name="robots" content="noindex" />
   </head>
   <body>
+    <svg class="fx-defs" aria-hidden="true" width="0" height="0">
+      <filter id="fx-pixel" x="0" y="0" width="100%" height="100%">
+        <feFlood x="4" y="4" width="2" height="2" />
+        <feComposite width="10" height="10" />
+        <feTile result="grid" />
+        <feComposite in="SourceGraphic" in2="grid" operator="in" />
+        <feMorphology operator="dilate" radius="5" />
+      </filter>
+      <filter id="fx-wave" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="turbulence" baseFrequency="0.008 0.03" numOctaves="2" seed="3">
+          <animate id="fx-wave-anim" attributeName="baseFrequency" dur="7s" values="0.008 0.03;0.014 0.05;0.008 0.03" repeatCount="indefinite" />
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" scale="22" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
     <main>
       <section class="hero" aria-labelledby="name">
         <div class="intro">
-          <h1 id="name" class="name">{site.name.split(' ').map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}</h1>
-          <p class="lede" data-placeholder>{site.intro}</p>
-          <ul class="contacts">
+          <h1 id="name" class="name fx-target">{site.name.split(' ').map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}</h1>
+          <p class="lede fx-target" data-placeholder>{site.intro}</p>
+          <ul class="contacts fx-target">
             {site.contacts.map((c, i) => (
               <li class:list={[{ primary: i === 0 }]}>
                 <span class="contact-label">{c.label}</span>
@@ -36,7 +51,7 @@ const year = new Date().getFullYear();
         </div>
 
         <figure class="specimen">
-          <SMark class="specimen-mark draw" fit="specimen" smooth label="Seth's handwritten S mark" />
+          <SMark class="specimen-mark draw fx-target" fit="specimen" smooth label="Seth's handwritten S mark" />
           <div class="axis">
             <span class="axis-end" aria-hidden="true">800</span>
             <input
@@ -64,14 +79,39 @@ const year = new Date().getFullYear();
             </script>
             <span class="axis-end" aria-hidden="true">200</span>
           </div>
-          <figcaption class="readout">
+          <div class="readout">
             <span>Weight <output for="weight" id="w-out">400</output></span>
             <span>Stroke <output for="weight" id="s-out">33</output></span>
-          </figcaption>
+          </div>
+          <div class="fx">
+            <input
+              id="fx"
+              class="fx-input"
+              type="range"
+              min="0"
+              max="6"
+              step="1"
+              value="0"
+              aria-label="Effects"
+              aria-valuetext="Normal"
+            />
+            <script is:inline>
+              // The normal stop lands somewhere new on every load; the other stops fill in around it.
+              (() => {
+                const effects = ['pixel', 'invert', 'mirror', 'roll', 'wave', 'split'];
+                const home = Math.floor(Math.random() * 7);
+                effects.splice(home, 0, 'none');
+                const input = document.getElementById('fx');
+                input.dataset.stops = effects.join(' ');
+                input.value = String(home);
+              })();
+            </script>
+            <span class="fx-ticks" aria-hidden="true">{Array.from({ length: 7 }, () => <i />)}</span>
+          </div>
         </figure>
       </section>
 
-      <section class="about-section" aria-labelledby="about-title">
+      <section class="about-section fx-target" aria-labelledby="about-title">
         <div class="about-inner">
           <h2 id="about-title" class="about-title" data-placeholder>{site.aboutTitle}</h2>
           <p class="about" data-placeholder>{site.about}</p>
@@ -115,6 +155,32 @@ const year = new Date().getFullYear();
 
       let intro = 0;
       const stopIntro = () => cancelAnimationFrame(intro);
+      const fx = document.getElementById('fx') as HTMLInputElement;
+      const stops = (fx.dataset.stops ?? 'none').split(' ');
+      const names: Record<string, string> = {
+        none: 'Normal',
+        pixel: 'Pixels',
+        invert: 'Inverted',
+        mirror: 'Mirror',
+        roll: 'Barrel roll',
+        wave: 'Wave',
+        split: 'Split',
+      };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.getElementById('fx-wave-anim')?.remove();
+      const applyFx = () => {
+        const effect = stops[Number(fx.value)] ?? 'none';
+        for (const e of stops) root.classList.toggle(`fx-${e}`, e === effect && e !== 'none');
+        if (effect === 'roll') {
+          // Restart the roll on every arrival.
+          root.classList.remove('fx-roll');
+          void root.offsetWidth;
+          root.classList.add('fx-roll');
+        }
+        fx.setAttribute('aria-valuetext', names[effect] ?? effect);
+      };
+      fx.addEventListener('input', applyFx);
+      applyFx();
+
       input.addEventListener('pointerdown', stopIntro);
       input.addEventListener('keydown', stopIntro);
       input.addEventListener('input', sync);
@@ -230,7 +296,7 @@ const year = new Date().getFullYear();
         margin: 0;
         display: grid;
         grid-template-columns: 1fr auto;
-        grid-template-rows: 1fr auto;
+        grid-template-rows: 1fr auto auto;
         align-items: center;
         gap: 1rem clamp(1rem, 3vw, 2.5rem);
         height: min(74svh, 46rem);
@@ -296,6 +362,7 @@ const year = new Date().getFullYear();
       }
       .readout {
         grid-column: 1 / -1;
+        grid-row: 3;
         display: flex;
         justify-content: flex-end;
         gap: 1.5rem;
@@ -334,6 +401,108 @@ const year = new Date().getFullYear();
         text-align: center;
         font-size: 0.875rem;
         color: var(--stone);
+      }
+
+      /* Effects slider: deliberately unlabeled on screen. */
+      .fx {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: center;
+        position: relative;
+        width: min(15rem, 70%);
+        padding-bottom: 0.5rem;
+      }
+      .fx-input {
+        display: block;
+        width: 100%;
+        height: 1.75rem;
+        margin: 0;
+        background: transparent;
+        appearance: none;
+        cursor: ew-resize;
+      }
+      .fx-input::-webkit-slider-runnable-track {
+        height: 1px;
+        background: var(--rule);
+      }
+      .fx-input::-moz-range-track {
+        height: 1px;
+        background: var(--rule);
+      }
+      .fx-input::-webkit-slider-thumb {
+        appearance: none;
+        width: 0.875rem;
+        height: 0.875rem;
+        margin-top: -0.41rem;
+        border-radius: 50%;
+        background: var(--paper);
+        border: 1px solid var(--forest);
+        transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out);
+      }
+      .fx-input::-moz-range-thumb {
+        width: 0.875rem;
+        height: 0.875rem;
+        border-radius: 50%;
+        background: var(--paper);
+        border: 1px solid var(--forest);
+      }
+      .fx-input:hover::-webkit-slider-thumb,
+      .fx-input:active::-webkit-slider-thumb {
+        background: var(--forest);
+        transform: scale(1.15);
+      }
+      .fx-ticks {
+        position: absolute;
+        left: 0.4375rem;
+        right: 0.4375rem;
+        bottom: 0;
+        display: flex;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .fx-ticks i {
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: var(--stone);
+        opacity: 0.6;
+      }
+      .fx-defs {
+        position: absolute;
+        width: 0;
+        height: 0;
+      }
+
+      :global(.fx-target) {
+        transition: transform 600ms var(--ease-out);
+      }
+      :global(html) {
+        transition: filter 500ms var(--ease-out);
+      }
+      :global(html.fx-invert) {
+        filter: invert(1) hue-rotate(180deg);
+      }
+      :global(.fx-pixel .fx-target) {
+        filter: url(#fx-pixel);
+      }
+      :global(.fx-wave .fx-target) {
+        filter: url(#fx-wave);
+      }
+      :global(.fx-mirror .fx-target) {
+        transform: scaleX(-1);
+      }
+      :global(.fx-split .fx-target) {
+        filter: drop-shadow(-3px 0 0 oklch(0.62 0.24 15 / 0.7)) drop-shadow(3px 0 0 oklch(0.72 0.14 215 / 0.7));
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        :global(.fx-roll .fx-target) {
+          animation: barrel-roll 1100ms cubic-bezier(0.65, 0, 0.35, 1);
+        }
+      }
+      @keyframes barrel-roll {
+        to {
+          transform: rotate(360deg);
+        }
       }
 
       @media (max-width: 960px) {
@@ -376,7 +545,14 @@ const year = new Date().getFullYear();
           margin-top: 2.5rem;
         }
         .readout {
+          grid-row: auto;
           justify-content: flex-start;
+        }
+        .fx {
+          grid-row: auto;
+          grid-column: auto;
+          width: 100%;
+          margin-top: 1.5rem;
         }
         /* Justified text at phone width needs more words per line to avoid rivers. */
         .about {
