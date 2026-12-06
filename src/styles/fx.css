@@ -153,20 +153,16 @@ html.fx-dark {
   will-change: transform;
 }
 
-/* Orbit: each layer pivots about the viewport center at its own depth (see fx.ts) */
-.fx-orbit body {
-  perspective: 1400px;
-  overflow-x: clip;
+/* Orbit: a WebGL copy of the page (see orbit3d.ts) stands in for the layers once it has drawn.
+   The sliders stay real so they keep working. */
+.fx-orbit-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
-.fx-orbit :is(main, .hero, .intro, .specimen) {
-  transform-style: preserve-3d;
-}
-.fx-orbit .hero {
-  overflow: visible;
-  isolation: auto;
-}
-.fx-orbit .fx-target {
-  transition: none;
+.fx-orbit-ready :is(.name, .lede, .contacts, .specimen-mark, .about-section, .colophon) {
+  visibility: hidden;
 }
 .fx-orbit main {
   cursor: grab;
@@ -175,29 +171,4 @@ html.fx-dark {
 }
 .fx-orbit-dragging main {
   cursor: grabbing;
-}
-/* Slices: flat copies stacked 1px apart behind each layer give it real thickness. */
-.fx-slice {
-  /* !important beats each layer's own scoped position and margin rules. */
-  position: absolute !important;
-  margin: 0 !important;
-  box-sizing: border-box;
-  pointer-events: none;
-  color: var(--forest);
-  -webkit-text-fill-color: var(--forest);
-  text-decoration-color: var(--forest);
-  border-color: var(--forest) !important;
-  backface-visibility: visible;
-}
-.fx-slice * {
-  color: var(--forest) !important;
-  -webkit-text-fill-color: var(--forest) !important;
-  text-decoration-color: var(--forest) !important;
-  border-color: var(--forest) !important;
-}
-svg.fx-slice {
-  color: var(--forest-deep);
-}
-.fx-dark svg.fx-slice {
-  color: oklch(0.6 0.07 155);
 }

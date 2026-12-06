@@ -1,5 +1,6 @@
 // The unlabeled effects slider. Each stop toggles `fx-<name>` on <html>; stops with behavior
 // get enter/leave hooks. Effects never touch the sliders, so the visitor can always slide back.
+import type { OrbitLayer, OrbitScene } from './orbit3d';
 
 type Effect = { enter?: () => void; leave?: () => void };
 
@@ -203,67 +204,32 @@ const scatter: Effect = {
 
 /* ---------- Orbit: layers at depth around one world point; drag orbits the camera ---------- */
 
-// Depth per layer in px; positive comes toward the viewer. The sliders are not layers,
-// so they stay flat and usable.
-const depths: [string, number][] = [
-  ['.name', 160],
-  ['.lede', 90],
-  ['.contacts', 30],
-  ['.specimen-mark', -120],
-  ['.about-section', -200],
-  ['.colophon', -260],
+// Depth per layer in px; positive comes toward the viewer. `depth` is how thick its solids are.
+// The sliders are not layers, so they stay flat and usable.
+const orbitLayers: OrbitLayer[] = [
+  { sel: '.name', z: 160, depth: 28 },
+  { sel: '.lede', z: 90, depth: 8 },
+  { sel: '.contacts', z: 30, depth: 6 },
+  { sel: '.specimen-mark', z: -120, depth: 48 },
+  { sel: '.about-section', z: -200, depth: 6 },
+  { sel: '.colophon', z: -260, depth: 4 },
 ];
-// Real thickness: each layer gets flat copies stacked behind it, 1px apart.
-const thickness: Record<string, number> = {
-  '.name': 14,
-  '.lede': 6,
-  '.contacts': 6,
-  '.specimen-mark': 18,
-  '.about-section': 6,
-  '.colophon': 4,
-};
-type Layer = { el: HTMLElement; z: number; x: number; y: number; slices: HTMLElement[] };
-let layers: Layer[] = [];
+let stage: OrbitScene | null = null;
 let yaw = 0;
 let pitch = 0;
 let vel = { yaw: 0, pitch: 0 };
 let dragging = false;
 let last = { x: 0, y: 0 };
 let spinFrame = 0;
+let rebuildFrame = 0;
 
-// Untransformed page positions, so every layer can pivot about the same point.
-const measure = () => {
-  for (const l of layers) l.el.style.transform = '';
-  for (const l of layers) {
-    const r = l.el.getBoundingClientRect();
-    l.x = r.left + scrollX;
-    l.y = r.top + scrollY;
-    for (const s of l.slices) {
-      s.style.left = `${l.x}px`;
-      s.style.top = `${l.y}px`;
-      s.style.width = `${r.width}px`;
-      s.style.height = `${r.height}px`;
-    }
-  }
-};
-const render = () => {
-  const cx = scrollX + innerWidth / 2;
-  const cy = scrollY + innerHeight / 2;
-  document.body.style.perspectiveOrigin = `${cx}px ${cy}px`;
-  const turn = `rotateX(${pitch.toFixed(2)}deg) rotateY(${yaw.toFixed(2)}deg)`;
-  for (const l of layers) {
-    const origin = `${(cx - l.x).toFixed(1)}px ${(cy - l.y).toFixed(1)}px`;
-    l.el.style.transformOrigin = origin;
-    l.el.style.transform = `${turn} translateZ(${l.z}px)`;
-    l.slices.forEach((s, k) => {
-      s.style.transformOrigin = origin;
-      s.style.transform = `${turn} translateZ(${l.z - k - 1}px)`;
-    });
-  }
-};
-const onResize = () => {
-  measure();
-  render();
+const render = () => stage?.render(yaw, pitch);
+const rebuild = () => {
+  cancelAnimationFrame(rebuildFrame);
+  rebuildFrame = requestAnimationFrame(async () => {
+    await stage?.rebuild();
+    render();
+  });
 };
 const coast = () => {
   if (dragging) return;
@@ -309,37 +275,29 @@ const onOrbitReset = (e: MouseEvent) => {
 };
 
 const orbit: Effect = {
-  enter() {
+  async enter() {
     yaw = 0;
     pitch = 0;
-    layers = depths.flatMap(([sel, z]) =>
-      [...document.querySelectorAll<HTMLElement>(sel)].map((el) => {
-        const slices = Array.from({ length: thickness[sel] ?? 4 }, () => {
-          const s = el.cloneNode(true) as HTMLElement;
-          s.removeAttribute('id');
-          s.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
-          s.classList.remove('draw');
-          s.classList.add('fx-slice');
-          s.setAttribute('aria-hidden', 'true');
-          s.setAttribute('inert', '');
-          document.body.append(s);
-          return s;
-        });
-        return { el, z, x: 0, y: 0, slices };
-      }),
-    );
-    measure();
+    const { OrbitScene } = await import('./orbit3d');
+    if (!root.classList.contains('fx-orbit')) return;
+    stage = new OrbitScene(orbitLayers);
+    await stage.rebuild();
+    if (stage.disposed) return;
     render();
+    // Swap the page for the canvas only once the canvas can stand in for it.
+    root.classList.add('fx-orbit-ready');
     addEventListener('pointerdown', onOrbitDown);
     addEventListener('pointermove', onOrbitMove);
     addEventListener('pointerup', onOrbitUp);
     addEventListener('pointercancel', onOrbitUp);
     addEventListener('dblclick', onOrbitReset);
     addEventListener('scroll', render, { passive: true });
-    addEventListener('resize', onResize);
+    addEventListener('resize', rebuild);
+    document.getElementById('weight')?.addEventListener('input', rebuild);
   },
   leave() {
     cancelAnimationFrame(spinFrame);
+    cancelAnimationFrame(rebuildFrame);
     dragging = false;
     removeEventListener('pointerdown', onOrbitDown);
     removeEventListener('pointermove', onOrbitMove);
@@ -347,15 +305,11 @@ const orbit: Effect = {
     removeEventListener('pointercancel', onOrbitUp);
     removeEventListener('dblclick', onOrbitReset);
     removeEventListener('scroll', render);
-    removeEventListener('resize', onResize);
-    for (const l of layers) {
-      l.el.style.transform = '';
-      l.el.style.transformOrigin = '';
-      for (const s of l.slices) s.remove();
-    }
-    layers = [];
-    document.body.style.perspectiveOrigin = '';
-    root.classList.remove('fx-orbit-dragging');
+    removeEventListener('resize', rebuild);
+    document.getElementById('weight')?.removeEventListener('input', rebuild);
+    stage?.dispose();
+    stage = null;
+    root.classList.remove('fx-orbit-dragging', 'fx-orbit-ready');
   },
 };
 
