@@ -3,6 +3,9 @@ export const site = {
   name: 'Seth Williams',
   // PLACEHOLDER intro.
   intro: 'I make small, careful tools and put this mark on the ones I finish.',
+  // PLACEHOLDER paragraph.
+  about:
+    'Most of what I build is for my own hands first: small utilities, scripts and objects that do one job well. When something earns a place in daily use, it gets the S. A portfolio and a few notes on how these things get made are on the way.',
   // PLACEHOLDER: the domain is assumed from the project folder name.
   url: 'https://seth.fm',
   contacts: [

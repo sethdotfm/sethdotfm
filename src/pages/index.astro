@@ -3,8 +3,6 @@ import '../styles/global.css';
 import SMark from '../components/SMark.astro';
 import { site } from '../content/site';
 
-const weights = [200, 350, 500, 700, 900];
-const strokeFor = (w: number) => Math.round(1 + w * 0.0808);
 const year = new Date().getFullYear();
 ---
 <!doctype html>
@@ -22,13 +20,6 @@ const year = new Date().getFullYear();
     <meta name="robots" content="noindex" />
   </head>
   <body>
-    <header class="masthead">
-      <a class="lockup" href="/" aria-label={`${site.name}, home`}>
-        <SMark class="lockup-mark" />
-        
-      </a>
-    </header>
-
     <main>
       <section class="hero" aria-labelledby="name">
         <div class="intro">
@@ -42,43 +33,39 @@ const year = new Date().getFullYear();
               </li>
             ))}
           </ul>
+          <p class="about" data-placeholder>{site.about}</p>
         </div>
 
         <figure class="specimen">
-          <SMark class="specimen-mark draw" fit="specimen" label="Seth's handwritten S mark" />
+          <SMark class="specimen-mark draw" fit="specimen" smooth label="Seth's handwritten S mark" />
           <div class="axis">
-            <span class="axis-end" aria-hidden="true">900</span>
+            <span class="axis-end" aria-hidden="true">1000</span>
             <input
               id="weight"
               class="axis-input"
               type="range"
-              min="200"
-              max="900"
+              min="100"
+              max="1000"
               step="1"
               value="400"
               aria-label="Weight of the mark and the name"
               aria-valuetext="Weight 400"
             />
-            <span class="axis-end" aria-hidden="true">200</span>
+            <script is:inline>
+              // Runs before first paint so the page never flashes the default weight.
+              (() => {
+                const w = 100 + Math.floor(Math.random() * 901);
+                document.getElementById('weight').value = String(w);
+                document.documentElement.style.setProperty('--w', String(w));
+              })();
+            </script>
+            <span class="axis-end" aria-hidden="true">100</span>
           </div>
           <figcaption class="readout">
             <span>Weight <output for="weight" id="w-out">400</output></span>
             <span>Stroke <output for="weight" id="s-out">33</output></span>
           </figcaption>
         </figure>
-      </section>
-
-      <section class="weights" aria-labelledby="weights-title">
-        <h2 id="weights-title" class="section-title">The mark at five weights</h2>
-        <ol class="weight-row">
-          {weights.map((w) => (
-            <li>
-              <SMark class="weight-mark" fit="specimen" stroke={strokeFor(w)} />
-              <span class="weight-name" style={`font-variation-settings: 'wght' ${w}`}>{site.name}</span>
-              <span class="weight-label">{w} · stroke {strokeFor(w)}</span>
-            </li>
-          ))}
-        </ol>
       </section>
 
     </main>
@@ -91,12 +78,16 @@ const year = new Date().getFullYear();
       const input = document.getElementById('weight') as HTMLInputElement;
       const wOut = document.getElementById('w-out')!;
       const sOut = document.getElementById('s-out')!;
+      const blur = document.getElementById('s-smooth-blur');
       const root = document.documentElement;
       const sync = () => {
         const w = Number(input.value);
+        const stroke = 1 + w * 0.0808;
         root.style.setProperty('--w', String(w));
         wOut.textContent = String(w);
-        sOut.textContent = String(Math.round(1 + w * 0.0808));
+        sOut.textContent = String(Math.round(stroke));
+        // Blur radius tracks stroke so the threshold rounds inner cusps at any weight.
+        blur?.setAttribute('stdDeviation', (stroke * 0.07).toFixed(2));
         input.setAttribute('aria-valuetext', `Weight ${w}`);
       };
       input.addEventListener('input', sync);
@@ -108,28 +99,12 @@ const year = new Date().getFullYear();
     </script>
 
     <style>
-      .masthead {
-        padding: clamp(1.25rem, 3vw, 2rem) var(--gutter) 0;
-      }
-      .lockup {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.6rem;
-        color: var(--ink);
-        text-decoration: none;
-      }
-      .lockup :global(.lockup-mark) {
-        height: 2rem;
-        width: auto;
-        color: var(--forest);
-      }
-
       .hero {
         display: grid;
         grid-template-columns: repeat(12, minmax(0, 1fr));
         gap: 0 var(--gutter);
         align-items: center;
-        min-height: calc(100svh - 4.5rem);
+        min-height: calc(100svh - 5rem);
         padding: 0 var(--gutter) clamp(2rem, 5vh, 4rem);
       }
       .intro {
@@ -140,7 +115,8 @@ const year = new Date().getFullYear();
         margin: 0 0 1.5rem;
         font-family: var(--serif);
         font-size: clamp(3rem, 7.2vw, 6rem);
-        font-weight: var(--w);
+        /* Source Serif 4 spans 200-900; the slider's wider range only moves the mark. */
+        font-weight: clamp(200, var(--w), 900);
         line-height: 0.98;
         letter-spacing: -0.025em;
         text-wrap: balance;
@@ -163,6 +139,12 @@ const year = new Date().getFullYear();
         align-items: baseline;
         padding: 0.7rem 0;
         border-bottom: 1px solid var(--rule);
+      }
+      .about {
+        margin: 2rem 0 0;
+        max-width: 34rem;
+        color: var(--stone);
+        line-height: 1.6;
       }
       .contact-label {
         color: var(--stone);
@@ -285,49 +267,9 @@ const year = new Date().getFullYear();
         }
       }
 
-      .weights {
-        padding: clamp(2.5rem, 5vw, 4rem) var(--gutter) 0;
-      }
-      .section-title {
-        margin: 0 0 1.25rem;
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: var(--stone);
-      }
-      .weight-row {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 2rem var(--gutter);
-        padding-top: 2rem;
-        border-top: 1px solid var(--rule);
-      }
-      .weight-row li {
-        display: grid;
-        justify-items: start;
-        gap: 0.75rem;
-      }
-      .weight-row :global(.weight-mark) {
-        height: clamp(6rem, 12vw, 10rem);
-        width: auto;
-        justify-self: start;
-        color: var(--forest);
-      }
-      .weight-name {
-        font-family: var(--serif);
-        font-size: clamp(1.375rem, 1.8vw, 1.75rem);
-        line-height: 1.1;
-      }
-      .weight-label {
-        font-size: 0.8125rem;
-        color: var(--stone);
-        font-variant-numeric: tabular-nums;
-      }
-
       .colophon {
-        padding: clamp(3rem, 8vw, 6rem) var(--gutter) 2rem;
+        padding: clamp(2rem, 5vw, 4rem) var(--gutter) 2rem;
+        text-align: center;
         font-size: 0.875rem;
         color: var(--stone);
       }
@@ -336,7 +278,7 @@ const year = new Date().getFullYear();
         .hero {
           grid-template-columns: 1fr;
           min-height: auto;
-          padding-top: 1rem;
+          padding-top: 2.5rem;
           gap: 1.25rem;
         }
         .intro,
@@ -376,12 +318,6 @@ const year = new Date().getFullYear();
         }
         .readout {
           justify-content: flex-start;
-        }
-        .weight-row {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-        .weight-row li:last-child {
-          grid-column: span 2;
         }
       }
     </style>

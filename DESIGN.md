@@ -111,15 +111,17 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 
 ### Hierarchy
 - **Display** (serif, wght from `--w`, default 400, clamp(3rem, 7.2vw, 6rem), line-height 0.98, tracking -0.025em): the h1 "Seth Williams". Balanced wrapping.
-- **Wordmark** (serif, 500, 1.25rem, tracking -0.01em): the header lockup name. Fixed at 500, it does not follow the slider.
+- **Wordmark** (serif, 500): the lockup name in `brand/wordmark.svg`. Fixed at 500, it does not follow the slider.
 - **Body** (sans, 400, clamp(1.125rem, 1.4vw, 1.3rem), 1.45): the intro line, capped at 30ch.
 - **Label** (sans, 400, 0.875rem, stone): contact labels, section titles at weight 600, footer.
 - **Readout** (sans, 600 for values, 0.75rem to 0.875rem, tabular figures, stone for names and ink for values): slider ends, weight and stroke numbers, weight captions. Values sit in a fixed-width `output` (2.2em) so digits do not shift.
 
 ### The shared weight axis
-One custom property, `--w`, holds a wght value from 200 to 900 (default 400). The h1 uses it as `font-weight`. The mark uses it through `--stroke`.
+One custom property, `--w`, holds a value from 100 to 1000. Each page load starts it at a random value. The h1 uses `clamp(200, var(--w), 900)` as `font-weight`, because Source Serif 4 stops at 200 and 900; only the mark uses the full range, through `--stroke`.
 
-**Stroke = 1 + wght × 0.0808**, in mark viewBox units. 400 gives 33.4, close to the drawn 33.33. 200 gives 17, 900 gives 74. The formula lives in `global.css` and twice in `index.astro` (the weight list and the slider script), and all three must stay in step. The five-weights row sets `font-variation-settings: 'wght'` on each name from the same list (200, 350, 500, 700, 900).
+**Stroke = 1 + wght × 0.0808**, in mark viewBox units. 400 gives 33.4, close to the drawn 33.33. 100 gives 9, 1000 gives 82. The formula lives in `global.css` and the slider script in `index.astro`; keep them in step.
+
+Above a stroke of about 45 the inner side of the lower bend folds into a sharp cusp. The large mark runs through a blur-and-threshold filter (`smooth` on `SMark`) that rounds it: blur stdDeviation is stroke × 0.07, then a steep alpha ramp. The path data stays untouched.
 
 ### Named rules
 **The One Axis Rule.** Mark stroke and serif weight change together or not at all. Do not add a second slider or tie either to a different value.
@@ -128,11 +130,11 @@ One custom property, `--w`, holds a wght value from 200 to 900 (default 400). Th
 
 ## Layout
 
-A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem), also the side padding). The hero fills the viewport below the header (min-height 100svh minus 4.5rem), items centered vertically. The intro takes columns 1 to 6 (max 36rem). The specimen takes columns 7 to 12, at most 74svh tall and 46rem.
+A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem), also the side padding). The hero fills the viewport (min-height 100svh minus 5rem). There is no header; the h1 is the first thing on the page. The footer is one centered line, items centered vertically. The intro takes columns 1 to 6 (max 36rem). The specimen takes columns 7 to 12, at most 74svh tall and 46rem.
 
-At 960px and below the grid collapses to one column. The intro comes first, the mark follows at about 32svh tall, and the slider turns horizontal under it. The five-weights row goes from five columns to two, with the last item spanning both.
+At 960px and below the grid collapses to one column. The intro comes first, the mark follows at about 32svh tall, and the slider turns horizontal under it.
 
-On the landing page the header shows the mark alone, because the h1 sits right below it and says the name. Pages without a name-sized h1 use the full lockup.
+The landing page has no header mark: the large S already carries the identity. Pages without the large mark use the full lockup in a header.
 
 Spacing is loose and vertical. Contact rows pad 0.7rem top and bottom. Sections are separated by clamp(3rem, 8vw, 6rem).
 
@@ -149,7 +151,7 @@ Geometry is round and hand-drawn only where Seth drew it. The mark uses round ca
 ### The S mark
 - **Path data is never edited.** Two paths, copied from `brand/s-mark.svg`. Only stroke width and color change. Color is `currentColor`, almost always forest.
 - **Round caps and joins**, fill none, `pathLength="1"` on each path so the write-on animation works.
-- **Two viewBoxes.** `tight` (186 404 194 318) fits the default 33.33 stroke and is used in the lockup. `specimen` (166 384 234 358) leaves room for strokes up to about 74 and is used for the large mark and the five-weights row. Use specimen anywhere stroke can vary.
+- **Two viewBoxes.** `tight` (186 404 194 318) fits the default 33.33 stroke and is used in the lockup. `specimen` (158 376 250 374) leaves room for strokes up to 82 and is used for the large mark. Use specimen anywhere stroke can vary.
 - **Lockup proportions.** Mark height is 1.6 times the name size (2rem against 1.25rem). Gap is 0.48 times the name size (0.6rem). Name is serif at wght 500. `scripts/build-wordmark.mjs` encodes the same ratios for `brand/wordmark.svg`; keep them in step.
 - **Favicon.** A paper (#F2F2EE) tile with corner radius about 22% of the side, the mark in forest (#2D4B39) at stroke 52, which is heavier than the page default so it holds at 16px. Regenerate with `npm run wordmark`.
 
