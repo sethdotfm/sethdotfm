@@ -39,13 +39,13 @@ const year = new Date().getFullYear();
         <figure class="specimen">
           <SMark class="specimen-mark draw" fit="specimen" smooth label="Seth's handwritten S mark" />
           <div class="axis">
-            <span class="axis-end" aria-hidden="true">1000</span>
+            <span class="axis-end" aria-hidden="true">900</span>
             <input
               id="weight"
               class="axis-input"
               type="range"
-              min="100"
-              max="1000"
+              min="200"
+              max="900"
               step="1"
               value="400"
               aria-label="Weight of the mark and the name"
@@ -54,12 +54,12 @@ const year = new Date().getFullYear();
             <script is:inline>
               // Runs before first paint so the page never flashes the default weight.
               (() => {
-                const w = 100 + Math.floor(Math.random() * 901);
+                const w = 200 + Math.floor(Math.random() * 701);
                 document.getElementById('weight').value = String(w);
                 document.documentElement.style.setProperty('--w', String(w));
               })();
             </script>
-            <span class="axis-end" aria-hidden="true">100</span>
+            <span class="axis-end" aria-hidden="true">200</span>
           </div>
           <figcaption class="readout">
             <span>Weight <output for="weight" id="w-out">400</output></span>
@@ -115,8 +115,7 @@ const year = new Date().getFullYear();
         margin: 0 0 1.5rem;
         font-family: var(--serif);
         font-size: clamp(3rem, 7.2vw, 6rem);
-        /* Source Serif 4 spans 200-900; the slider's wider range only moves the mark. */
-        font-weight: clamp(200, var(--w), 900);
+        font-weight: var(--w);
         line-height: 0.98;
         letter-spacing: -0.025em;
         text-wrap: balance;
@@ -141,10 +140,13 @@ const year = new Date().getFullYear();
         border-bottom: 1px solid var(--rule);
       }
       .about {
-        margin: 2rem 0 0;
-        max-width: 34rem;
-        color: var(--stone);
-        line-height: 1.6;
+        margin: 2.25rem 0 0;
+        max-width: 32rem;
+        font-family: var(--serif);
+        font-size: clamp(1.25rem, 1.7vw, 1.5rem);
+        line-height: 1.45;
+        letter-spacing: -0.005em;
+        text-wrap: pretty;
       }
       .contact-label {
         color: var(--stone);

@@ -17,7 +17,7 @@ OWN-WORLD: Cool off-white paper, near-black ink, forest green for the mark, the 
 
 STORY: The visitor sees the S, learns it is Seth Williams' mark, reads one line about him, drags the weight axis and watches mark and name thicken together, then emails him.
 
-FIRST VIEWPORT: No header. Left columns: "Seth Williams" in serif at display size, intro, contact list with email first, a short paragraph in stone below. Right: the S at about 70vh in forest, a vertical hairline weight slider beside it with live weight and stroke readouts. The slider spans 100-1000 and starts at a random weight on each load. Below: one centered footer line. Type and color live in DESIGN.md, not on the page.
+FIRST VIEWPORT: No header. Left columns: "Seth Williams" in serif at display size, intro, contact list with email first, a short serif paragraph in ink below, the second focal point after the name. Right: the S at about 70vh in forest, a vertical hairline weight slider beside it with live weight and stroke readouts. The slider spans 200-900 and starts at a random weight on each load. Below: one centered footer line. Type and color live in DESIGN.md, not on the page.
 
 FORM: Variable-font specimen fused with the brief; challenger lead of the bolder hand, chosen by the user. seed:feb9f4d753b46958 (round 1, bolder). Signature interaction: one weight slider drives the S stroke and the wordmark's wght axis together. Motion: the S writes itself once on load along its stroke; reduced motion shows it drawn.
 

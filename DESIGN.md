@@ -113,13 +113,14 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 - **Display** (serif, wght from `--w`, default 400, clamp(3rem, 7.2vw, 6rem), line-height 0.98, tracking -0.025em): the h1 "Seth Williams". Balanced wrapping.
 - **Wordmark** (serif, 500): the lockup name in `brand/wordmark.svg`. Fixed at 500, it does not follow the slider.
 - **Body** (sans, 400, clamp(1.125rem, 1.4vw, 1.3rem), 1.45): the intro line, capped at 30ch.
+- **About** (serif, 400, clamp(1.25rem, 1.7vw, 1.5rem), ink, line-height 1.45): the paragraph under the contacts. Serif so it reads as the page's second voice after the name.
 - **Label** (sans, 400, 0.875rem, stone): contact labels, section titles at weight 600, footer.
 - **Readout** (sans, 600 for values, 0.75rem to 0.875rem, tabular figures, stone for names and ink for values): slider ends, weight and stroke numbers, weight captions. Values sit in a fixed-width `output` (2.2em) so digits do not shift.
 
 ### The shared weight axis
-One custom property, `--w`, holds a value from 100 to 1000. Each page load starts it at a random value. The h1 uses `clamp(200, var(--w), 900)` as `font-weight`, because Source Serif 4 stops at 200 and 900; only the mark uses the full range, through `--stroke`.
+One custom property, `--w`, holds a wght value from 200 to 900, matching Source Serif 4's axis. Each page load starts it at a random value. The h1 uses it as `font-weight`. The mark uses it through `--stroke`.
 
-**Stroke = 1 + wght × 0.0808**, in mark viewBox units. 400 gives 33.4, close to the drawn 33.33. 100 gives 9, 1000 gives 82. The formula lives in `global.css` and the slider script in `index.astro`; keep them in step.
+**Stroke = 1 + wght × 0.0808**, in mark viewBox units. 400 gives 33.4, close to the drawn 33.33. 200 gives 17, 900 gives 74. The formula lives in `global.css` and the slider script in `index.astro`; keep them in step.
 
 Above a stroke of about 45 the inner side of the lower bend folds into a sharp cusp. The large mark runs through a blur-and-threshold filter (`smooth` on `SMark`) that rounds it: blur stdDeviation is stroke × 0.07, then a steep alpha ramp. The path data stays untouched.
 
@@ -151,7 +152,7 @@ Geometry is round and hand-drawn only where Seth drew it. The mark uses round ca
 ### The S mark
 - **Path data is never edited.** Two paths, copied from `brand/s-mark.svg`. Only stroke width and color change. Color is `currentColor`, almost always forest.
 - **Round caps and joins**, fill none, `pathLength="1"` on each path so the write-on animation works.
-- **Two viewBoxes.** `tight` (186 404 194 318) fits the default 33.33 stroke and is used in the lockup. `specimen` (158 376 250 374) leaves room for strokes up to 82 and is used for the large mark. Use specimen anywhere stroke can vary.
+- **Two viewBoxes.** `tight` (186 404 194 318) fits the default 33.33 stroke and is used in the lockup. `specimen` (158 376 250 374) leaves room for strokes up to 82 (more than the 74 the slider reaches) and is used for the large mark. Use specimen anywhere stroke can vary.
 - **Lockup proportions.** Mark height is 1.6 times the name size (2rem against 1.25rem). Gap is 0.48 times the name size (0.6rem). Name is serif at wght 500. `scripts/build-wordmark.mjs` encodes the same ratios for `brand/wordmark.svg`; keep them in step.
 - **Favicon.** A paper (#F2F2EE) tile with corner radius about 22% of the side, the mark in forest (#2D4B39) at stroke 52, which is heavier than the page default so it holds at 16px. Regenerate with `npm run wordmark`.
 
