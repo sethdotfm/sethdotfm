@@ -12,19 +12,15 @@ html {
   filter: url(#fx-pixel);
 }
 
-/* Dark: the same forest green on a near-black ground. Links switch to ink text with a
-   forest underline, because forest text on this ground falls under 3:1. */
+/* Dark: forest lifts to a pale sage so the mark and links hold contrast on near-black. */
 html.fx-dark {
   --paper: oklch(0.185 0.006 155);
+  --forest: oklch(0.76 0.075 155);
+  --forest-deep: oklch(0.84 0.06 155);
   --ink: oklch(0.93 0.004 125);
   --stone: oklch(0.7 0.01 150);
   --rule: oklch(0.33 0.008 150);
   color-scheme: dark;
-}
-.fx-dark :is(.contacts a, .contacts a:hover) {
-  color: var(--ink);
-  text-decoration-color: var(--forest);
-  text-decoration-thickness: 2px;
 }
 
 /* Mirror */
@@ -92,15 +88,29 @@ html.fx-dark {
   }
 }
 
-/* Runes */
-.fx-runes :is(.name, .about-title, .about) {
-  font-family: var(--serif), 'Noto Sans Runic', sans-serif;
+/* Runes: the letter stays (transparent) to hold the layout; the rune sits on top */
+.fx-runes .fx-ch[data-r] {
+  position: relative;
+  -webkit-text-fill-color: transparent;
 }
-.fx-runes .lede {
-  font-family: var(--sans), 'Noto Sans Runic', sans-serif;
+.fx-runes .fx-ch[data-r]::after {
+  content: attr(data-r);
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  font-family: 'Noto Sans Runic', sans-serif;
+  font-weight: 400;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: 0 0 14px oklch(0.62 0.12 155 / 0.45);
+}
+.fx-runes .fx-ch.on {
+  -webkit-text-fill-color: currentColor;
+}
+.fx-runes .fx-ch.on::after {
+  content: none;
 }
 .fx-runes :is(.name, .lede, .about-title, .about) {
-  text-shadow: 0 0 14px oklch(0.62 0.12 155 / 0.45);
   cursor: help;
 }
 .fx-rune-float {
@@ -131,26 +141,26 @@ html.fx-dark {
 .fx-word {
   white-space: nowrap;
 }
-.fx-ch {
+.fx-scatter .fx-ch {
   display: inline-block;
   transition: transform 420ms cubic-bezier(0.2, 0.9, 0.3, 1.35);
   will-change: transform;
 }
 
-/* Orbit: every layer sits at its own depth; drag to move the camera */
+/* Orbit: each layer pivots about the viewport center at its own depth (see fx.ts) */
 .fx-orbit body {
   perspective: 1400px;
   overflow-x: clip;
 }
-.fx-orbit :is(main, .hero, .intro, .specimen, .about-section, .about-inner) {
+.fx-orbit :is(main, .hero, .intro, .specimen) {
   transform-style: preserve-3d;
 }
 .fx-orbit .hero {
   overflow: visible;
   isolation: auto;
 }
-.fx-orbit :is(.name, .lede, .contacts, .specimen-mark, .about-section) {
-  transform: translateZ(var(--z, 0));
+.fx-orbit .fx-target {
+  transition: none;
 }
 .fx-orbit main {
   cursor: grab;
@@ -159,4 +169,18 @@ html.fx-dark {
 }
 .fx-orbit-dragging main {
   cursor: grabbing;
+}
+/* Extruded type: stacked hard shadows read as a block's side face. */
+.fx-orbit .name {
+  text-shadow:
+    0 1px 0 var(--forest), 0 2px 0 var(--forest), 0 3px 0 var(--forest), 0 4px 0 var(--forest),
+    0 5px 0 var(--forest), 0 6px 0 var(--forest), 0 7px 0 var(--forest), 0 8px 0 var(--forest),
+    0 9px 0 var(--forest), 0 10px 0 var(--forest);
+}
+.fx-orbit :is(.lede, .contacts, .about-title, .about, .colophon) {
+  text-shadow: 0 1px 0 var(--forest), 0 2px 0 var(--forest), 0 3px 0 var(--forest);
+}
+.fx-orbit .specimen-mark {
+  filter: drop-shadow(0 3px 0 var(--forest-deep)) drop-shadow(0 3px 0 var(--forest-deep))
+    drop-shadow(0 3px 0 var(--forest-deep));
 }

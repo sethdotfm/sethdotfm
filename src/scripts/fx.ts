@@ -21,19 +21,6 @@ const names: Record<string, string> = {
 const textTargets = () =>
   [...document.querySelectorAll<HTMLElement>('.name, .lede, .about-title, .about')];
 
-/* ---------- Runes: text turns to Elder Futhark, hover deciphers it ---------- */
-
-const futhark: Record<string, string> = {
-  a: 'ᚨ', b: 'ᛒ', c: 'ᚲ', d: 'ᛞ', e: 'ᛖ', f: 'ᚠ', g: 'ᚷ', h: 'ᚺ', i: 'ᛁ', j: 'ᛃ', k: 'ᚲ', l: 'ᛚ', m: 'ᛗ',
-  n: 'ᚾ', o: 'ᛟ', p: 'ᛈ', q: 'ᛩ', r: 'ᚱ', s: 'ᛋ', t: 'ᛏ', u: 'ᚢ', v: 'ᚡ', w: 'ᚹ', x: 'ᛪ', y: 'ᛦ', z: 'ᛉ',
-};
-const runeList = Object.values(futhark);
-const toRunes = (text: string) => text.replace(/[a-z]/gi, (ch) => futhark[ch.toLowerCase()] ?? ch);
-
-const runeState = new Map<Text, string>();
-let runeTimer = 0;
-const decodeTimers = new Map<HTMLElement, number>();
-
 const textNodes = (el: HTMLElement) => {
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
@@ -41,30 +28,74 @@ const textNodes = (el: HTMLElement) => {
   return nodes;
 };
 
-// Reveals the element left to right, flickering through runes ahead of the cursor.
+/* ---------- Shared: split text into per-letter spans, and put it back ---------- */
+
+const originals = new Map<HTMLElement, string>();
+
+// Words stay unbreakable spans so line wrapping and justification still work.
+const splitChars = (el: HTMLElement) => {
+  const out: HTMLElement[] = [];
+  originals.set(el, el.innerHTML);
+  for (const n of textNodes(el)) {
+    const frag = document.createDocumentFragment();
+    for (const part of n.data.split(/(\s+)/)) {
+      if (!part) continue;
+      if (/^\s+$/.test(part)) {
+        frag.append(part);
+        continue;
+      }
+      const word = document.createElement('span');
+      word.className = 'fx-word';
+      for (const ch of part) {
+        const c = document.createElement('span');
+        c.className = 'fx-ch';
+        c.textContent = ch;
+        word.append(c);
+        out.push(c);
+      }
+      frag.append(word);
+    }
+    n.replaceWith(frag);
+  }
+  return out;
+};
+const restoreText = () => {
+  for (const [el, html] of originals) el.innerHTML = html;
+  originals.clear();
+};
+
+/* ---------- Runes: Elder Futhark drawn over the letters; hover deciphers ---------- */
+
+const futhark: Record<string, string> = {
+  a: 'ᚨ', b: 'ᛒ', c: 'ᚲ', d: 'ᛞ', e: 'ᛖ', f: 'ᚠ', g: 'ᚷ', h: 'ᚺ', i: 'ᛁ', j: 'ᛃ', k: 'ᚲ', l: 'ᛚ', m: 'ᛗ',
+  n: 'ᚾ', o: 'ᛟ', p: 'ᛈ', q: 'ᛩ', r: 'ᚱ', s: 'ᛋ', t: 'ᛏ', u: 'ᚢ', v: 'ᚡ', w: 'ᚹ', x: 'ᛪ', y: 'ᛦ', z: 'ᛉ',
+};
+const runeList = Object.values(futhark);
+const randomRune = () => runeList[(Math.random() * runeList.length) | 0];
+
+// The Latin letters stay in place (transparent) and the rune is an overlay, so the
+// layout never moves while text deciphers.
+const runeChars = new Map<HTMLElement, HTMLElement[]>();
+let runeTimer = 0;
+const decodeTimers = new Map<HTMLElement, number>();
+
 const decipher = (el: HTMLElement, reveal: boolean) => {
   cancelAnimationFrame(decodeTimers.get(el) ?? 0);
-  const nodes = textNodes(el).filter((n) => runeState.has(n));
-  const total = nodes.reduce((sum, n) => sum + runeState.get(n)!.length, 0);
+  const list = runeChars.get(el) ?? [];
   const start = performance.now();
-  const duration = still ? 0 : Math.min(700, 220 + total * 4);
+  const duration = still ? 0 : Math.min(700, 220 + list.length * 4);
   const frame = (now: number) => {
     const t = duration ? Math.min(1, (now - start) / duration) : 1;
-    const shown = Math.round((reveal ? t : 1 - t) * total);
-    let offset = 0;
-    for (const n of nodes) {
-      const plain = runeState.get(n)!;
-      let out = '';
-      for (let i = 0; i < plain.length; i++) {
-        const at = offset + i;
-        const ch = plain[i];
-        if (at < shown) out += ch;
-        else if (at < shown + 3 && /[a-z]/i.test(ch)) out += runeList[(Math.random() * runeList.length) | 0];
-        else out += toRunes(ch);
+    const shown = Math.round((reveal ? t : 1 - t) * list.length);
+    list.forEach((c, i) => {
+      const plain = c.textContent ?? '';
+      if (i < shown) {
+        c.classList.add('on');
+      } else {
+        c.classList.remove('on');
+        c.dataset.r = i < shown + 3 ? randomRune() : futhark[plain.toLowerCase()];
       }
-      n.data = out;
-      offset += plain.length;
-    }
+    });
     if (t < 1) decodeTimers.set(el, requestAnimationFrame(frame));
   };
   decodeTimers.set(el, requestAnimationFrame(frame));
@@ -81,7 +112,7 @@ const floatRune = () => {
   if (box.bottom < 0 || box.top > innerHeight) return;
   const glyph = document.createElement('span');
   glyph.className = 'fx-rune-float';
-  glyph.textContent = runeList[(Math.random() * runeList.length) | 0];
+  glyph.textContent = randomRune();
   glyph.style.left = `${box.left + Math.random() * box.width}px`;
   glyph.style.top = `${box.top + box.height * (0.3 + Math.random() * 0.6)}px`;
   glyph.style.setProperty('--dx', `${(Math.random() - 0.5) * 60}px`);
@@ -92,10 +123,9 @@ const floatRune = () => {
 const runes: Effect = {
   enter() {
     for (const el of textTargets()) {
-      for (const n of textNodes(el)) {
-        runeState.set(n, n.data);
-        n.data = toRunes(n.data);
-      }
+      const letters = splitChars(el).filter((c) => futhark[(c.textContent ?? '').toLowerCase()]);
+      for (const c of letters) c.dataset.r = futhark[c.textContent!.toLowerCase()];
+      runeChars.set(el, letters);
       el.addEventListener('pointerenter', onRuneOver);
       el.addEventListener('pointerleave', onRuneOut);
     }
@@ -105,49 +135,21 @@ const runes: Effect = {
     clearInterval(runeTimer);
     for (const id of decodeTimers.values()) cancelAnimationFrame(id);
     decodeTimers.clear();
-    for (const [n, text] of runeState) n.data = text;
-    runeState.clear();
-    for (const el of textTargets()) {
+    for (const el of runeChars.keys()) {
       el.removeEventListener('pointerenter', onRuneOver);
       el.removeEventListener('pointerleave', onRuneOut);
     }
+    runeChars.clear();
+    restoreText();
     document.querySelectorAll('.fx-rune-float').forEach((g) => g.remove());
   },
 };
 
-/* ---------- Scatter: letters flee the cursor, and wobble with scroll speed ---------- */
+/* ---------- Scatter: letters flee the cursor ---------- */
 
-const scatterOriginals = new Map<HTMLElement, string>();
 let chars: HTMLElement[] = [];
 let pointer = { x: -1e4, y: -1e4 };
 let scatterFrame = 0;
-let lastScrollY = 0;
-let scrollKick = 0;
-
-// Words stay unbreakable spans so line wrapping and justification still work.
-const splitChars = (el: HTMLElement) => {
-  for (const n of textNodes(el)) {
-    const frag = document.createDocumentFragment();
-    for (const part of n.data.split(/(\s+)/)) {
-      if (!part) continue;
-      if (/^\s+$/.test(part)) {
-        frag.append(part);
-        continue;
-      }
-      const word = document.createElement('span');
-      word.className = 'fx-word';
-      for (const ch of part) {
-        const c = document.createElement('span');
-        c.className = 'fx-ch';
-        c.textContent = ch;
-        word.append(c);
-        chars.push(c);
-      }
-      frag.append(word);
-    }
-    n.replaceWith(frag);
-  }
-};
 
 const scatterTick = () => {
   scatterFrame = 0;
@@ -159,11 +161,9 @@ const scatterTick = () => {
     const dy = r.top + r.height / 2 - pointer.y;
     const d = Math.hypot(dx, dy) || 1;
     const push = Math.max(0, reach - d) / reach;
-    const wobble = Math.sin(i * 1.7) * scrollKick;
-    const x = (dx / d) * push * 34;
-    const y = (dy / d) * push * 34 + wobble;
-    const rot = push * Math.sin(i) * 25 + wobble * 0.8;
-    c.style.transform = push || wobble ? `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${rot.toFixed(1)}deg)` : '';
+    c.style.transform = push
+      ? `translate(${((dx / d) * push * 34).toFixed(1)}px, ${((dy / d) * push * 34).toFixed(1)}px) rotate(${(push * Math.sin(i) * 25).toFixed(1)}deg)`
+      : '';
   });
 };
 const queueScatter = () => {
@@ -177,66 +177,66 @@ const onScatterLeave = () => {
   pointer = { x: -1e4, y: -1e4 };
   queueScatter();
 };
-let settle = 0;
-const onScatterScroll = () => {
-  const v = scrollY - lastScrollY;
-  lastScrollY = scrollY;
-  scrollKick = Math.max(-18, Math.min(18, v * 0.6));
-  queueScatter();
-  clearTimeout(settle);
-  settle = window.setTimeout(() => {
-    scrollKick = 0;
-    queueScatter();
-  }, 90);
-};
 
 const scatter: Effect = {
   enter() {
-    chars = [];
-    for (const el of textTargets()) {
-      scatterOriginals.set(el, el.innerHTML);
-      splitChars(el);
-    }
-    lastScrollY = scrollY;
+    chars = textTargets().flatMap(splitChars);
     addEventListener('pointermove', onScatterMove);
     document.addEventListener('pointerleave', onScatterLeave);
-    if (!still) addEventListener('scroll', onScatterScroll, { passive: true });
   },
   leave() {
     removeEventListener('pointermove', onScatterMove);
     document.removeEventListener('pointerleave', onScatterLeave);
-    removeEventListener('scroll', onScatterScroll);
     cancelAnimationFrame(scatterFrame);
     scatterFrame = 0;
-    for (const [el, html] of scatterOriginals) el.innerHTML = html;
-    scatterOriginals.clear();
+    restoreText();
     chars = [];
   },
 };
 
-/* ---------- Orbit: the page becomes layered planes; drag to orbit the camera ---------- */
+/* ---------- Orbit: layers at depth around one world point; drag orbits the camera ---------- */
 
-// Depth per layer in px; positive comes toward the viewer.
+// Depth per layer in px; positive comes toward the viewer. The sliders are not layers,
+// so they stay flat and usable.
 const depths: [string, number][] = [
   ['.name', 160],
   ['.lede', 90],
   ['.contacts', 30],
   ['.specimen-mark', -120],
-  ['.about-section', -220],
+  ['.about-section', -200],
+  ['.colophon', -260],
 ];
+type Layer = { el: HTMLElement; z: number; x: number; y: number };
+let layers: Layer[] = [];
 let yaw = 0;
 let pitch = 0;
 let vel = { yaw: 0, pitch: 0 };
 let dragging = false;
 let last = { x: 0, y: 0 };
 let spinFrame = 0;
-const main = () => document.querySelector<HTMLElement>('main')!;
 
+// Untransformed page positions, so every layer can pivot about the same point.
+const measure = () => {
+  for (const l of layers) l.el.style.transform = '';
+  for (const l of layers) {
+    const r = l.el.getBoundingClientRect();
+    l.x = r.left + scrollX;
+    l.y = r.top + scrollY;
+  }
+};
 const render = () => {
-  const m = main();
-  m.style.transformOrigin = `50% ${scrollY + innerHeight / 2 - m.offsetTop}px`;
-  document.body.style.perspectiveOrigin = `50% ${scrollY + innerHeight / 2}px`;
-  m.style.transform = `rotateX(${pitch.toFixed(2)}deg) rotateY(${yaw.toFixed(2)}deg)`;
+  const cx = scrollX + innerWidth / 2;
+  const cy = scrollY + innerHeight / 2;
+  document.body.style.perspectiveOrigin = `${cx}px ${cy}px`;
+  const turn = `rotateX(${pitch.toFixed(2)}deg) rotateY(${yaw.toFixed(2)}deg)`;
+  for (const l of layers) {
+    l.el.style.transformOrigin = `${(cx - l.x).toFixed(1)}px ${(cy - l.y).toFixed(1)}px`;
+    l.el.style.transform = `${turn} translateZ(${l.z}px)`;
+  }
+};
+const onResize = () => {
+  measure();
+  render();
 };
 const coast = () => {
   if (dragging) return;
@@ -248,7 +248,7 @@ const coast = () => {
   if (Math.abs(vel.yaw) + Math.abs(vel.pitch) > 0.02) spinFrame = requestAnimationFrame(coast);
 };
 const onOrbitDown = (e: PointerEvent) => {
-  if ((e.target as Element).closest('input, a')) return;
+  if ((e.target as Element).closest('input, a, .axis, .fx')) return;
   dragging = true;
   cancelAnimationFrame(spinFrame);
   last = { x: e.clientX, y: e.clientY };
@@ -274,7 +274,7 @@ const onOrbitUp = () => {
   if (!still) spinFrame = requestAnimationFrame(coast);
 };
 const onOrbitReset = (e: MouseEvent) => {
-  if ((e.target as Element).closest('input, a')) return;
+  if ((e.target as Element).closest('input, a, .axis, .fx')) return;
   cancelAnimationFrame(spinFrame);
   yaw = 0;
   pitch = 0;
@@ -285,11 +285,10 @@ const orbit: Effect = {
   enter() {
     yaw = 0;
     pitch = 0;
-    for (const [sel, z] of depths) {
-      document.querySelectorAll<HTMLElement | SVGElement>(sel).forEach((el) => {
-        (el as HTMLElement).style.setProperty('--z', `${z}px`);
-      });
-    }
+    layers = depths.flatMap(([sel, z]) =>
+      [...document.querySelectorAll<HTMLElement>(sel)].map((el) => ({ el, z, x: 0, y: 0 })),
+    );
+    measure();
     render();
     addEventListener('pointerdown', onOrbitDown);
     addEventListener('pointermove', onOrbitMove);
@@ -297,6 +296,7 @@ const orbit: Effect = {
     addEventListener('pointercancel', onOrbitUp);
     addEventListener('dblclick', onOrbitReset);
     addEventListener('scroll', render, { passive: true });
+    addEventListener('resize', onResize);
   },
   leave() {
     cancelAnimationFrame(spinFrame);
@@ -307,9 +307,12 @@ const orbit: Effect = {
     removeEventListener('pointercancel', onOrbitUp);
     removeEventListener('dblclick', onOrbitReset);
     removeEventListener('scroll', render);
-    const m = main();
-    m.style.transform = '';
-    m.style.transformOrigin = '';
+    removeEventListener('resize', onResize);
+    for (const l of layers) {
+      l.el.style.transform = '';
+      l.el.style.transformOrigin = '';
+    }
+    layers = [];
     document.body.style.perspectiveOrigin = '';
     root.classList.remove('fx-orbit-dragging');
   },
