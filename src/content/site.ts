@@ -5,7 +5,7 @@ export const site = {
   intro: 'I make small, careful tools and put this mark on the ones I finish.',
   // PLACEHOLDER paragraph.
   about:
-    'Most of what I build is for my own hands first: small utilities, scripts and objects that do one job well. When something earns a place in daily use, it gets the S. A portfolio and a few notes on how these things get made are on the way.',
+    'Most of what I build is for my own hands first: small utilities, scripts and objects that do one job well. When something earns a place in daily use, it gets the S. I would rather finish one useful thing than start five clever ones, and I keep the ones that last. The mark on this page is the same one drawn on those tools, set at whatever weight you like. A portfolio and a few notes on how these things get made are on the way.',
   // PLACEHOLDER: the domain is assumed from the project folder name.
   url: 'https://seth.fm',
   contacts: [
