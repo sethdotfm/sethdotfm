@@ -526,6 +526,24 @@ const orbit: Effect = {
 
 const behaviors: Record<string, Effect> = { runes, scatter, orbit };
 
+// Firefox refilters the pixel blocks on every frame of a color fade, so around pixel the old
+// background fades out on its own layer instead and the colors underneath switch at once.
+const switchUnderLayer = (swap: () => void) => {
+  const from = getComputedStyle(root).backgroundColor;
+  root.classList.add('fx-snap');
+  swap();
+  const to = getComputedStyle(root).backgroundColor;
+  root.classList.remove('fx-snap');
+  if (from === to) return;
+  const layer = document.createElement('div');
+  layer.className = 'fx-fade';
+  layer.style.backgroundColor = from;
+  document.body.append(layer);
+  layer.animate({ opacity: [1, 0] }, { duration: 500, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }).finished.then(() =>
+    layer.remove(),
+  );
+};
+
 export function initFx() {
   const fx = document.getElementById('fx') as HTMLInputElement | null;
   if (!fx) return;
@@ -535,9 +553,13 @@ export function initFx() {
     const next = stops[Number(fx.value)] ?? 'none';
     if (next === current) return;
     behaviors[current]?.leave?.();
-    root.classList.remove(`fx-${current}`);
+    const swap = () => {
+      root.classList.remove(`fx-${current}`);
+      if (next !== 'none') root.classList.add(`fx-${next}`);
+    };
+    if (!still && (current === 'pixel' || next === 'pixel')) switchUnderLayer(swap);
+    else swap();
     current = next;
-    if (next !== 'none') root.classList.add(`fx-${next}`);
     behaviors[next]?.enter?.();
     fx.setAttribute('aria-valuetext', names[next] ?? next);
   };

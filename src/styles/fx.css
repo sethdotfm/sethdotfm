@@ -8,8 +8,7 @@ html {
 }
 
 /* Pixels. Firefox draws SVG filters on the CPU: stacked on the S's own smoothing filter the
-   first frame stalls for hundreds of ms, and any transition underneath refilters every frame.
-   The cells hide the rounded cusps anyway. */
+   first frame stalls for hundreds of ms. The cells hide the rounded cusps anyway. */
 .fx-pixel .fx-target {
   filter: url(#fx-pixel);
 }
@@ -23,9 +22,15 @@ html {
 .fx-pixel .about-inner {
   filter: url(#fx-pixel);
 }
-html.fx-pixel,
-.fx-pixel .fx-target {
+/* Switches into and out of pixel snap the colors and fade the old background instead (fx.ts). */
+html.fx-snap {
   transition: none;
+}
+.fx-fade {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
 
 /* Dark: forest lifts to a pale sage so the mark and links hold contrast on near-black. */
