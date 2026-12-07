@@ -15,13 +15,7 @@ export const site = {
     link('make AI technology safe for showtime', undefined, { quiet: true }),
     '.',
   ] as Part[],
-  // PLACEHOLDER: the credits, CV and consulting pages do not exist yet, so those links have no href.
-  pages: [
-    { text: 'Blog', href: '/blog' },
-    { text: 'Credits' },
-    { text: 'CV' },
-    { text: 'Consulting' },
-  ] as { text: string; href?: string }[],
+  pages: [{ text: 'Blog', href: '/blog' }] as { text: string; href: string }[],
   // `label` is the accessible name of the icon.
   contacts: [
     // Keep email first.
