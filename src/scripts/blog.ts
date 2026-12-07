@@ -31,7 +31,8 @@ export function initBlog() {
   if (!posts.length) return;
 
   scopeIds(posts);
-  const cardOf = (i: number) => list.querySelector<HTMLElement>(`.card[data-id="${CSS.escape(posts[i].id)}"]`)!;
+  // An unlisted post's own page lists posts that are not in its feed, and has no row of its own.
+  const cardOf = (i: number) => list.querySelector<HTMLElement>(`.card[data-id="${CSS.escape(posts[i].id)}"]`);
   const indexOf = (id: string) => posts.findIndex((p) => p.id === id);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const read = posts.map(() => 0);
@@ -42,14 +43,18 @@ export function initBlog() {
 
   // In list order, which is rank order while a search is active.
   const visible = () =>
-    ([...list.children] as HTMLLIElement[]).filter((li) => !li.hidden).map((li) => indexOf(li.querySelector<HTMLElement>('.card')!.dataset.id!));
+    ([...list.children] as HTMLLIElement[])
+      .filter((li) => !li.hidden)
+      .map((li) => indexOf(li.querySelector<HTMLElement>('.card')!.dataset.id!))
+      .filter((i) => i >= 0);
 
   const show = (i: number, from?: Dir) => {
     const prev = current;
     current = i;
     for (const [k, p] of posts.entries()) p.classList.toggle('is-shown', k === i);
     for (const card of list.querySelectorAll<HTMLElement>('.card')) card.setAttribute('aria-current', String(card.dataset.id === posts[i].id));
-    keepInView(cardOf(i).parentElement as HTMLLIElement);
+    const card = cardOf(i);
+    if (card) keepInView(card.parentElement as HTMLLIElement);
     for (const dir of [1, -1] as Dir[]) {
       const j = i + dir;
       const turn = turns[dir];
@@ -59,7 +64,8 @@ export function initBlog() {
       for (const t of turn.querySelectorAll('.turn-title')) t.textContent = posts[j].dataset.title!;
     }
     setPull(0, 1);
-    history.replaceState(null, '', `#${posts[i].id}`);
+    // The hash names a listed post; an unlisted post's own path already names it.
+    if (card) history.replaceState(null, '', `#${posts[i].id}`);
     document.title = `${posts[i].dataset.title} · ${baseTitle}`;
     if (prev !== i && from && !still.matches) {
       posts[i].animate(
@@ -178,7 +184,7 @@ export function initBlog() {
     const room = document.documentElement.scrollHeight - innerHeight;
     const p = room > 4 ? Math.min(1, scrollY / room) : 1;
     read[current] = Math.max(read[current], p);
-    for (const [i, r] of read.entries()) cardOf(i).style.setProperty('--p', String(i === current ? p : r));
+    for (const [i, r] of read.entries()) cardOf(i)?.style.setProperty('--p', String(i === current ? p : r));
     if (!atEdge(pullDir)) setPull(0, pullDir);
     if (atEdge(1) && !edgeAt[1]) edgeAt[1] = performance.now();
     if (atEdge(-1) && !edgeAt[-1]) edgeAt[-1] = performance.now();
@@ -338,7 +344,7 @@ export function initBlog() {
 
   list.addEventListener('click', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.card');
-    if (!card || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (!card || e.metaKey || e.ctrlKey || e.shiftKey || indexOf(card.dataset.id!) < 0) return;
     e.preventDefault();
     go(indexOf(card.dataset.id!));
     input.blur();
@@ -447,9 +453,10 @@ export function initBlog() {
       const at = cursor ? rows.indexOf(cursor) : rows.findIndex((c) => c.dataset.id === posts[current].id);
       const next = rows[Math.max(0, Math.min(rows.length - 1, at + (down ? 1 : -1)))];
       setCursor(next);
-      go(indexOf(next.dataset.id!));
+      if (indexOf(next.dataset.id!) >= 0) go(indexOf(next.dataset.id!));
     } else if (e.key === 'Enter') {
       e.preventDefault();
+      if (cursor && indexOf(cursor.dataset.id!) < 0) return void (location.href = (cursor as HTMLAnchorElement).href);
       if (cursor) go(indexOf(cursor.dataset.id!));
       input.blur();
     } else if (e.key === 'Escape') {

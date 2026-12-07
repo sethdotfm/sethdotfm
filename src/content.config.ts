@@ -11,6 +11,8 @@ const blog = defineCollection({
     summary: z.string().optional(),
     // Drafts build in dev only.
     draft: z.boolean().default(false),
+    // Unlisted posts stay out of /blog and search; each has its own page at /blog/<id>.
+    unlisted: z.boolean().default(false),
   }),
 });
 

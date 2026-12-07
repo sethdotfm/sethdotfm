@@ -200,7 +200,7 @@ A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem)
 
 At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), centered across the column. The slider turns horizontal and follows the contacts. The gaps, the name and the intro size shrink with viewport height so phones down to 548px tall fit on one screen. Short landscape screens (520px tall or less) keep the side-by-side layout with tighter type and gaps, since stacked they can't fit one screen.
 
-A footer under the hero holds one primary link, "Blog", on the hero's left edge. Its bottom padding shrinks with height like the hero's, so phones still fit on one screen.
+A footer under the hero holds one primary link, "Blog", set in caps from CSS with 0.08em tracking at 1.125rem (line-height 1.2), on the hero's left edge. Its bottom padding shrinks with height like the hero's, so phones still fit on one screen.
 
 The landing page has no header mark: the large S already carries the identity. Pages without the large mark use the full lockup in a header.
 
@@ -272,6 +272,7 @@ Components are plain elements with rules and type, not boxes.
 - **Dark.** The page follows the system setting with the landing page's `fx-dark` colors.
 - **Phones (960px and below).** No side rule. The masthead row, with the search icon, is a bar at the top of the page with a hairline below it that turns forest while the field has focus. It scrolls away with the page rather than staying stuck. Pulling for the previous post slides the bar up and fades it while the turn takes its place at the top. The post list opens under the bar while searching.
 - **Without JavaScript** every post shows, one after another, separated by a hairline.
+- **Unlisted posts** (`unlisted: true`) get a page of their own at `/blog/<id>`: the same layout with that post alone in the feed, no number in its spec strip, no turns, and the sidebar listing the published posts. With no published posts, `/blog` says "No posts yet." in stone.
 
 ## Do's and Don'ts
 

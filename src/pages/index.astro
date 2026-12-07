@@ -215,7 +215,14 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         margin-inline: auto;
         /* Shrinks with height like the hero padding, so short phones still fit on one screen. */
         padding: 0 var(--gutter) clamp(0.5rem, 2svh, 2rem);
-        font-size: 0.9375rem;
+        font-size: 1.125rem;
+        /* A single line; the body's 1.45 would push 667px-tall phones past one screen. */
+        line-height: 1.2;
+      }
+      /* Caps from CSS, so screen readers say the word rather than spell it. */
+      .foot a {
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
       }
       :global(.fonts-pending) .foot {
         visibility: hidden;

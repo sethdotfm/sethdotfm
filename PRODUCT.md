@@ -16,7 +16,7 @@ People who look Seth Williams up: someone who saw his name on a tool, a repo or 
 
 ## Product Purpose
 
-A personal site for Seth Williams. Phase one is a single landing page with his wordmark, a short intro and contact links. Phase two adds a portfolio and a blog. The blog, "Frequency Modulation", is built at `/blog` and holds only placeholder posts so far.
+A personal site for Seth Williams. Phase one is a single landing page with his wordmark, a short intro and contact links. Phase two adds a portfolio and a blog. The blog, "Frequency Modulation", is built at `/blog` and has no posts yet. An unlisted reference post at `/blog/kitchen-sink` shows every element the blog styles.
 
 ## Capabilities and Constraints
 
@@ -34,7 +34,7 @@ A personal site for Seth Williams. Phase one is a single landing page with his w
 ## Evidence on Hand
 
 - The S mark SVG.
-- No bio, projects, posts, photos or testimonials yet. Don't invent any. The posts in `src/content/blog` are dummies for checking the layout, each marked PLACEHOLDER.
+- No bio, projects, posts, photos or testimonials yet. Don't invent any. The only post, `kitchen-sink.md`, is an unlisted reference for checking the layout, not content.
 
 ## Product Principles
 

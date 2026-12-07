@@ -1,9 +1,10 @@
 ---
-# PLACEHOLDER: dummy post for trying the blog layout. Delete before publishing.
+# Reference post: every element the blog styles. Unlisted, so it stays off /blog; open it at /blog/kitchen-sink.
 title: Every Markdown feature in one post
 date: 2026-12-05
 tags: [markdown, test, layout]
 summary: A dummy post that uses every element the blog styles, so the layout can be checked in one place.
+unlisted: true
 ---
 
 This is a dummy post. It exists to show how each Markdown element looks on the page. The words are filler, so read the shapes, not the sentences.

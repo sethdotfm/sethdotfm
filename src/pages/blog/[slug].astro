@@ -1,0 +1,14 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BlogPage from '../../components/BlogPage.astro';
+import { getPosts, type Post } from '../../lib/blog';
+
+export const getStaticPaths = (async () => {
+  const posts = await getPosts();
+  const listed = posts.filter((post) => !post.data.unlisted);
+  return posts.filter((post) => post.data.unlisted).map((post) => ({ params: { slug: post.id }, props: { post, listed } }));
+}) satisfies GetStaticPaths;
+
+const { post, listed } = Astro.props as { post: Post; listed: Post[] };
+---
+<BlogPage feed={[post]} listed={listed} />
