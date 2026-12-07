@@ -658,27 +658,44 @@ html[data-turn-quick]::view-transition-new(feed) {
   outline-offset: 2px;
 }
 
-/* Resync: shown once the reader scrolls away from the voice, its arrow pointing back to it.
-   It grows out of the gap before the speed button, so the scrubber gives it room smoothly. */
-.listen .listen-sync {
-  width: 0;
-  margin-right: -0.75rem;
-  overflow: hidden;
+/* Resync: floats in the window's bottom-right corner once the reader scrolls away from the
+   voice, its chevron pointing back to it. Flat like everything else: paper with a hairline.
+   listen.ts moves it to <body>, so it carries the player's button styles itself. */
+.listen-sync {
+  position: fixed;
+  right: max(var(--gutter), env(safe-area-inset-right));
+  bottom: max(var(--gutter), env(safe-area-inset-bottom));
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
   opacity: 0;
-  scale: 0.6;
+  translate: 0 0.75rem;
+  scale: 0.9;
   pointer-events: none;
   transition:
-    width 320ms var(--ease-out),
-    margin 320ms var(--ease-out),
     opacity 220ms var(--ease-out),
-    scale 320ms var(--ease-out),
-    color 340ms var(--ease-out);
+    translate 420ms var(--ease-out),
+    scale 420ms var(--ease-out),
+    color 340ms var(--ease-out),
+    border-color 340ms var(--ease-out);
 }
-.listen[data-detached] .listen-sync {
-  width: 2.75rem;
-  margin-right: -0.75rem;
-  margin-left: -0.25rem;
+.listen-sync:hover {
+  color: var(--forest);
+  border-color: currentColor;
+}
+.listen-sync:focus-visible {
+  outline-offset: 4px;
+}
+.listen-sync[data-shown] {
   opacity: 1;
+  translate: 0 0;
   scale: 1;
   pointer-events: auto;
 }
@@ -688,7 +705,7 @@ html[data-turn-quick]::view-transition-new(feed) {
   fill: currentColor;
   transition: rotate 320ms var(--ease-out);
 }
-.listen[data-voice='down'] .listen-sync svg {
+.listen-sync[data-voice='down'] svg {
   rotate: 180deg;
 }
 
@@ -813,7 +830,7 @@ html[data-turn-quick]::view-transition-new(feed) {
 @media (prefers-reduced-motion: reduce) {
   .listen button,
   .listen .listen-rate,
-  .listen .listen-sync,
+  .listen-sync,
   .listen-sync svg,
   .listen-play path,
   .listen-dial-scale,

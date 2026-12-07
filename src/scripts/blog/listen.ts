@@ -76,6 +76,8 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
   const total = req<HTMLElement>(box, '.listen-total');
   const rate = req<HTMLButtonElement>(box, '.listen-rate');
   const resync = req<HTMLButtonElement>(box, '.listen-sync');
+  // `.blog` is a size container, which would pin a fixed child to it rather than the window.
+  document.body.append(resync);
   const title = post.dataset.title ?? '';
   const highlights = typeof CSS !== 'undefined' && 'highlights' in CSS ? CSS.highlights : null;
 
@@ -234,20 +236,20 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
   // The resync arrow points at the voice, above or below the reading line.
   const aim = () => {
     const y = voiceY(playhead());
-    if (y !== null) box.dataset.voice = y < scrollY + innerHeight * READ_LINE ? 'up' : 'down';
+    if (y !== null) resync.dataset.voice = y < scrollY + innerHeight * READ_LINE ? 'up' : 'down';
   };
   const detach = () => {
     if (detached || !post.classList.contains('is-listening') || !post.classList.contains('is-shown')) return;
     detached = true;
     pos = -1;
     aim();
-    box.dataset.detached = '';
+    resync.dataset.shown = '';
     resync.tabIndex = 0;
   };
   const attach = () => {
     if (!detached) return;
     detached = false;
-    delete box.dataset.detached;
+    delete resync.dataset.shown;
     resync.tabIndex = -1;
     // Playing, the next frame glides back; paused, one move there.
     if (!audio.paused && !still.matches) return;
