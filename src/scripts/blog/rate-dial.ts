@@ -1,6 +1,8 @@
 /** The speed button. A click steps through presets; press and hold (or swipe) to turn the
  * scrubber into a speed ruler. The speed is remembered. Styles: listen.css, `.listen-dial`. */
 
+import { req } from './dom';
+
 const PRESETS = [1, 1.25, 1.5, 2, 0.75];
 const STORE_KEY = 'listen-rate';
 const MIN_RATE = 0.5;
@@ -58,7 +60,7 @@ export function initRate({ box, audio, seek, button, still, duration }: RateOpti
     [0.5, 1, 1.5, 2, 2.5, 3].map((r) => `<span style="--at:${frac(r)}">${r}×</span>`).join('') +
     '</div><i class="listen-dial-thumb"></i>';
   box.append(dial);
-  const thumb = dial.querySelector<HTMLElement>('.listen-dial-thumb')!;
+  const thumb = req<HTMLElement>(dial, '.listen-dial-thumb');
 
   let down: { x: number; id: number; rate: number } | null = null;
   let open = false;
