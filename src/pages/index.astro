@@ -5,6 +5,7 @@ import ContactIcon from '../components/ContactIcon.astro';
 import SMark from '../components/SMark.astro';
 import { site } from '../content/site';
 import hyphen from 'hyphen/en-us/index.js';
+import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
 
 // Syllable spans joined by soft hyphens: the browser breaks only there, so every justified
 // line starts at a span that optical-edge.ts can nudge without changing the layout.
@@ -18,6 +19,8 @@ const year = new Date().getFullYear();
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{site.name}</title>
+    <!-- The name starts at wght 200; the fallback serif has no thin weight and flashes heavy. -->
+    <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
     <meta name="description" content={site.intro} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
