@@ -42,6 +42,7 @@ export function bindOrbitControls(signal: AbortSignal, scene: OrbitScene, render
     stopReset();
     cancelAnimationFrame(spinFrame);
     vel = { yaw: 0, pitch: 0 };
+    root.classList.remove('fx-orbit-link');
     root.classList.add('fx-orbit-dragging');
     try {
       (e.target as Element).setPointerCapture(e.pointerId);

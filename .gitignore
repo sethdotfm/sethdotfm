@@ -4,3 +4,4 @@ dist/
 .DS_Store
 .impeccable/config.local.json
 .impeccable/reference/
+.claude/worktrees/
