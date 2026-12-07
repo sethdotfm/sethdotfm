@@ -7,9 +7,14 @@ html {
   transition: background-color 500ms var(--ease-out), color 500ms var(--ease-out);
 }
 
-/* Pixels */
+/* Pixels. Firefox runs SVG filters on the CPU and refilters every frame of any transition
+   under them, so the color fade and transforms snap instead. */
 .fx-pixel .fx-target {
   filter: url(#fx-pixel);
+}
+html.fx-pixel,
+.fx-pixel .fx-target {
+  transition: none;
 }
 
 /* Dark: forest lifts to a pale sage so the mark and links hold contrast on near-black. */
