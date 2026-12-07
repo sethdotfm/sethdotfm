@@ -12,7 +12,7 @@ export const site = {
     ' and Engineer in Charge of XBOX Studio, an extended reality broadcast and cinema space we run for Microsoft somewhere in the greater Seattle area. I also lead R&D at ',
     link('Belay Lab', 'https://github.com/belaylab'),
     ', where we are starting to ',
-    link('making AI technology safe for showtime', undefined, { quiet: true }),
+    link('make AI technology safe for showtime', undefined, { quiet: true }),
     '.',
   ] as Part[],
   // `label` is the accessible name of the icon.
