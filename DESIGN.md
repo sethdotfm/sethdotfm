@@ -200,7 +200,7 @@ A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem)
 
 At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), centered across the column. The slider turns horizontal and follows the contacts. The gaps, the name and the intro size shrink with viewport height so phones down to 548px tall fit on one screen. Short landscape screens (520px tall or less) keep the side-by-side layout with tighter type and gaps, since stacked they can't fit one screen.
 
-A footer under the hero holds one primary link, "Blog", set in caps from CSS with 0.08em tracking at 1.125rem (line-height 1.2), on the hero's left edge. Its bottom padding shrinks with height like the hero's, so phones still fit on one screen.
+A footer under the hero holds one primary link, "Blog", set in caps from CSS at 700 with 0.08em tracking at 1.0625rem (line-height 1.2), on the hero's left edge. Its bottom padding shrinks with height like the hero's, so phones still fit on one screen.
 
 The landing page has no header mark: the large S already carries the identity. Pages without the large mark use the full lockup in a header.
 
