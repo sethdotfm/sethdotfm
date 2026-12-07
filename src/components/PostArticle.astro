@@ -12,9 +12,12 @@ interface Props {
   minutes: number;
   /** The post's number among listed posts; unlisted posts have none. */
   number?: number;
+  /** The read-aloud recording, from `recording()` in src/lib/blog.ts. */
+  audio?: { src: string; words: string; duration: number };
   class?: string;
 }
-const { id, title, summary, date, tags, minutes, number, class: className } = Astro.props;
+const { id, title, summary, date, tags, minutes, number, audio, class: className } = Astro.props;
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 ---
 <article id={id} class:list={['post', className]} data-title={title} aria-labelledby={`${id}-title`}>
   <header class="post-head">
@@ -47,6 +50,33 @@ const { id, title, summary, date, tags, minutes, number, class: className } = As
       )}
     </dl>
   </header>
+  {audio && (
+    <div class="listen" role="group" aria-label="Recording of this post" data-state="idle" data-words={audio.words}>
+      <button class="listen-play" type="button" aria-label="Play recording">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="listen-icon-play" d="M8 5.2v13.6L18.6 12Z" />
+          <path class="listen-icon-pause" d="M7 5h3.4v14H7Zm6.6 0H17v14h-3.4Z" />
+        </svg>
+      </button>
+      <span class="listen-now" aria-hidden="true">0:00</span>
+      <input
+        class="listen-seek"
+        type="range"
+        min="0"
+        max={audio.duration}
+        step="any"
+        value="0"
+        aria-label="Position in recording"
+        aria-valuetext={`0:00 of ${clock(audio.duration)}`}
+      />
+      <span class="listen-total" aria-hidden="true">{clock(audio.duration)}</span>
+      <button class="listen-sync" type="button" aria-label="Follow the voice" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 7.2 7.4 7.4-1.8 1.8-5.6-5.6-5.6 5.6-1.8-1.8Z" /></svg>
+      </button>
+      <button class="listen-rate" type="button" aria-label="Speed 1×">1×</button>
+      <audio preload="none" src={audio.src}></audio>
+    </div>
+  )}
   <div class:list={['prose', { 'has-dek': summary }]}>
     <slot />
   </div>

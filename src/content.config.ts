@@ -13,6 +13,9 @@ const blog = defineCollection({
     draft: z.boolean().default(false),
     // Unlisted posts stay out of /blog and search; each has its own page at /blog/<id>.
     unlisted: z.boolean().default(false),
+    // A recording of the post read aloud: a path under public/ or a full URL. Its word timings
+    // live at public/audio/<post id>.words.json (`npm run align`).
+    audio: z.string().optional(),
   }),
 });
 

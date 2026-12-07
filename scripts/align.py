@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Word timings for a read-aloud recording of a blog post.
+
+    npm run align -- <post-id> <recording> [--model small.en]
+
+Transcodes the recording to public/audio/<post-id>.mp3 (mono, 64 kbps) and transcribes it with
+faster-whisper, writing each word's start and end in seconds to public/audio/<post-id>.words.json.
+The post's own text is passed as the prompt so names and spellings come out as written. The
+words don't need to match the post: the page lines them up with the rendered text at load
+(src/scripts/blog/align.ts), so ad-libs and skipped words are fine.
+
+Setup, once: `pip install faster-whisper` and ffmpeg on the PATH. The first run downloads the
+model (small.en is about 500 MB) from Hugging Face. Runs on the CPU; a ten-minute recording
+takes a few minutes with small.en.
+
+Then add `audio: /audio/<post-id>.mp3` to the post's front matter.
+"""
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BLOG = ROOT / "src" / "content" / "blog"
+OUT = ROOT / "public" / "audio"
+PROMPT_CHARS = 800  # Whisper's prompt holds about 224 tokens; the opening of the post is enough.
+
+
+def post_text(post_id: str) -> str:
+    path = BLOG / f"{post_id}.md"
+    if not path.exists():
+        sys.exit(f"No post at {path.relative_to(ROOT)}")
+    body = path.read_text().split("---", 2)[-1]
+    body = re.sub(r"```[\s\S]*?```|<[^>]+>|!?\[([^\]]*)\]\([^)]*\)", lambda m: m.group(1) or " ", body)
+    return re.sub(r"[#>*_`~|-]+|\s+", " ", body).strip()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("post_id")
+    parser.add_argument("recording", type=Path)
+    parser.add_argument("--model", default="small.en", help="faster-whisper model name (tiny.en, base.en, small.en, medium.en, large-v3)")
+    args = parser.parse_args()
+
+    if not args.recording.exists():
+        sys.exit(f"No recording at {args.recording}")
+    prompt = post_text(args.post_id)[:PROMPT_CHARS]
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    mp3 = OUT / f"{args.post_id}.mp3"
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(args.recording), "-ac", "1", "-b:a", "64k", str(mp3)],
+        check=True,
+    )
+
+    try:
+        from faster_whisper import WhisperModel
+    except ImportError:
+        sys.exit("faster-whisper is missing: pip install faster-whisper")
+
+    model = WhisperModel(args.model, device="cpu", compute_type="int8")
+    segments, info = model.transcribe(
+        str(mp3),
+        language="en",
+        word_timestamps=True,
+        initial_prompt=prompt,
+        vad_filter=True,
+        # Without the previous text as context, one misheard phrase can't derail the rest.
+        condition_on_previous_text=False,
+    )
+    words = []
+    for segment in segments:
+        for w in segment.words or []:
+            token = w.word.strip()
+            if token:
+                words.append([token, round(w.start, 3), round(w.end, 3)])
+        print(f"\r{segment.end:7.1f}s / {info.duration:.1f}s", end="", file=sys.stderr)
+    print(file=sys.stderr)
+
+    doc = {"version": 1, "source": f"faster-whisper {args.model}", "duration": round(info.duration, 3), "words": words}
+    (OUT / f"{args.post_id}.words.json").write_text(json.dumps(doc, separators=(",", ":")) + "\n")
+    print(f"{len(words)} words -> public/audio/{args.post_id}.mp3, .words.json")
+    print(f"Add to the front matter of src/content/blog/{args.post_id}.md:\n  audio: /audio/{args.post_id}.mp3")
+
+
+if __name__ == "__main__":
+    main()
