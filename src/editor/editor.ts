@@ -630,14 +630,28 @@ export function initEditor() {
     }
   });
 
-  // Ctrl/Cmd-S saves, Ctrl/Cmd-Enter commits, from anywhere on the page. Capture phase so they win
-  // over the editor's and Vim's own keys.
+  // ⌘ plus a letter moves around: Vim keeps Ctrl, and the browser doesn't reserve these.
+  const jumps: Record<string, () => void> = {
+    e: () => (showPane('write'), view.focus()),
+    p: () => (showTab('preview'), showPane('write'), els.frame.contentWindow?.focus()),
+    d: () => (showPane('write'), void diffWorking().then(() => els.diff.focus())),
+    g: () => (showPane('tools'), els.commitMsg.focus()),
+  };
+  els.commitMsg.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') (e.preventDefault(), view.focus());
+  });
+
   // Page keys, here and in the preview frame. Capture phase, so they win over Vim's own keys.
   function onKeys(e: KeyboardEvent) {
     const stop = () => (e.preventDefault(), e.stopPropagation());
     if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyJ' || e.code === 'KeyK') && items.length) {
       stop();
       return step(e.code === 'KeyJ' ? 1 : -1);
+    }
+    const jump = e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && jumps[e.key.toLowerCase()];
+    if (jump) {
+      stop();
+      return jump();
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     if (e.key === 's') {
@@ -656,13 +670,14 @@ export function initEditor() {
     if (isDirty()) e.preventDefault();
   });
 
-  // Narrow windows show one pane at a time.
+  // Narrow windows show one pane at a time; wide ones ignore the choice.
+  function showPane(pane: string) {
+    document.body.dataset.pane = pane;
+    for (const o of document.querySelectorAll<HTMLElement>('.ed-nav button')) o.setAttribute('aria-current', String(o.dataset.pane === pane));
+    if (pane === 'write') requestAnimationFrame(() => view.requestMeasure());
+  }
   for (const b of document.querySelectorAll<HTMLButtonElement>('.ed-nav button')) {
-    b.addEventListener('click', () => {
-      document.body.dataset.pane = b.dataset.pane;
-      for (const o of document.querySelectorAll('.ed-nav button')) o.setAttribute('aria-current', String(o === b));
-      if (b.dataset.pane === 'write') requestAnimationFrame(() => view.requestMeasure());
-    });
+    b.addEventListener('click', () => showPane(b.dataset.pane ?? 'write'));
   }
 
   // The snippet cheat sheet.

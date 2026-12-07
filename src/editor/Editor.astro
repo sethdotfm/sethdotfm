@@ -49,7 +49,7 @@ import './editor.css';
       <header class="ed-bar">
         <span id="file-name" class="ed-file">No post open</span>
         <span id="dirty" class="ed-dirty" hidden title="Unsaved changes">Unsaved</span>
-        <button type="button" class="ed-btn" id="save" disabled title="Save (Ctrl-S, :w)">Save</button>
+        <button type="button" class="ed-btn" id="save" disabled title="Save (⌘S, :w)">Save</button>
       </header>
       <div id="source" class="ed-source"></div>
     </section>
@@ -64,7 +64,7 @@ import './editor.css';
         <button type="button" class="ed-btn" id="restore" hidden>Load into editor</button>
       </header>
       <iframe id="preview" class="ed-frame" src="/editor/preview" title="Post preview"></iframe>
-      <pre id="diff" class="ed-diff" hidden></pre>
+      <pre id="diff" class="ed-diff" tabindex="-1" hidden></pre>
     </section>
 
     <aside class="ed-tools" aria-label="Tools">
@@ -105,7 +105,7 @@ import './editor.css';
           <label for="commit-msg">Commit message</label>
           <textarea id="commit-msg" rows="2" spellcheck="true"></textarea>
           <div class="ed-row">
-            <button type="submit" class="ed-btn" id="commit" disabled title="Save and commit this post (Ctrl-Enter, :commit)">Commit</button>
+            <button type="submit" class="ed-btn" id="commit" disabled title="Save and commit this post (⌘Enter, :commit)">Commit</button>
             <button type="button" class="ed-btn quietbtn" id="show-diff" disabled>Diff</button>
           </div>
         </form>
@@ -121,8 +121,12 @@ import './editor.css';
         <dl id="snippets" class="ed-snippets"></dl>
         <h2 class="ed-keys-title">Keys</h2>
         <dl class="ed-snippets">
-          <div><dt>:w</dt><dd>Save (or Ctrl-S)</dd></div>
-          <div><dt>:commit</dt><dd>Commit (or Ctrl-Enter)</dd></div>
+          <div><dt>⌘S</dt><dd>Save (or :w)</dd></div>
+          <div><dt>⌘Enter</dt><dd>Commit (or :commit)</dd></div>
+          <div><dt>⌘E</dt><dd>Back to the source</dd></div>
+          <div><dt>⌘P</dt><dd>Preview, to read or scroll</dd></div>
+          <div><dt>⌘D</dt><dd>Diff against the last commit</dd></div>
+          <div><dt>⌘G</dt><dd>Commit message; Esc returns</dd></div>
           <div><dt>Ctrl-Space</dt><dd>Play or pause the recording</dd></div>
           <div><dt>Alt-J / Alt-K</dt><dd>Next or previous difference</dd></div>
         </dl>
