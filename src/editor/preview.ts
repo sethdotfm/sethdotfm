@@ -13,7 +13,6 @@ export function initPreview() {
   const feed = document.querySelector<HTMLElement>('.feed')!;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let article: HTMLElement | null = null;
-  let listening = false;
 
   const swap = (html: string) => {
     const tpl = document.createElement('template');
@@ -22,46 +21,38 @@ export function initPreview() {
     if (!article) {
       feed.replaceChildren(next);
       article = next;
-    } else {
-      for (const name of ['id', 'data-title', 'aria-labelledby', 'class']) {
-        const v = next.getAttribute(name);
-        if (v === null) article.removeAttribute(name);
-        else article.setAttribute(name, v);
-      }
-      // Keep the classes the player sets.
-      if (listening) article.classList.add('is-listening');
-      for (const part of ['.post-head', '.prose']) article.querySelector(part)!.replaceWith(next.querySelector(part)!);
+      if (article.querySelector('.listen')) initListen([article], still);
+      return article;
     }
+    // The render's classes, plus the one the player sets.
+    const listening = article.classList.contains('is-listening');
+    for (const name of ['id', 'data-title', 'aria-labelledby', 'class']) {
+      const v = next.getAttribute(name);
+      if (v === null) article.removeAttribute(name);
+      else article.setAttribute(name, v);
+    }
+    article.classList.toggle('is-listening', listening);
+    for (const part of ['.post-head', '.prose']) article.querySelector(part)!.replaceWith(next.querySelector(part)!);
+
     const box = article.querySelector<HTMLElement>('.listen');
-    const nextBox = next === article ? null : next.querySelector<HTMLElement>('.listen');
-    if (next !== article) {
-      if (box && nextBox) {
-        // Same player; a different or re-made recording.
-        const audio = box.querySelector('audio')!;
-        const src = nextBox.querySelector('audio')!.getAttribute('src')!;
-        if (box.dataset.words !== nextBox.dataset.words || audio.getAttribute('src') !== src) {
-          audio.pause();
-          audio.setAttribute('src', src);
-          audio.load();
-          box.dataset.words = nextBox.dataset.words;
-        }
-      } else if (box && !nextBox) {
-        box.querySelector('audio')!.pause();
-        box.remove();
-      } else if (!box && nextBox) {
-        article.querySelector('.post-head')!.after(nextBox);
+    const nextBox = next.querySelector<HTMLElement>('.listen');
+    if (box && nextBox) {
+      // Same player; a different or re-made recording.
+      const audio = box.querySelector('audio')!;
+      const src = nextBox.querySelector('audio')!.getAttribute('src')!;
+      if (box.dataset.words !== nextBox.dataset.words || audio.getAttribute('src') !== src) {
+        audio.pause();
+        audio.setAttribute('src', src);
+        audio.load();
+        box.dataset.words = nextBox.dataset.words;
       }
-    }
-    const live = article.querySelector<HTMLElement>('.listen');
-    if (live && !live.dataset.ready) {
-      live.dataset.ready = '';
-      // One player per box. Its resync button lives on the body; drop any from an older box.
-      initListen([article], still).shown(article);
-      new MutationObserver(() => (listening = article!.classList.contains('is-listening'))).observe(article, {
-        attributeFilter: ['class'],
-      });
-    } else if (live) {
       article.dispatchEvent(new Event('listen:refresh'));
+    } else if (box) {
+      box.querySelector('audio')!.pause();
+      box.remove();
+    } else if (nextBox) {
+      article.querySelector('.post-head')!.after(nextBox);
+      initListen([article], still);
     }
     return article;
   };
@@ -73,5 +64,4 @@ export function initPreview() {
   });
 
   (window as unknown as { previewApi: PreviewApi }).previewApi = { swap, article: () => article };
-  window.parent.postMessage({ type: 'preview-ready' }, location.origin);
 }
