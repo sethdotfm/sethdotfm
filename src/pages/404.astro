@@ -1,0 +1,106 @@
+---
+import '../styles/global.css';
+import '../styles/fx.css';
+import { site } from '../content/site';
+import { FOUR_OH_FOUR_PATHS, FOUR_OH_FOUR_BOX as box } from '../brand/four-oh-four.mjs';
+import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`Not found · ${site.name}`}</title>
+    <meta name="robots" content="noindex" />
+    <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#F0F2EF" data-light="#F0F2EF" data-dark="#111311" />
+    <script is:inline>
+      // Same as BlogPage.astro: before first paint, so a dark system setting never flashes paper.
+      (() => {
+        const dark = matchMedia('(prefers-color-scheme: dark)');
+        const meta = document.querySelector('meta[name="theme-color"]');
+        const set = () => {
+          document.documentElement.classList.toggle('fx-dark', dark.matches);
+          meta.content = dark.matches ? meta.dataset.dark : meta.dataset.light;
+        };
+        set();
+        dark.addEventListener('change', set);
+      })();
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>
+        <svg class="glyph" viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role="img" aria-label="404" xmlns="http://www.w3.org/2000/svg">
+          <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            {FOUR_OH_FOUR_PATHS.map((d) => <path pathLength="1" d={d} />)}
+          </g>
+        </svg>
+      </h1>
+      <p>There's nothing here. <a href="/">Home</a></p>
+    </main>
+
+    <style>
+      main {
+        min-height: 100svh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(1.5rem, 5svh, 3rem);
+        padding: var(--gutter);
+      }
+      h1 {
+        margin: 0;
+        width: min(100%, 64rem, 150svh);
+      }
+      .glyph {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+        color: var(--forest);
+      }
+      .glyph g {
+        stroke-width: var(--stroke);
+      }
+      p {
+        margin: 0;
+        font-size: 1.0625rem;
+        line-height: 1.2;
+      }
+      /* The home footer's BLOG link. Caps from CSS, so screen readers say the word. */
+      a {
+        margin-left: 0.75em;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        path {
+          stroke-dasharray: 1 1;
+          animation: write 700ms var(--ease-out) both;
+        }
+        path:nth-child(1) { animation-delay: 150ms; }
+        path:nth-child(2) { animation-delay: 550ms; animation-duration: 420ms; }
+        path:nth-child(3) { animation-delay: 800ms; animation-duration: 900ms; }
+        path:nth-child(4) { animation-delay: 1350ms; }
+        path:nth-child(5) { animation-delay: 1750ms; animation-duration: 420ms; }
+      }
+      /* As on the home page: hidden at the start, because a zero-length dash still draws its round cap. */
+      @keyframes write {
+        from {
+          stroke-dashoffset: 1;
+          visibility: hidden;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+    </style>
+  </body>
+</html>
