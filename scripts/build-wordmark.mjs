@@ -6,9 +6,9 @@ import sharp from 'sharp';
 import { S_PATHS, TIGHT_BOX } from '../src/brand/mark.mjs';
 
 const NAME = 'Seth Williams';
-const FOREST = '#2D4B39';
-const INK = '#1C211E';
-const PAPER = '#F2F2EE';
+const FOREST = '#264D35';
+const INK = '#1B1F1C';
+const PAPER = '#F0F2EF';
 const MARK = TIGHT_BOX;
 
 const fontFile = new URL('../node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-500-normal.woff', import.meta.url);

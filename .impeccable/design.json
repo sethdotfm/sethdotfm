@@ -237,9 +237,9 @@
       "nameWeight": 500
     },
     "favicon": {
-      "tile": "#F2F2EE",
+      "tile": "#F0F2EF",
       "stroke": 52,
-      "color": "#2D4B39"
+      "color": "#264D35"
     },
     "grid": {
       "columns": 12,
@@ -269,7 +269,7 @@
       "refersTo": "link",
       "description": "Intro links: forest, 600, never wraps; hover fades to ink with an underline.",
       "html": "<p class=\"ds-body\">Engineer at <a class=\"ds-link\" href=\"#\">MeyerPro</a> and more.</p>",
-      "css": ".ds-body{font-family:var(--sans,sans-serif);color:var(--ink,#1C211E);font-size:1.125rem;line-height:1.45} .ds-link{color:var(--forest,#2D4B39);font-weight:600;white-space:nowrap;text-decoration:underline 1px transparent;text-underline-offset:.22em;transition:color 340ms cubic-bezier(0.16,1,0.3,1),text-decoration-color 340ms cubic-bezier(0.16,1,0.3,1)} .ds-link:hover{color:var(--ink,#1C211E);text-decoration-color:currentColor} .ds-link:focus-visible{outline:2px solid var(--forest,#2D4B39);outline-offset:4px;border-radius:2px}"
+      "css": ".ds-body{font-family:var(--sans,sans-serif);color:var(--ink,#1B1F1C);font-size:1.125rem;line-height:1.45} .ds-link{color:var(--forest,#264D35);font-weight:600;white-space:nowrap;text-decoration:underline 1px transparent;text-underline-offset:.22em;transition:color 340ms cubic-bezier(0.16,1,0.3,1),text-decoration-color 340ms cubic-bezier(0.16,1,0.3,1)} .ds-link:hover{color:var(--ink,#1B1F1C);text-decoration-color:currentColor} .ds-link:focus-visible{outline:2px solid var(--forest,#264D35);outline-offset:4px;border-radius:2px}"
     },
     {
       "name": "Quiet link",
@@ -277,7 +277,7 @@
       "refersTo": "quiet-link",
       "description": "Secondary link inside running text: dotted stone underline, hover to forest.",
       "html": "<p class=\"ds-body\">We focus on <a class=\"ds-quiet\" href=\"#\">making AI technology safe for showtime</a>.</p>",
-      "css": ".ds-body{font-family:var(--sans,sans-serif);color:var(--ink,#1C211E);font-size:1.125rem;line-height:1.45} .ds-quiet{color:inherit;text-decoration:underline dotted 1px var(--stone,#636963);text-underline-offset:.22em;transition:color 340ms cubic-bezier(0.16,1,0.3,1),text-decoration-color 340ms cubic-bezier(0.16,1,0.3,1)} .ds-quiet:hover{color:var(--forest,#2D4B39);text-decoration-color:currentColor}"
+      "css": ".ds-body{font-family:var(--sans,sans-serif);color:var(--ink,#1B1F1C);font-size:1.125rem;line-height:1.45} .ds-quiet{color:inherit;text-decoration:underline dotted 1px var(--stone,#5F6560);text-underline-offset:.22em;transition:color 340ms cubic-bezier(0.16,1,0.3,1),text-decoration-color 340ms cubic-bezier(0.16,1,0.3,1)} .ds-quiet:hover{color:var(--forest,#264D35);text-decoration-color:currentColor}"
     },
     {
       "name": "Contact row",
@@ -285,7 +285,7 @@
       "refersTo": "contact-link",
       "description": "Rows between hairlines: stone icon, ink link; hover and focus turn forest.",
       "html": "<ul class=\"ds-contacts\"><li><a href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" aria-hidden=\"true\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M2 5h20v14H2Z M3.7 6.7v10.6h16.6V6.7Z\"/><path fill=\"currentColor\" d=\"M3.2 6.2h2.3L12 10.8l6.5-4.6h2.3v1.6L12 13.9 3.2 7.8Z\"/></svg><span>me@seth.fm</span></a></li></ul>",
-      "css": ".ds-contacts{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule,#CFD2CE);font-family:var(--sans,sans-serif)} .ds-contacts li{border-bottom:1px solid var(--rule,#CFD2CE)} .ds-contacts a{display:grid;grid-template-columns:2.5rem 1fr;align-items:center;padding:.7rem 0;color:var(--ink,#1C211E);font-weight:600;text-decoration:none;transition:color 340ms cubic-bezier(0.16,1,0.3,1)} .ds-contacts svg{color:var(--stone,#636963);transition:color 340ms cubic-bezier(0.16,1,0.3,1)} .ds-contacts a:hover,.ds-contacts a:focus-visible{color:var(--forest,#2D4B39)} .ds-contacts a:hover svg,.ds-contacts a:focus-visible svg{color:inherit} .ds-contacts a:focus-visible{outline:2px solid var(--forest,#2D4B39);outline-offset:0;border-radius:2px}"
+      "css": ".ds-contacts{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule,#CFD2CE);font-family:var(--sans,sans-serif)} .ds-contacts li{border-bottom:1px solid var(--rule,#CFD2CE)} .ds-contacts a{display:grid;grid-template-columns:2.5rem 1fr;align-items:center;padding:.7rem 0;color:var(--ink,#1B1F1C);font-weight:600;text-decoration:none;transition:color 340ms cubic-bezier(0.16,1,0.3,1)} .ds-contacts svg{color:var(--stone,#5F6560);transition:color 340ms cubic-bezier(0.16,1,0.3,1)} .ds-contacts a:hover,.ds-contacts a:focus-visible{color:var(--forest,#264D35)} .ds-contacts a:hover svg,.ds-contacts a:focus-visible svg{color:inherit} .ds-contacts a:focus-visible{outline:2px solid var(--forest,#264D35);outline-offset:0;border-radius:2px}"
     },
     {
       "name": "Weight slider",
@@ -293,7 +293,7 @@
       "refersTo": "weight-slider",
       "description": "Hairline forest track, forest thumb with a paper ring; drives the mark and the name.",
       "html": "<div class=\"ds-axis\"><span>200</span><input class=\"ds-weight\" type=\"range\" min=\"200\" max=\"800\" value=\"400\" aria-label=\"Weight\"><span>800</span></div>",
-      "css": ".ds-axis{display:flex;align-items:center;gap:.6rem;font:400 .75rem var(--sans,sans-serif);color:var(--stone,#636963);font-variant-numeric:tabular-nums} .ds-weight{flex:1;appearance:none;background:transparent;height:2.75rem;margin:0} .ds-weight::-webkit-slider-runnable-track{height:1px;background:var(--forest,#2D4B39)} .ds-weight::-webkit-slider-thumb{appearance:none;width:1.125rem;height:1.125rem;margin-top:-.53rem;border-radius:50%;background:var(--forest,#2D4B39);border:3px solid var(--paper,#F2F2EE);box-shadow:0 0 0 1px var(--forest,#2D4B39);transition:transform 160ms cubic-bezier(0.16,1,0.3,1)} .ds-weight:active::-webkit-slider-thumb{transform:scale(1.2)} .ds-weight::-moz-range-track{height:1px;background:var(--forest,#2D4B39)} .ds-weight::-moz-range-thumb{width:1.125rem;height:1.125rem;border-radius:50%;background:var(--forest,#2D4B39);border:3px solid var(--paper,#F2F2EE);box-shadow:0 0 0 1px var(--forest,#2D4B39)} .ds-weight:focus-visible{outline:2px solid var(--forest,#2D4B39);outline-offset:2px;border-radius:2px}"
+      "css": ".ds-axis{display:flex;align-items:center;gap:.6rem;font:400 .75rem var(--sans,sans-serif);color:var(--stone,#5F6560);font-variant-numeric:tabular-nums} .ds-weight{flex:1;appearance:none;background:transparent;height:2.75rem;margin:0} .ds-weight::-webkit-slider-runnable-track{height:1px;background:var(--forest,#264D35)} .ds-weight::-webkit-slider-thumb{appearance:none;width:1.125rem;height:1.125rem;margin-top:-.53rem;border-radius:50%;background:var(--forest,#264D35);border:3px solid var(--paper,#F0F2EF);box-shadow:0 0 0 1px var(--forest,#264D35);transition:transform 160ms cubic-bezier(0.16,1,0.3,1)} .ds-weight:active::-webkit-slider-thumb{transform:scale(1.2)} .ds-weight::-moz-range-track{height:1px;background:var(--forest,#264D35)} .ds-weight::-moz-range-thumb{width:1.125rem;height:1.125rem;border-radius:50%;background:var(--forest,#264D35);border:3px solid var(--paper,#F0F2EF);box-shadow:0 0 0 1px var(--forest,#264D35)} .ds-weight:focus-visible{outline:2px solid var(--forest,#264D35);outline-offset:2px;border-radius:2px}"
     },
     {
       "name": "Effects slider",
@@ -301,7 +301,7 @@
       "refersTo": "effects-slider-thumb",
       "description": "Unlabeled stepped slider: rule track, paper thumb outlined in forest, stone stop dots.",
       "html": "<div class=\"ds-fx\"><input type=\"range\" min=\"0\" max=\"7\" value=\"0\" aria-label=\"Effects\"><span class=\"ds-ticks\" aria-hidden=\"true\"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>",
-      "css": ".ds-fx{position:relative;width:15rem;padding-bottom:.5rem} .ds-fx input{display:block;width:100%;height:1.75rem;margin:0;appearance:none;background:transparent} .ds-fx input::-webkit-slider-runnable-track{height:1px;background:var(--rule,#CFD2CE)} .ds-fx input::-webkit-slider-thumb{appearance:none;width:.875rem;height:.875rem;margin-top:-.41rem;border-radius:50%;background:var(--paper,#F2F2EE);border:1px solid var(--forest,#2D4B39);transition:transform 160ms cubic-bezier(0.16,1,0.3,1),background-color 160ms cubic-bezier(0.16,1,0.3,1)} .ds-fx input:hover::-webkit-slider-thumb{background:var(--forest,#2D4B39);transform:scale(1.15)} .ds-fx input::-moz-range-track{height:1px;background:var(--rule,#CFD2CE)} .ds-fx input::-moz-range-thumb{width:.875rem;height:.875rem;border-radius:50%;background:var(--paper,#F2F2EE);border:1px solid var(--forest,#2D4B39)} .ds-ticks{position:absolute;left:.4375rem;right:.4375rem;bottom:0;display:flex;justify-content:space-between} .ds-ticks i{width:3px;height:3px;border-radius:50%;background:var(--stone,#636963);opacity:.6}"
+      "css": ".ds-fx{position:relative;width:15rem;padding-bottom:.5rem} .ds-fx input{display:block;width:100%;height:1.75rem;margin:0;appearance:none;background:transparent} .ds-fx input::-webkit-slider-runnable-track{height:1px;background:var(--rule,#CFD2CE)} .ds-fx input::-webkit-slider-thumb{appearance:none;width:.875rem;height:.875rem;margin-top:-.41rem;border-radius:50%;background:var(--paper,#F0F2EF);border:1px solid var(--forest,#264D35);transition:transform 160ms cubic-bezier(0.16,1,0.3,1),background-color 160ms cubic-bezier(0.16,1,0.3,1)} .ds-fx input:hover::-webkit-slider-thumb{background:var(--forest,#264D35);transform:scale(1.15)} .ds-fx input::-moz-range-track{height:1px;background:var(--rule,#CFD2CE)} .ds-fx input::-moz-range-thumb{width:.875rem;height:.875rem;border-radius:50%;background:var(--paper,#F0F2EF);border:1px solid var(--forest,#264D35)} .ds-ticks{position:absolute;left:.4375rem;right:.4375rem;bottom:0;display:flex;justify-content:space-between} .ds-ticks i{width:3px;height:3px;border-radius:50%;background:var(--stone,#5F6560);opacity:.6}"
     },
     {
       "name": "Lockup",
@@ -309,7 +309,7 @@
       "refersTo": "lockup-mark",
       "description": "Mark at 1.6 times the name size, gap 0.48 times, name serif at wght 500.",
       "html": "<a class=\"ds-lockup\" href=\"#\"><svg viewBox=\"186 404 194 318\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"33.33\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M354,454C318,459 270,482 248,517C226,552 296,576 321,597C346,618 316,670 203,705\"/><path d=\"M363,421L345,500\"/></g></svg><span>Seth Williams</span></a>",
-      "css": ".ds-lockup{display:inline-flex;align-items:center;gap:.6rem;color:var(--ink,#1C211E);text-decoration:none} .ds-lockup svg{height:2rem;width:auto;color:var(--forest,#2D4B39)} .ds-lockup span{font-family:var(--serif,Georgia,serif);font-size:1.25rem;font-weight:500;letter-spacing:-.01em} .ds-lockup:focus-visible{outline:2px solid var(--forest,#2D4B39);outline-offset:4px;border-radius:2px}"
+      "css": ".ds-lockup{display:inline-flex;align-items:center;gap:.6rem;color:var(--ink,#1B1F1C);text-decoration:none} .ds-lockup svg{height:2rem;width:auto;color:var(--forest,#264D35)} .ds-lockup span{font-family:var(--serif,Georgia,serif);font-size:1.25rem;font-weight:500;letter-spacing:-.01em} .ds-lockup:focus-visible{outline:2px solid var(--forest,#264D35);outline-offset:4px;border-radius:2px}"
     },
     {
       "name": "Weight specimen",
@@ -317,7 +317,7 @@
       "refersTo": "readout-value",
       "description": "One mark, name and label at a fixed weight. No box around it.",
       "html": "<div class=\"ds-specimen\"><svg viewBox=\"166 384 234 358\" aria-hidden=\"true\" style=\"--s:41\"><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M354,454C318,459 270,482 248,517C226,552 296,576 321,597C346,618 316,670 203,705\"/><path d=\"M363,421L345,500\"/></g></svg><span class=\"ds-name\">Seth Williams</span><span class=\"ds-label\">500 · stroke 41</span></div>",
-      "css": ".ds-specimen{display:grid;justify-items:start;gap:.75rem;border-top:1px solid var(--rule,#CFD2CE);padding-top:2rem} .ds-specimen svg{height:8rem;width:auto;color:var(--forest,#2D4B39)} .ds-specimen g{stroke-width:41} .ds-name{font-family:var(--serif,Georgia,serif);font-size:1.25rem;font-variation-settings:'wght' 500} .ds-label{font-family:var(--sans,sans-serif);font-size:.8125rem;color:var(--stone,#636963);font-variant-numeric:tabular-nums}"
+      "css": ".ds-specimen{display:grid;justify-items:start;gap:.75rem;border-top:1px solid var(--rule,#CFD2CE);padding-top:2rem} .ds-specimen svg{height:8rem;width:auto;color:var(--forest,#264D35)} .ds-specimen g{stroke-width:41} .ds-name{font-family:var(--serif,Georgia,serif);font-size:1.25rem;font-variation-settings:'wght' 500} .ds-label{font-family:var(--sans,sans-serif);font-size:.8125rem;color:var(--stone,#5F6560);font-variant-numeric:tabular-nums}"
     }
   ],
   "narrative": {
@@ -334,7 +334,7 @@
     "rules": [
       {
         "name": "The Green Is Rare Rule",
-        "body": "Forest appears on the mark, the slider and links. Do not use it for headings, backgrounds, buttons or decoration.",
+        "body": "Forest appears on the mark, the slider and links. Do not use it for headings, backgrounds, buttons or decoration. Effect stops are play modes and may borrow it, as the floating runes do.",
         "section": "colors"
       },
       {

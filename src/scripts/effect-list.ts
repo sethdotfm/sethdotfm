@@ -10,3 +10,5 @@ export const effects = [
   { key: 'scatter', label: 'Scatter' },
   { key: 'orbit', label: 'Orbit' },
 ] as const;
+
+export type EffectKey = (typeof effects)[number]['key'];

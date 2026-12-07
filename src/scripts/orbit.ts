@@ -1,9 +1,6 @@
-// Orbit: layers at depth around one world point; drag orbits the camera (orbit-controls.ts).
-// Entering lifts the flat page into depth; leaving settles the view back to front-on and
-// flattens it, then hands back to the DOM.
 import type { Effect } from './effect';
 import { tween } from './motion';
-import { bindOrbitControls, normalizeYaw, view } from './orbit-controls';
+import { bindOrbitControls, towardHome, view } from './orbit-controls';
 import type { OrbitLayer, OrbitScene } from './orbit3d';
 
 const root = document.documentElement;
@@ -70,6 +67,14 @@ export const orbit: Effect = {
     addEventListener('scroll', render, { passive: true, signal });
     addEventListener('resize', rebuild, { signal });
     document.getElementById('weight')?.addEventListener('input', reweight, { signal });
+    // A keyboard-focused link shows its flat layer (fx.css), so its 3D copy steps aside.
+    const focusFlat = () => {
+      const el = document.activeElement;
+      scene.showFlat(el?.matches(':focus-visible') ? el.closest('[data-orbit-z]') : null);
+      render();
+    };
+    document.addEventListener('focusin', focusFlat, { signal });
+    document.addEventListener('focusout', () => requestAnimationFrame(focusFlat), { signal });
   },
   leave() {
     cancelAnimationFrame(rebuildFrame);
@@ -83,7 +88,8 @@ export const orbit: Effect = {
       return;
     }
     exiting = scene;
-    const from = { yaw: normalizeYaw(view.yaw), pitch: view.pitch, lift: scene.lift, pan: scene.pan.clone() };
+    const home = towardHome(scene);
+    const fromLift = scene.lift;
     const draw = () => scene.render(view.yaw, view.pitch);
     exitScroll = new AbortController();
     addEventListener('scroll', draw, { passive: true, signal: exitScroll.signal });
@@ -91,10 +97,8 @@ export const orbit: Effect = {
     stopLift = tween(
       600,
       (k) => {
-        view.yaw = from.yaw * (1 - k);
-        view.pitch = from.pitch * (1 - k);
-        scene.pan.copy(from.pan).multiplyScalar(1 - k);
-        scene.lift = from.lift * (1 - k);
+        home(k);
+        scene.lift = fromLift * (1 - k);
         draw();
       },
       () => {

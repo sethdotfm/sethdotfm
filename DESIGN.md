@@ -2,10 +2,10 @@
 name: Seth Williams
 description: A specimen sheet for one glyph, Seth's handwritten S, on cool paper with forest green and hairline rules.
 colors:
-  paper: "#F2F2EE"
-  ink: "#1C211E"
-  forest: "#2D4B39"
-  stone: "#636963"
+  paper: "#F0F2EF"
+  ink: "#1B1F1C"
+  forest: "#264D35"
+  stone: "#5F6560"
   rule: "#CFD2CE"
   paper-dark: "#111311"
   ink-dark: "#E7E8E5"
@@ -104,12 +104,12 @@ The mark is Seth's own drawing. The system exists to show it, never to restyle i
 A cool, nearly neutral paper and ink pair with one deep green. Values are authored in OKLCH in `src/styles/global.css`; the hex values here are the portable equivalents.
 
 ### Primary
-- **Forest** (#2D4B39, oklch(0.385 0.062 155)): the S mark, the slider track and thumb, links, text selection background, focus ring, `accent-color`.
+- **Forest** (#264D35, oklch(0.385 0.062 155)): the S mark, the slider track and thumb, links, text selection background, focus ring, `accent-color`.
 
 ### Neutral
-- **Paper** (#F2F2EE, oklch(0.958 0.004 125)): page ground, `theme-color`, favicon tile, slider thumb border.
-- **Ink** (#1C211E, oklch(0.235 0.008 155)): body text, the lockup name.
-- **Stone** (#636963, oklch(0.5 0.012 150)): contact icons, slider end labels, effect ticks, the quiet link's dotted underline. Never for body copy.
+- **Paper** (#F0F2EF, oklch(0.958 0.004 125)): page ground, `theme-color`, favicon tile, slider thumb border.
+- **Ink** (#1B1F1C, oklch(0.235 0.008 155)): body text, the lockup name.
+- **Stone** (#5F6560, oklch(0.5 0.012 150)): contact icons, slider end labels, effect ticks, the quiet link's dotted underline. Never for body copy.
 - **Rule** (#CFD2CE, oklch(0.86 0.006 140)): every hairline and the effects slider track.
 
 ### Dark
@@ -117,7 +117,7 @@ The dark effect stop (and a dark system setting on load) swaps the same five rol
 - **Paper dark** (oklch(0.185 0.006 155)), **Ink dark** (oklch(0.93 0.004 125)), **Forest dark** (oklch(0.76 0.075 155)), **Stone dark** (oklch(0.7 0.01 150)), **Rule dark** (oklch(0.33 0.008 150)).
 
 ### Named rules
-**The Green Is Rare Rule.** Forest appears on the mark, the slider and links. Do not use it for headings, backgrounds, buttons or decoration.
+**The Green Is Rare Rule.** Forest appears on the mark, the slider and links. Do not use it for headings, backgrounds, buttons or decoration. Effect stops are play modes and may borrow it, as the floating runes do.
 
 **The Hairline Only Rule.** Separation is a 1px rule in the rule color. No fills, no shadows, no boxes.
 
@@ -152,7 +152,7 @@ Above a stroke of about 45 the inner side of the lower bend folds into a sharp c
 
 A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem), also the side padding). The page is one screen: body is a 100svh flex column and the hero fills the viewport and centers its content, so nothing scrolls unless the content is taller than the viewport (phones). There is no header; the h1 is the first thing on the page. The intro takes columns 1 to 6 (max 36rem). The specimen takes columns 7 to 12, at most 74svh tall and 46rem.
 
-At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), centered across the column. The slider turns horizontal and follows the contacts. The gaps, the name and the intro size shrink with viewport height so phones down to 548px tall fit on one screen.
+At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), centered across the column. The slider turns horizontal and follows the contacts. The gaps, the name and the intro size shrink with viewport height so phones down to 548px tall fit on one screen. Short landscape screens (520px tall or less) keep the side-by-side layout with tighter type and gaps, since stacked they can't fit one screen.
 
 The landing page has no header mark: the large S already carries the identity. Pages without the large mark use the full lockup in a header.
 
@@ -173,7 +173,7 @@ Geometry is round and hand-drawn only where Seth drew it. The mark uses round ca
 - **Round caps and joins**, fill none, `pathLength="1"` on each path so the write-on animation works.
 - **Two viewBoxes.** `tight` (186 404 194 318) fits the default 33.33 stroke and is used in the lockup. `specimen` (158 376 250 374) leaves room for strokes up to 82 (more than the 66 the slider reaches) and is used for the large mark. Use specimen anywhere stroke can vary.
 - **Lockup proportions.** Mark height is 1.6 times the name size (2rem against 1.25rem). Gap is 0.48 times the name size (0.6rem). Name is serif at wght 500. `scripts/build-wordmark.mjs` encodes the same ratios for `brand/wordmark.svg`; keep them in step.
-- **Favicon.** A paper (#F2F2EE) tile with corner radius about 22% of the side, the mark in forest (#2D4B39) at stroke 52, which is heavier than the page default so it holds at 16px. Regenerate with `npm run wordmark`.
+- **Favicon.** A paper (#F0F2EF) tile with corner radius about 22% of the side, the mark in forest (#264D35) at stroke 52, which is heavier than the page default so it holds at 16px. Regenerate with `npm run wordmark`.
 
 ## Components
 

@@ -17,10 +17,9 @@
   --serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
   --sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
 
-  /* Shared weight axis, wght units 200-900. The script keeps it in step with the slider. */
+  /* wght units; the slider runs 200-800 and the script keeps this in step with it. */
   --w: 400;
-  /* Stroke in mark viewBox units; 400 maps to the drawn 33.33. The registered type makes the
-     computed value a plain number, which the weight script reads back instead of redoing the math. */
+  /* Mark viewBox units (see AGENTS.md). Registered so scripts read back a plain number. */
   --stroke: calc(1 + var(--w) * 0.0808);
 
   --gutter: clamp(1.25rem, 4vw, 3.5rem);
@@ -56,7 +55,7 @@ body {
   color: var(--paper);
 }
 
-/* Primary link. The underline is always there and fades in by color; a line can't animate on. */
+/* Primary link. The underline is drawn transparent at rest and fades in by color, since a line can't animate on. */
 a {
   color: var(--forest);
   font-weight: 600;
@@ -77,7 +76,9 @@ a:hover {
 .quiet {
   color: inherit;
   font-weight: inherit;
+  /* It may wrap between words, never inside one. */
   white-space: normal;
+  hyphens: manual;
   text-decoration-style: dotted;
   text-decoration-color: var(--stone);
 }

@@ -540,29 +540,29 @@ class Stroke {
     // Keep in step with the page: the slider script sets this blur from the stroke.
     const sigma = parseFloat(this.svg.querySelector('#s-smooth-blur')?.getAttribute('stdDeviation') ?? '0');
     const unit = Math.hypot(ctm.a, ctm.b);
-    const k = 1; // raster px per CSS px; the blurred edge interpolates well below a pixel
+    // One raster px per CSS px is enough: the contour interpolates the blurred edge below a pixel.
     const box = this.svg.getBoundingClientRect();
     const pad = (width / 2 + sigma * 3) * unit + 4;
     const left = box.left - pad;
     const top = box.top - pad;
-    const w = Math.ceil((box.width + pad * 2) * k);
-    const h = Math.ceil((box.height + pad * 2) * k);
+    const w = Math.ceil(box.width + pad * 2);
+    const h = Math.ceil(box.height + pad * 2);
     for (const c of [this.ink, this.soft]) {
       c.width = w;
       c.height = h;
     }
     const ink = this.ink.getContext('2d')!;
-    ink.setTransform(k * ctm.a, k * ctm.b, k * ctm.c, k * ctm.d, k * (ctm.e - left), k * (ctm.f - top));
+    ink.setTransform(ctm.a, ctm.b, ctm.c, ctm.d, ctm.e - left, ctm.f - top);
     ink.lineWidth = width;
     ink.lineCap = 'round';
     ink.lineJoin = 'round';
     for (const p of paths) ink.stroke(new Path2D(p.getAttribute('d')!));
     const soft = this.soft.getContext('2d', { willReadFrequently: true })!;
-    soft.filter = sigma ? `blur(${sigma * unit * k}px)` : 'none';
+    soft.filter = sigma ? `blur(${sigma * unit}px)` : 'none';
     soft.drawImage(this.ink, 0, 0);
     // The filter's alpha ramp (slope 40, intercept -19.5) crosses one half at a = 0.4875.
     const loops = contours(soft.getImageData(0, 0, w, h).data, w, h, 0.4875 * 255).map((loop) =>
-      loop.map(([x, y]) => this.layer.toWorld(left + x / k, top + y / k)),
+      loop.map(([x, y]) => this.layer.toWorld(left + x, top + y)),
     );
     const shapes = ringsToShapes(loops, { rule: 'evenOdd', merge: false });
     const fillet = Math.min(3, this.layer.depth * 0.08);
@@ -602,7 +602,7 @@ export class OrbitScene {
   disposed = false;
   private building = 0;
 
-  // `perspective` matches the old CSS perspective so z = 0 lands on the page's own pixels.
+  // `perspective` is the camera distance in px, so z = 0 lands on the page's own pixels.
   constructor(
     private layers: OrbitLayer[],
     private perspective = 1400,
@@ -670,6 +670,7 @@ export class OrbitScene {
         this.content.remove(old);
         old.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
       }
+      g.visible = el !== this.flat;
       this.content.add(g);
       this.built.set(el, g);
     }
@@ -725,7 +726,14 @@ export class OrbitScene {
     this.pan.add(new THREE.Vector3(dx, -dy, 0).applyQuaternion(this.pivot.quaternion.clone().invert()));
   }
 
-  // 0 is the flat page (no depth, no thickness), 1 the full scene; eased in and out by fx.ts.
+  // A layer shown as the flat page instead of in 3D, while keyboard focus is inside it.
+  private flat: Element | null = null;
+  showFlat(el: Element | null) {
+    this.flat = el;
+    for (const [layer, g] of this.built) g.visible = layer !== el;
+  }
+
+  // 0 is the flat page (no depth, no thickness), 1 the full scene; eased in and out by orbit.ts.
   lift = 1;
 
   render(yaw: number, pitch: number) {

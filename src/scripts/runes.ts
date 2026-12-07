@@ -111,7 +111,6 @@ const onRuneTap = (e: MouseEvent) => {
   decipher(el, show);
 };
 
-// Runes drift up off the mark like sparks off a reading desk.
 const floatRune = () => {
   const mark = document.querySelector<SVGElement>('.specimen-mark');
   if (!mark) return;

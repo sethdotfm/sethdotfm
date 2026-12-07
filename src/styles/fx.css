@@ -1,7 +1,9 @@
 /* States for the unlabeled effects slider; src/scripts/fx.ts toggles `fx-<name>` on <html>. */
 
-.fx-target {
-  transition: transform 600ms var(--ease-out);
+@media (prefers-reduced-motion: no-preference) {
+  .fx-target {
+    transition: transform 600ms var(--ease-out);
+  }
 }
 html {
   transition: background-color 500ms var(--ease-out), color 500ms var(--ease-out);
@@ -176,8 +178,12 @@ html.fx-dark {
 }
 .fx-scatter .fx-ch {
   display: inline-block;
-  transition: transform 420ms cubic-bezier(0.2, 0.9, 0.3, 1.35);
   will-change: transform;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fx-scatter .fx-ch {
+    transition: transform 420ms cubic-bezier(0.2, 0.9, 0.3, 1.35);
+  }
 }
 
 /* Orbit: a WebGL copy of the page (see orbit3d.ts) stands in for the layers once it has drawn.
@@ -188,8 +194,15 @@ html.fx-dark {
   z-index: -1;
   pointer-events: none;
 }
+/* Transparent, not hidden, so the real links stay in the tab order; a keyboard-focused one
+   shows its flat layer in place of its 3D copy (orbit.ts). Pointers go to the scene, which
+   forwards link clicks. */
 .fx-orbit-ready [data-orbit-z] {
-  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.fx-orbit-ready [data-orbit-z]:has(:focus-visible) {
+  opacity: 1;
 }
 .fx-orbit main {
   cursor: grab;

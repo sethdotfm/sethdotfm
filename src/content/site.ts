@@ -15,7 +15,6 @@ export const site = {
     link('making AI technology safe for showtime', undefined, { quiet: true }),
     '.',
   ] as Part[],
-  url: 'https://seth.fm',
   // `label` is the icon's accessible name; `icon` is one of ContactIcon's names.
   contacts: [
     // Email stays first.

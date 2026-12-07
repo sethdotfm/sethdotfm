@@ -1,8 +1,7 @@
-// The unlabeled effects slider. Each stop toggles `fx-<name>` on <html>; stops with behavior
-// get enter/leave hooks. Effects never touch the sliders, so the visitor can always slide back.
-// orbit.ts pulls in three.js through a dynamic import, so the rest of the page never loads it.
+// Effects never touch the sliders, so the visitor can always slide back.
+// orbit.ts loads three.js with a dynamic import, so only the orbit stop pays for it.
 import type { Effect } from './effect';
-import { effects } from './effect-list';
+import { effects, type EffectKey } from './effect-list';
 import { EASE_OUT, still } from './motion';
 import { orbit } from './orbit';
 import { runes } from './runes';
@@ -10,7 +9,7 @@ import { scatter } from './scatter';
 
 const root = document.documentElement;
 
-const behaviors: Record<string, Effect> = {
+const behaviors: Partial<Record<EffectKey, Effect>> = {
   pixel: { snapColors: true },
   runes,
   scatter,
@@ -36,8 +35,9 @@ const switchUnderLayer = (swap: () => void) => {
 export function initFx() {
   const fx = document.getElementById('fx') as HTMLInputElement | null;
   if (!fx) return;
-  const stops = (fx.dataset.stops ?? 'none').split(' ');
-  let current = 'none';
+  // The page's inline script orders the stops, since 'none' lands somewhere new on each load.
+  const stops = (fx.dataset.stops ?? 'none').split(' ') as EffectKey[];
+  let current: EffectKey = 'none';
   let active: AbortController | null = null;
   const apply = () => {
     const next = stops[Number(fx.value)] ?? 'none';

@@ -24,20 +24,21 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       // or failed font load still shows the page.
       (() => {
         const root = document.documentElement;
+        if (!document.fonts) return;
         root.classList.add('fonts-pending');
-        const ready = Promise.all([
+        const show = () => root.classList.remove('fonts-pending');
+        setTimeout(show, 1500);
+        Promise.all([
           document.fonts.load('200 1em "Source Serif 4 Variable"'),
           document.fonts.load('1em "Hanken Grotesk Variable"'),
-        ]);
-        const cap = new Promise((r) => setTimeout(r, 1500));
-        Promise.race([ready, cap]).finally(() => root.classList.remove('fonts-pending'));
+        ]).then(show, show);
       })();
     </script>
     <meta name="description" content={introText} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#F2F2EE" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#F0F2EF" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#111311" media="(prefers-color-scheme: dark)" />
   </head>
   <body>
@@ -83,14 +84,14 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
               aria-valuetext="Weight 400"
             />
             <script is:inline>
-              // Runs before first paint: picks the target weight and paints the start weight (200)
-              // so the page never flashes the default. The module script animates to the target.
+              // Before first paint, so the name never flashes the default weight.
               (() => {
                 const input = document.getElementById('weight');
-                const w = 200 + Math.floor(Math.random() * 601);
+                const min = Number(input.min);
+                const w = min + Math.floor(Math.random() * (Number(input.max) - min + 1));
                 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
                 input.dataset.target = String(w);
-                input.value = still ? String(w) : '200';
+                input.value = String(still ? w : min);
                 document.documentElement.style.setProperty('--w', input.value);
               })();
             </script>
@@ -110,7 +111,6 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
               data-effects={effects.map((e) => e.key).join(' ')}
             />
             <script is:inline>
-              // The normal stop lands somewhere new on every load; the other stops fill in around it.
               (() => {
                 const input = document.getElementById('fx');
                 const effects = input.dataset.effects.split(' ').filter((k) => k !== 'none');
@@ -155,7 +155,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       input.addEventListener('keydown', () => stopIntro());
       input.addEventListener('input', sync);
       input.addEventListener('dblclick', () => {
-        input.value = '400';
+        input.value = input.defaultValue;
         sync();
       });
 
@@ -243,7 +243,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       .contacts a:focus-visible {
         outline-offset: 0;
       }
-      .contacts a:hover .contact-label {
+      .contacts a:is(:hover, :focus-visible) .contact-label {
         color: inherit;
       }
       .contacts {
@@ -328,6 +328,12 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       }
       .axis-input:focus-visible {
         outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .axis-input::-webkit-slider-thumb,
+        .fx-input::-webkit-slider-thumb {
+          transition: none;
+        }
       }
 
       @media (prefers-reduced-motion: no-preference) {
@@ -424,7 +430,33 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         height: 0;
       }
 
-      @media (max-width: 960px) {
+      /* Short landscape screens (phones on their side) keep the side-by-side layout: stacked,
+         they can't fit one screen. */
+      @media (max-height: 520px) and (orientation: landscape) {
+        .hero {
+          padding-block: 1rem;
+        }
+        .intro {
+          grid-column: 1 / span 7;
+        }
+        .specimen {
+          grid-column: 8 / span 5;
+          height: 82svh;
+        }
+        .name {
+          margin-bottom: 0.75rem;
+          font-size: clamp(2rem, 9svh, 3rem);
+        }
+        .lede {
+          margin-bottom: 1rem;
+          font-size: clamp(0.8125rem, 100cqi / 27.2, 1rem);
+        }
+        .contacts a {
+          padding-block: 0.3rem;
+        }
+      }
+
+      @media (max-width: 960px) and (min-height: 521px), (max-width: 960px) and (orientation: portrait) {
         /* The S sits behind the text as a pale figure; the slider follows the contacts. */
         .hero {
           position: relative;

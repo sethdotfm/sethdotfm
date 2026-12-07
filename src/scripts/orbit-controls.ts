@@ -1,17 +1,27 @@
-// Orbit pointer controls: left drag orbits, right or middle drag pans, a press on a drawn link
-// follows it, double click resets. Pointer lock lets a drag run past the screen edge; where it's
-// refused (touch, or Chrome's cooldown after Esc) capture still tracks it.
+// Pointer lock lets a drag run past the screen edge; where it's refused (touch, or Chrome's
+// cooldown after Esc) capture still tracks it.
 import type { OrbitScene } from './orbit3d';
 import { still, tween } from './motion';
 
 const root = document.documentElement;
-const SKIP = 'input, a, .axis, .fx';
+// The sliders and real links keep their own pointer behavior.
+const skipped = (e: Event) => !!(e.target as Element).closest('input, a, .axis, .fx');
 
 // Camera angles in degrees, shared with the entry and exit animations in orbit.ts.
 export const view = { yaw: 0, pitch: 0 };
 
 // Spins of many turns unwind by the short way.
-export const normalizeYaw = (yaw: number) => ((((yaw + 180) % 360) + 360) % 360) - 180;
+const normalizeYaw = (yaw: number) => ((((yaw + 180) % 360) + 360) % 360) - 180;
+
+// A step that eases the camera and pan from where they are now back to front-on (k from 0 to 1).
+export const towardHome = (scene: OrbitScene) => {
+  const from = { yaw: normalizeYaw(view.yaw), pitch: view.pitch, pan: scene.pan.clone() };
+  return (k: number) => {
+    view.yaw = from.yaw * (1 - k);
+    view.pitch = from.pitch * (1 - k);
+    scene.pan.copy(from.pan).multiplyScalar(1 - k);
+  };
+};
 
 type Gesture =
   | { kind: 'idle' }
@@ -69,8 +79,7 @@ export function bindOrbitControls(signal: AbortSignal, scene: OrbitScene, render
   };
 
   const onDown = (e: PointerEvent) => {
-    if ((e.target as Element).closest(SKIP)) return;
-    if (e.button > 2) return;
+    if (skipped(e) || e.button > 2) return;
     e.preventDefault();
     const a = e.button === 0 ? scene.linkAt(e.clientX, e.clientY) : null;
     if (a) gesture = { kind: 'press', a, x: e.clientX, y: e.clientY };
@@ -87,7 +96,6 @@ export function bindOrbitControls(signal: AbortSignal, scene: OrbitScene, render
       if (e.pointerType === 'mouse') root.classList.toggle('fx-orbit-link', !!scene.linkAt(e.clientX, e.clientY));
       return;
     }
-    // Pressing right or middle during a left drag pauses the orbit and pans until it's released.
     if (e.buttons & 6) gesture.mode = 'pan';
     else if (e.buttons & 1) gesture.mode = 'orbit';
     const dx = e.movementX;
@@ -127,14 +135,12 @@ export function bindOrbitControls(signal: AbortSignal, scene: OrbitScene, render
   };
 
   const onReset = (e: MouseEvent) => {
-    if ((e.target as Element).closest(SKIP)) return;
+    if (skipped(e)) return;
     cancelAnimationFrame(spinFrame);
-    const from = { yaw: normalizeYaw(view.yaw), pitch: view.pitch, pan: scene.pan.clone() };
+    const home = towardHome(scene);
     stopReset();
     stopReset = tween(500, (k) => {
-      view.yaw = from.yaw * (1 - k);
-      view.pitch = from.pitch * (1 - k);
-      scene.pan.copy(from.pan).multiplyScalar(1 - k);
+      home(k);
       render();
     });
   };
@@ -146,10 +152,9 @@ export function bindOrbitControls(signal: AbortSignal, scene: OrbitScene, render
   addEventListener('dblclick', onReset, { signal });
   document.addEventListener('pointerlockchange', () => document.pointerLockElement || endGesture(), { signal });
   // Windows and Linux start autoscroll from the middle button's mousedown.
-  addEventListener('mousedown', (e) => e.button === 1 && !(e.target as Element).closest(SKIP) && e.preventDefault(), { signal });
-  addEventListener('contextmenu', (e) => !(e.target as Element).closest(SKIP) && e.preventDefault(), { signal });
+  addEventListener('mousedown', (e) => e.button === 1 && !skipped(e) && e.preventDefault(), { signal });
+  addEventListener('contextmenu', (e) => !skipped(e) && e.preventDefault(), { signal });
 
-  // Stops motion and drops any gesture without coasting or following a link.
   return {
     stop() {
       cancelAnimationFrame(spinFrame);

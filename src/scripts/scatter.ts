@@ -1,4 +1,3 @@
-// Scatter: letters flee the cursor.
 import type { Effect } from './effect';
 import { restoreText, splitChars, textTargets } from './split-text';
 

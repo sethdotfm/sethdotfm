@@ -30,8 +30,8 @@ export function retimeSerif(mark: SVGSVGElement) {
       const mainLen = main.getTotalLength();
       const mainPts = Array.from({ length: 300 }, (_, i) => main.getPointAtLength((mainLen * i) / 299));
       const len = serif.getTotalLength();
-      // How much new ink one step adds: none at the main stroke's center line, all of it once the
-      // serif's leading cap clears the main stroke.
+      // New ink per step: none on the main stroke's center line, all of it once the serif's
+      // leading cap (radius r) clears the main stroke, at distance 2r.
       const weights = Array.from({ length: SAMPLES }, (_, i) => {
         const p = serif.getPointAtLength((len * (i + 0.5)) / SAMPLES);
         const d = Math.min(...mainPts.map((q) => Math.hypot(q.x - p.x, q.y - p.y)));
