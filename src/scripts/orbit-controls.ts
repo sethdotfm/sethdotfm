@@ -13,7 +13,7 @@ export const view = { yaw: 0, pitch: 0 };
 // Spins of many turns unwind by the short way.
 const normalizeYaw = (yaw: number) => ((((yaw + 180) % 360) + 360) % 360) - 180;
 
-// A step that eases the camera and pan from where they are now back to front-on (k from 0 to 1).
+// k runs 0 to 1; captures where the camera is now.
 export const towardHome = (scene: OrbitScene) => {
   const from = { yaw: normalizeYaw(view.yaw), pitch: view.pitch, pan: scene.pan.clone() };
   return (k: number) => {

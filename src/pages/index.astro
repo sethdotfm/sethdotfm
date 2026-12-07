@@ -20,8 +20,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
     <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
     <script is:inline>
-      // Text stays hidden until both fonts are in, so the fallbacks never flash. Capped so a slow
-      // or failed font load still shows the page.
+      // Capped so a slow or failed font load still shows the page.
       (() => {
         const root = document.documentElement;
         if (!document.fonts) return;
@@ -38,8 +37,8 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#F0F2EF" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111311" media="(prefers-color-scheme: dark)" />
+    <!-- Hex of --paper in global.css and fx.css; fx.ts swaps it with the dark stop. -->
+    <meta name="theme-color" content="#F0F2EF" data-light="#F0F2EF" data-dark="#111311" />
   </head>
   <body>
     <svg class="fx-defs" aria-hidden="true" width="0" height="0">
@@ -111,6 +110,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
               data-effects={effects.map((e) => e.key).join(' ')}
             />
             <script is:inline>
+              // Orders the stops before paint, so the slider never jumps.
               (() => {
                 const input = document.getElementById('fx');
                 const effects = input.dataset.effects.split(' ').filter((k) => k !== 'none');
@@ -120,7 +120,10 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
                 // A dark system setting opens on the dark stop instead of normal.
                 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
                 input.value = String(dark ? effects.indexOf('dark') : home);
-                if (dark) document.documentElement.classList.add('fx-dark');
+                if (!dark) return;
+                document.documentElement.classList.add('fx-dark');
+                const meta = document.querySelector('meta[name="theme-color"]');
+                meta.content = meta.dataset.dark;
               })();
             </script>
             <span class="fx-ticks" aria-hidden="true">{Array.from({ length: effects.length }, () => <i />)}</span>
@@ -142,7 +145,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         const w = Number(input.value);
         root.style.setProperty('--w', String(w));
         const stroke = Number(getComputedStyle(root).getPropertyValue('--stroke'));
-        // Blur radius tracks stroke so the threshold rounds inner cusps at any weight.
+        // Blur radius tracks stroke so the threshold rounds inner cusps at any weight; orbit3d.ts reads it back.
         blur?.setAttribute('stdDeviation', (stroke * 0.07).toFixed(2));
         input.setAttribute('aria-valuetext', `Weight ${w}`);
       };
@@ -154,15 +157,26 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       input.addEventListener('pointerdown', () => stopIntro());
       input.addEventListener('keydown', () => stopIntro());
       input.addEventListener('input', sync);
+      // An input event, so effects that follow the weight (orbit) reset too.
       input.addEventListener('dblclick', () => {
         input.value = input.defaultValue;
-        sync();
+        input.dispatchEvent(new Event('input'));
       });
 
       const from = Number(input.value);
       const to = Number(input.dataset.target ?? from);
       sync();
-      if (to !== from) {
+      // The weight intro waits for the font gate, so it plays where it can be seen.
+      const fontsShown = new Promise<void>((resolve) => {
+        const shown = () => !root.classList.contains('fonts-pending');
+        if (shown()) return resolve();
+        const watch = new MutationObserver(() => shown() && (watch.disconnect(), resolve()));
+        watch.observe(root, { attributes: true, attributeFilter: ['class'] });
+      });
+      let touched = false;
+      stopIntro = () => (touched = true);
+      if (to !== from) fontsShown.then(() => {
+        if (touched) return;
         stopIntro = tween(
           500,
           (k) => {
@@ -172,14 +186,16 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
           undefined,
           easings.ease,
         );
-      }
+      });
     </script>
 
     <style>
       :global(.fonts-pending) :is(.name, .lede, .contacts, .axis-end) {
         visibility: hidden;
       }
-      /* The page is one screen: the hero fills it and centers its content. */
+      :global(.fonts-pending) .draw :global(path) {
+        animation-play-state: paused;
+      }
       :global(body) {
         display: flex;
         flex-direction: column;
@@ -224,7 +240,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         text-align: justify;
         hyphens: auto;
       }
-      /* Contact rows reuse the global link and drop its underline and nowrap. */
+      /* Contact rows reuse the global link without its underline. */
       .contacts a {
         display: grid;
         grid-template-columns: 2.5rem 1fr;
@@ -233,7 +249,6 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         color: var(--ink);
         font-size: 1rem;
         text-decoration: none;
-        white-space: normal;
       }
       .contacts a:hover,
       .contacts a:focus-visible {
@@ -360,7 +375,6 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         }
       }
 
-      /* Effects slider: deliberately unlabeled on screen. */
       .fx {
         grid-column: 1;
         grid-row: 2;
@@ -457,7 +471,6 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       }
 
       @media (max-width: 960px) and (min-height: 521px), (max-width: 960px) and (orientation: portrait) {
-        /* The S sits behind the text as a pale figure; the slider follows the contacts. */
         .hero {
           position: relative;
           isolation: isolate;

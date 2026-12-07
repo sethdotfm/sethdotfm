@@ -193,7 +193,7 @@ Components are plain elements with rules and type, not boxes.
 
 ### Effects slider
 - Deliberately unlabeled on screen (its accessible name is "Effects"). A 1px rule-colored track under the mark with a 0.875rem paper thumb outlined in forest, which fills forest on hover. Stone dots below mark each stop.
-- Stops: none, dark, mirror, split, pixel, runes, scatter, orbit. The none stop lands somewhere new on each load; a dark system setting opens on dark. Each stop toggles `fx-<name>` on `<html>`; the list lives in `src/scripts/effect-list.ts`.
+- Stops: none, pixel, dark, mirror, split, runes, scatter, orbit. The none stop lands somewhere new on each load; a dark system setting opens on dark, and the browser's theme color follows the dark stop. Each stop toggles `fx-<name>` on `<html>`; the list lives in `src/scripts/effect-list.ts`.
 - Effects never touch either slider, so a visitor can always slide back.
 
 ### Focus
@@ -202,10 +202,10 @@ Components are plain elements with rules and type, not boxes.
 ### Motion
 - **Write-on.** On load the S draws along its path: 1100ms, delay 150ms, ease-out `cubic-bezier(0.16, 1, 0.3, 1)`. The top serif stroke draws after, 520ms starting at 1000ms, eased in and out (`cubic-bezier(0.4, 0, 0.2, 1)`) because the short stroke would otherwise land in one frame. It crosses the main stroke, which hides more of it at heavy weights, so `src/scripts/serif-stroke.ts` retimes it at the current weight to hurry through the hidden part. Only the large specimen mark does this.
 - **Reduced motion.** The animation lives inside `prefers-reduced-motion: no-preference`. With reduced motion the mark shows fully drawn and nothing animates.
-- **Font gate.** The name, intro, contacts and slider labels stay hidden until both fonts load (at most 1.5s), so fallback fonts never flash. The S is not gated.
+- **Font gate.** The name, intro, contacts and slider labels stay hidden until both fonts load (at most 1.5s), so fallback fonts never flash. The S's write-on is paused until then, and the weight intro waits for it.
 - **Weight intro.** The weight eases from 200 to the random start over 500ms.
 - **Links.** Color and underline fade over 340ms with the same ease-out.
-- The slider thumb scale uses the same ease-out at 160ms. Effects bring their own motion; split, runes and orbit's coast respect reduced motion.
+- The slider thumb scale uses the same ease-out at 160ms. Effects bring their own motion; split, runes, orbit's coast and the scatter and mirror transitions respect reduced motion. Scatter still moves letters away from the pointer, since the visitor drives it.
 
 ## Do's and Don'ts
 

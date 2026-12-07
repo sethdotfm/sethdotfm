@@ -24,6 +24,7 @@ const { class: cls, label, smooth = false, ...rest } = Astro.props;
       <filter id="s-smooth" filterUnits="userSpaceOnUse" x={box.x} y={box.y} width={box.w} height={box.h} color-interpolation-filters="sRGB">
         <feGaussianBlur id="s-smooth-blur" in="SourceGraphic" stdDeviation="2" />
         <feComponentTransfer>
+          <!-- orbit3d.ts traces this ramp's midpoint; keep in step. -->
           <feFuncA type="linear" slope="40" intercept="-19.5" />
         </feComponentTransfer>
       </filter>

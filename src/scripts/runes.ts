@@ -1,4 +1,3 @@
-// Runes: Elder Futhark drawn over the letters; hover deciphers.
 import type { Effect } from './effect';
 import { still } from './motion';
 import { restoreText, splitChars, textTargets } from './split-text';
@@ -57,13 +56,13 @@ const setRune = (c: HTMLElement, name: string) => {
 // layout never moves while text deciphers.
 const runeChars = new Map<HTMLElement, HTMLElement[]>();
 let runeTimer = 0;
-const decodeTimers = new Map<HTMLElement, number>();
+const decodeFrames = new Map<HTMLElement, number>();
 
 // Progress runs 0 (all runes) to 1 (all letters) and moves from wherever it is, so a
 // reversal mid-way turns around instead of snapping to the other end.
 const progress = new Map<HTMLElement, number>();
 const decipher = (el: HTMLElement, reveal: boolean) => {
-  cancelAnimationFrame(decodeTimers.get(el) ?? 0);
+  cancelAnimationFrame(decodeFrames.get(el) ?? 0);
   const list = runeChars.get(el) ?? [];
   const duration = still ? 0 : Math.min(700, 220 + list.length * 4);
   const target = reveal ? 1 : 0;
@@ -84,9 +83,9 @@ const decipher = (el: HTMLElement, reveal: boolean) => {
         setRune(c, i < shown + 3 && p !== target ? randomRune() : futhark[plain.toLowerCase()]);
       }
     });
-    if (p !== target) decodeTimers.set(el, requestAnimationFrame(frame));
+    if (p !== target) decodeFrames.set(el, requestAnimationFrame(frame));
   };
-  decodeTimers.set(el, requestAnimationFrame(frame));
+  decodeFrames.set(el, requestAnimationFrame(frame));
 };
 
 // A mouse deciphers on hover. Touch and pen toggle on tap instead: a tap also fires
@@ -152,8 +151,8 @@ export const runes: Effect = {
   },
   leave() {
     clearInterval(runeTimer);
-    for (const id of decodeTimers.values()) cancelAnimationFrame(id);
-    decodeTimers.clear();
+    for (const id of decodeFrames.values()) cancelAnimationFrame(id);
+    decodeFrames.clear();
     runeChars.clear();
     progress.clear();
     revealed.clear();

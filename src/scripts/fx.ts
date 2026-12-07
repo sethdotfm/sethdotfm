@@ -8,6 +8,7 @@ import { runes } from './runes';
 import { scatter } from './scatter';
 
 const root = document.documentElement;
+const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 
 const behaviors: Partial<Record<EffectKey, Effect>> = {
   pixel: { snapColors: true },
@@ -47,6 +48,7 @@ export function initFx() {
     const swap = () => {
       root.classList.remove(`fx-${current}`);
       if (next !== 'none') root.classList.add(`fx-${next}`);
+      if (themeColor) themeColor.content = (next === 'dark' ? themeColor.dataset.dark : themeColor.dataset.light) ?? themeColor.content;
     };
     if (!still && (behaviors[current]?.snapColors || behaviors[next]?.snapColors)) switchUnderLayer(swap);
     else swap();

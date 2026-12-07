@@ -5,7 +5,9 @@ let chars: HTMLElement[] = [];
 // Resting centers in page coordinates. Measured with no transforms applied, so a letter's push
 // is figured from where it sits, not where it has been pushed to.
 let homes: { x: number; y: number }[] = [];
-let pointer = { x: -1e4, y: -1e4 };
+// No pointer: far enough that nothing is in reach.
+const AWAY = { x: -1e4, y: -1e4 };
+let pointer = AWAY;
 let frame = 0;
 
 const measure = () => {
@@ -18,6 +20,7 @@ const measure = () => {
 
 const tick = () => {
   frame = 0;
+  // px: how far the pointer reaches, how far a letter flees, how far it may turn.
   const reach = 140;
   const px = pointer.x + scrollX;
   const py = pointer.y + scrollY;
@@ -57,7 +60,7 @@ export const scatter: Effect = {
     document.addEventListener(
       'pointerleave',
       () => {
-        pointer = { x: -1e4, y: -1e4 };
+        pointer = AWAY;
         queue();
       },
       { signal },

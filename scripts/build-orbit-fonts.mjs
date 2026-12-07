@@ -1,5 +1,5 @@
 // Orbit's 3D text needs the page's variable fonts as plain TTF: opentype.js can't read WOFF2.
-// Rerun after bumping either @fontsource-variable package.
+// When to rerun: AGENTS.md.
 import { readFile, writeFile } from 'node:fs/promises';
 import { decompress } from 'wawoff2';
 

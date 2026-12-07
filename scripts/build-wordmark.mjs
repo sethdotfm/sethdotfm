@@ -1,11 +1,12 @@
 // Writes brand/ lockup SVGs with the name outlined, and the favicons in public/.
-// Rerun after changing the mark, the name or the lockup spacing: `npm run wordmark`.
+// When to rerun: AGENTS.md.
 import { readFileSync, writeFileSync } from 'node:fs';
 import opentype from 'opentype.js';
 import sharp from 'sharp';
 import { S_PATHS, TIGHT_BOX } from '../src/brand/mark.mjs';
 
 const NAME = 'Seth Williams';
+// Hex of the OKLCH tokens in src/styles/global.css; keep in step.
 const FOREST = '#264D35';
 const INK = '#1B1F1C';
 const PAPER = '#F0F2EF';
