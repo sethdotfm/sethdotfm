@@ -7,9 +7,20 @@ html {
   transition: background-color 500ms var(--ease-out), color 500ms var(--ease-out);
 }
 
-/* Pixels. Firefox runs SVG filters on the CPU and refilters every frame of any transition
-   under them, so the color fade and transforms snap instead. */
+/* Pixels. Firefox draws SVG filters on the CPU: stacked on the S's own smoothing filter the
+   first frame stalls for hundreds of ms, and any transition underneath refilters every frame.
+   The cells hide the rounded cusps anyway. */
 .fx-pixel .fx-target {
+  filter: url(#fx-pixel);
+}
+.fx-pixel .specimen-mark g {
+  filter: none;
+}
+/* Filter cost scales with area; the section is mostly padding. */
+.fx-pixel .about-section {
+  filter: none;
+}
+.fx-pixel .about-inner {
   filter: url(#fx-pixel);
 }
 html.fx-pixel,
