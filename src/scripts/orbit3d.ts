@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import opentype from 'opentype.js';
+import { union } from 'polygon-clipping';
 
 type Font = any;
 
@@ -170,6 +171,37 @@ function withRim(material: THREE.Material) {
   return material;
 }
 
+type Ring = [number, number][];
+// Variable fonts keep overlapping contours (a W is two crossing Vs), which triangulation
+// can't take. Contours wound like the largest are solids, the rest holes in the smallest
+// solid around them; the union of those polygons is the clean outline.
+function glyphShapes(sp: THREE.ShapePath): THREE.Shape[] {
+  const rings: Ring[] = sp.subPaths.map((p) => p.getPoints(6).map((v) => [v.x, v.y] as [number, number])).filter((r) => r.length >= 3);
+  if (!rings.length) return [];
+  const areas = rings.map((r) => THREE.ShapeUtils.area(r.map(toV)));
+  const outerSign = Math.sign(areas.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a)));
+  const solids = rings
+    .map((r, i) => ({ r, area: Math.abs(areas[i]), holes: [] as Ring[] }))
+    .filter((_, i) => Math.sign(areas[i]) === outerSign)
+    .sort((a, b) => a.area - b.area);
+  rings.forEach((r, i) => {
+    if (Math.sign(areas[i]) === outerSign) return;
+    solids.find((s) => inside(r[0], s.r))?.holes.push(r);
+  });
+  const polys = solids.map((s) => [s.r, ...s.holes]);
+  let merged: Ring[][];
+  try {
+    merged = union(polys[0], ...polys.slice(1)) as Ring[][];
+  } catch {
+    merged = polys;
+  }
+  return merged.map(([outer, ...holes]) => {
+    const shape = new THREE.Shape(outer.map(toV));
+    shape.holes = holes.map((h) => new THREE.Path(h.map(toV)));
+    return shape;
+  });
+}
+
 const glyphCache = new WeakMap<Font, Map<string, Pieces | null>>();
 // x and y in font units (y up, origin at the pen on the baseline); z in px, front at 0.
 function glyphPieces(font: Font, ch: string, size: number, depth: number, variation: Record<string, number>): Pieces | null {
@@ -189,12 +221,10 @@ function glyphPieces(font: Font, ch: string, size: number, depth: number, variat
       else if (c.type === 'C') sp.bezierCurveTo(c.x1, -c.y1, c.x2, -c.y2, c.x, -c.y);
       else if (c.type === 'Q') sp.quadraticCurveTo(c.x1, -c.y1, c.x, -c.y);
     }
-    if (sp.subPaths.length) {
-      // TrueType and CFF wind outers opposite ways; the largest contour is always an outer.
-      const areas = sp.subPaths.map((p) => THREE.ShapeUtils.area(p.getPoints()));
-      const biggest = areas.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a));
+    const shapes = glyphShapes(sp);
+    if (shapes.length) {
       const fillet = filletFor(depth, size);
-      pieces = solid(sp.toShapes(biggest > 0), 6, depth, (fillet * font.unitsPerEm) / size, fillet);
+      pieces = solid(shapes, 1, depth, (fillet * font.unitsPerEm) / size, fillet);
     }
   }
   byChar.set(key, pieces);
