@@ -15,13 +15,6 @@ html {
 .fx-pixel .specimen-mark g {
   filter: none;
 }
-/* Filter cost scales with area; the section is mostly padding. */
-.fx-pixel .about-section {
-  filter: none;
-}
-.fx-pixel .about-inner {
-  filter: url(#fx-pixel);
-}
 /* Switches into and out of pixel snap the colors and fade the old background instead (fx.ts). */
 html.fx-snap {
   transition: none;
@@ -68,8 +61,7 @@ html.fx-dark {
   .fx-split .fx-target {
     animation: plate-drift 3.2s ease-in-out infinite;
   }
-  .fx-split .lede,
-  .fx-split .about-section {
+  .fx-split .lede {
     animation-delay: -1.1s;
   }
   .fx-split .specimen-mark {
@@ -145,9 +137,6 @@ html.fx-dark {
   width: 0.42em;
   stroke-width: 2;
 }
-.about-title .fx-rune svg {
-  stroke-width: 2.48;
-}
 .name .fx-rune svg {
   stroke-width: calc(var(--stroke) * 0.06px);
 }
@@ -157,7 +146,7 @@ html.fx-dark {
 .fx-runes .fx-ch.on > .fx-rune {
   visibility: hidden;
 }
-.fx-runes :is(.name, .lede, .about-title, .about) {
+.fx-runes :is(.name, .lede) {
   cursor: help;
 }
 .fx-rune-float {
@@ -200,7 +189,7 @@ html.fx-dark {
   z-index: -1;
   pointer-events: none;
 }
-.fx-orbit-ready :is(.name, .lede, .contacts, .specimen-mark, .about-section, .colophon) {
+.fx-orbit-ready :is(.name, .lede, .contacts, .specimen-mark, .colophon) {
   visibility: hidden;
 }
 .fx-orbit main {

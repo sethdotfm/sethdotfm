@@ -22,7 +22,7 @@ A personal site for Seth Williams. Phase one is a single landing page with his w
 
 - Phase one is one page. Keep it very simple.
 - Portfolio and blog are planned, not built. Don't link to sections that don't exist yet.
-- The About heading, About paragraph and contact links are placeholders until Seth writes his own. Each placeholder in code carries a note saying so.
+- Any remaining placeholder in code carries a note saying so.
 
 ## Brand Commitments
 

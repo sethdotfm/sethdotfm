@@ -20,7 +20,7 @@ const names: Record<string, string> = {
 
 // Text-only targets; contacts stay real links in every effect.
 const textTargets = () =>
-  [...document.querySelectorAll<HTMLElement>('.name, .lede, .about-title, .about')];
+  [...document.querySelectorAll<HTMLElement>('.name, .lede')];
 
 const textNodes = (el: HTMLElement) => {
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -291,7 +291,6 @@ const orbitLayers: OrbitLayer[] = [
   { sel: '.lede', z: 90, depth: 8 },
   { sel: '.contacts', z: 30, depth: 6 },
   { sel: '.specimen-mark', z: -120, depth: 48 },
-  { sel: '.about-section', z: -200, depth: 6 },
   { sel: '.colophon', z: -260, depth: 4 },
 ];
 let stage: OrbitScene | null = null;

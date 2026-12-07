@@ -104,8 +104,6 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 - **Display** (serif, wght from `--w`, default 400, clamp(3rem, 7.2vw, 6rem), line-height 0.98, tracking -0.025em): the h1 "Seth Williams". Balanced wrapping.
 - **Wordmark** (serif, 500): the lockup name in `brand/wordmark.svg`. Fixed at 500, it does not follow the slider.
 - **Body** (sans, 400, 1.45): the intro, justified with auto hyphens. It is 48ch wide on desktop and 30ch on phones, where justified lines stretch least, and its size follows the column (container units) so the breaks stay the same at every width. Re-measure both if the intro changes.
-- **About** (serif, 400, clamp(1.25rem, 1.7vw, 1.5rem), 1.125rem on phones, ink, line-height 1.45, justified, hyphenated at build time with soft hyphens (`hyphens: manual`) and each line's first letter nudged so its ink sits on the left edge, max 38rem, centered on wide screens): the paragraph in its own section below a full-width hairline under the hero. Serif so it reads as the page's second voice after the name.
-- **Section title** (serif, 500, clamp(1.75rem, 2.6vw, 2.25rem), ink, tracking -0.015em): heads the about section, left-aligned over the paragraph.
 - **Label** (sans, 400, 0.875rem, stone): section titles at weight 600, footer.
 - **Readout** (sans, 600 for values, 0.75rem to 0.875rem, tabular figures, stone for names and ink for values): slider ends, weight and stroke numbers, weight captions. Values sit in a fixed-width `output` (2.2em) so digits do not shift.
 
@@ -125,7 +123,7 @@ Above a stroke of about 45 the inner side of the lower bend folds into a sharp c
 
 A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem), also the side padding). The hero fills the viewport (min-height 100svh minus 5rem). There is no header; the h1 is the first thing on the page. The footer is one centered line, items centered vertically. The intro takes columns 1 to 6 (max 36rem). The specimen takes columns 7 to 12, at most 74svh tall and 46rem.
 
-At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), anchored top right and running off the right edge. The slider turns horizontal and follows the contacts. The about section stays below its rule.
+At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), anchored top right and running off the right edge. The slider turns horizontal and follows the contacts.
 
 The landing page has no header mark: the large S already carries the identity. Pages without the large mark use the full lockup in a header.
 
