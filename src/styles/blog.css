@@ -659,21 +659,23 @@ html[data-turn-quick]::view-transition-new(feed) {
 }
 
 /* Resync: floats in the window's bottom-right corner once the reader scrolls away from the
-   voice, its chevron pointing back to it. Flat like everything else: paper with a hairline.
-   listen.ts moves it to <body>, so it carries the player's button styles itself. */
+   voice, its chevron pointing back to it. A bare glyph like the search toggle, on paper so
+   text scrolling under it on narrow screens can't show through. listen.ts moves it to
+   <body>, so it carries the player's button styles itself. */
 .listen-sync {
   position: fixed;
   right: max(var(--gutter), env(safe-area-inset-right));
   bottom: max(var(--gutter), env(safe-area-inset-bottom));
-  z-index: 2;
+  /* Over the feed, which phones raise to 3 and an open search to 4. */
+  z-index: 5;
   display: grid;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  border: 1px solid var(--rule);
+  border: 0;
   background: var(--paper);
-  color: var(--ink);
+  color: var(--stone);
   cursor: pointer;
   opacity: 0;
   translate: 0 0.75rem;
@@ -683,15 +685,13 @@ html[data-turn-quick]::view-transition-new(feed) {
     opacity 220ms var(--ease-out),
     translate 420ms var(--ease-out),
     scale 420ms var(--ease-out),
-    color 340ms var(--ease-out),
-    border-color 340ms var(--ease-out);
+    color 340ms var(--ease-out);
 }
 .listen-sync:hover {
   color: var(--forest);
-  border-color: currentColor;
 }
 .listen-sync:focus-visible {
-  outline-offset: 4px;
+  outline-offset: -4px;
 }
 .listen-sync[data-shown] {
   opacity: 1;
@@ -700,8 +700,8 @@ html[data-turn-quick]::view-transition-new(feed) {
   pointer-events: auto;
 }
 .listen-sync svg {
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1.25rem;
+  height: 1.25rem;
   fill: currentColor;
   transition: rotate 320ms var(--ease-out);
 }
