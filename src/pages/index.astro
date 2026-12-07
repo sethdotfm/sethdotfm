@@ -214,7 +214,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         max-width: calc(80rem + 2 * var(--gutter));
         margin-inline: auto;
         /* Shrinks with height like the hero padding, so short phones still fit on one screen. */
-        padding: 0 var(--gutter) clamp(0.5rem, 2svh, 2rem);
+        padding: 0 var(--gutter) clamp(1rem, 4svh, 3rem);
         font-size: 1.0625rem;
         /* A single line; the body's 1.45 would push 667px-tall phones past one screen. */
         line-height: 1.2;
@@ -508,7 +508,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
              two sliders stay together. */
           grid-template-rows: auto auto auto 1fr auto;
           /* The gaps and the intro size decrease with height, so short phones fit on one screen. */
-          padding-block: clamp(1rem, 3svh, 2rem) clamp(0.5rem, 2svh, 2rem);
+          padding-block: clamp(1rem, 3svh, 2rem) clamp(1rem, 4svh, 2.5rem);
           gap: 0;
         }
         .name {
@@ -547,7 +547,8 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
           height: auto;
           width: 100%;
           align-self: end;
-          margin-top: clamp(0.75rem, 3svh, 2.5rem);
+          /* A floor for short phones. On taller ones the free row above sets the gap. */
+          margin-top: 0.5rem;
         }
         .fx {
           grid-row: auto;
