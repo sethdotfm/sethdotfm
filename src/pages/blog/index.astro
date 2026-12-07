@@ -1,0 +1,7 @@
+---
+import BlogPage from '../../components/BlogPage.astro';
+import { getPosts } from '../../lib/blog';
+
+const listed = (await getPosts()).filter((post) => !post.data.unlisted);
+---
+<BlogPage feed={listed} listed={listed} />

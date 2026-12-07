@@ -1,0 +1,636 @@
+/* The blog page (BlogPage.astro). Plain CSS, not scoped: every selector is a blog class, and the
+   body rule is keyed to the page's own body class. Links need a class plus `.blog` to beat the global
+   `a:hover` color. */
+
+body.blog-page {
+  min-height: 100svh;
+}
+.blog {
+  --side: clamp(15rem, 19vw, 23rem);
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  gap: 0 var(--gutter);
+  padding-inline: var(--gutter);
+  /* The feed centers on the window: 100cqw is this box's content width, the window minus the
+     padding. */
+  container-type: inline-size;
+}
+
+.side {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding-block: clamp(1.5rem, 4vh, 2.5rem) 1.25rem;
+  padding-right: var(--gutter);
+  /* The full-height rule between the list and the feed. */
+  border-right: 1px solid var(--rule);
+  overflow: hidden;
+  /* The sidebar (the sticky bar on phones) stays above the moving feed and swaps its current row
+     in place. */
+  view-transition-name: side;
+}
+.side-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+/* The blog's own lockup: the mark at the height of the two-line title block. */
+.masthead {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  transition:
+    opacity 280ms var(--ease-out),
+    translate 420ms var(--ease-out);
+}
+.masthead-mark {
+  display: block;
+}
+.blog a.masthead-mark {
+  color: var(--forest);
+}
+.masthead-mark .s-mark {
+  height: 2.75rem;
+  width: auto;
+}
+.masthead-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+.masthead-by {
+  margin: 0.2rem 0 0;
+  color: var(--stone);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.blog .masthead-by a {
+  color: var(--ink);
+}
+
+/* Search waits at the foot of the sidebar as an icon and grows rightward into the field. */
+.search {
+  position: relative;
+  flex: none;
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-bottom: 1px solid transparent;
+  transition:
+    width 420ms var(--ease-out),
+    border-color 340ms var(--ease-out);
+}
+.searching .search {
+  width: 100%;
+  border-color: var(--rule);
+}
+.search:focus-within {
+  border-color: var(--forest);
+}
+.search-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  /* The hit area is wider than the glyph; the margin puts the glyph on the column's left edge. */
+  margin: 0 0 0 -0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--stone);
+  cursor: pointer;
+  transition:
+    color 340ms var(--ease-out),
+    margin 420ms var(--ease-out);
+}
+.search-toggle:hover,
+.searching .search-toggle {
+  color: var(--forest);
+}
+.search-toggle:focus-visible {
+  outline-offset: -4px;
+}
+.search-toggle svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  appearance: none;
+  outline: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 200ms var(--ease-out),
+    visibility 0s 420ms;
+}
+.searching .search input {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 280ms var(--ease-out) 140ms;
+}
+.search input::placeholder {
+  color: var(--stone);
+}
+.search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .masthead,
+  .search,
+  .search input {
+    transition: none !important;
+  }
+}
+.cards {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+.cards li {
+  border-bottom: 1px solid var(--rule);
+}
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 1rem;
+  padding: 0.8rem 0;
+  font-weight: 400;
+  white-space: normal;
+  text-decoration: none;
+}
+.blog a.card,
+.blog a.turn {
+  color: var(--ink);
+}
+.card:focus-visible {
+  outline-offset: 0;
+}
+/* Reading progress of the row's post, drawn over the row's bottom hairline. blog.ts sets --p
+   from 0 to 1. Finished posts keep a stone line; the current one is forest. */
+.card-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--stone);
+  transform: scaleX(var(--p, 0));
+  transform-origin: left;
+}
+.card[aria-current='true'] .card-progress {
+  background: var(--forest);
+}
+.card-date,
+.card-time,
+.card-tags {
+  color: var(--stone);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.card-time {
+  text-align: right;
+}
+/* Space separates the tags; no dots. */
+.card-tags {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+.card-title {
+  grid-column: 1 / -1;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+  transition: color 340ms var(--ease-out);
+}
+.card:hover .card-title,
+.card[data-cursor] .card-title,
+.card[aria-current='true'] .card-title {
+  color: var(--forest);
+}
+/* The sentence that matched the search, under the row's facts. */
+.card-quote {
+  grid-column: 1 / -1;
+  margin-top: 0.25rem;
+  color: var(--stone);
+  font-family: var(--serif);
+  font-size: 0.8125rem;
+  font-style: italic;
+  line-height: 1.4;
+}
+.card-quote[hidden] {
+  display: none;
+}
+.card-quote mark {
+  background: none;
+  color: var(--forest);
+  font-style: normal;
+  font-weight: 600;
+}
+.card-title mark {
+  background: none;
+  color: var(--forest);
+  font-weight: 700;
+}
+.empty {
+  margin: 1rem 0 0;
+  color: var(--stone);
+  font-size: 0.875rem;
+}
+/* One post at a time, each at least a screen tall, with the turn to the next at its foot. */
+.feed {
+  /* The text measure, shared by prose, dek and spec strip so they end on one edge. */
+  --measure: 43rem;
+  --prev-h: 7.5rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100svh;
+  /* Centered on the window when that clears the sidebar; otherwise it starts right of it. */
+  width: 100%;
+  max-width: var(--measure);
+  margin-left: max(0px, (100cqw - var(--measure)) / 2 - var(--side) - var(--gutter));
+  view-transition-name: feed;
+}
+.post {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-top: clamp(1.5rem, 4vh, 2.5rem);
+}
+.empty-feed {
+  margin: 0;
+  padding-top: clamp(1.5rem, 4vh, 2.5rem);
+  color: var(--stone);
+}
+.paged .post:not(.is-shown) {
+  display: none;
+}
+/* Without the script every post shows, one after another. */
+html:not(.paged) .post + .post {
+  margin-top: clamp(3rem, 8vw, 6rem);
+  border-top: 1px solid var(--rule);
+}
+/* Turning posts (blog.ts, go). Only the feed moves; the sidebar swaps its current row in place.
+   --dir is 1 toward older posts and -1 toward newer ones. */
+html[data-turn='next'] {
+  --dir: 1;
+}
+html[data-turn='prev'] {
+  --dir: -1;
+}
+/* A cross-origin iframe in a post that was display: none must paint a fresh frame before the
+   snapshot can be taken, which stalls the turn about a second. Embeds sit out the turn. */
+html[data-turn] .prose iframe {
+  visibility: hidden;
+}
+::view-transition-group(feed) {
+  animation: none;
+}
+/* Both posts move one screen together on one curve, like a page scroll: no fade. The new
+   post is painted over the old on paper, so the old one's off-screen part can't show through. */
+::view-transition-old(feed),
+::view-transition-new(feed) {
+  mix-blend-mode: normal;
+  animation-duration: 760ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  animation-fill-mode: both;
+}
+/* A turn that interrupts another runs faster, so quick presses keep up. */
+html[data-turn-quick]::view-transition-old(feed),
+html[data-turn-quick]::view-transition-new(feed) {
+  animation-duration: 380ms;
+}
+::view-transition-old(feed) {
+  animation-name: turn-out;
+}
+/* The new post lands at its top, so only its first screen (and the previous turn above it)
+   travels; the rest would cover the old post on a turn toward newer posts. */
+::view-transition-new(feed) {
+  animation-name: turn-in;
+  background: var(--paper);
+  clip-path: inset(-8rem 0 calc(100% - 100vh) 0);
+}
+::view-transition-group(side) {
+  z-index: 1;
+  animation: none;
+}
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(side),
+::view-transition-new(side) {
+  animation-duration: 320ms;
+}
+/* --turn-from is the scroll offset when the turn began (blog.ts, go). */
+@keyframes turn-out {
+  from {
+    transform: translateY(calc(-1 * var(--turn-from, 0px)));
+  }
+  to {
+    transform: translateY(calc(-1 * var(--turn-from, 0px) - var(--dir, 1) * 100vh));
+  }
+}
+@keyframes turn-in {
+  from {
+    transform: translateY(calc(var(--dir, 1) * 100vh));
+  }
+}
+/* Pulling down at the top slides the previous post's turn in from above and the post with it. */
+.post.is-shown {
+  translate: 0 calc(var(--pull-up, 0) * var(--prev-h));
+}
+
+/* The turn: the next post's title. Pulling past the end of a post fills it from the left with
+   forest, over a paper-on-forest copy of the same text; when full the next post opens. */
+.turn {
+  position: relative;
+  display: block;
+  margin-inline: -1rem;
+  padding: 1.5rem 1rem 1.75rem;
+  font-weight: 400;
+  white-space: normal;
+  text-decoration: none;
+}
+.turn[hidden] {
+  display: none;
+}
+.turn-next {
+  margin-top: clamp(4rem, 12vh, 8rem);
+  margin-bottom: clamp(1.5rem, 4vh, 2.5rem);
+  border-top: 1px solid var(--rule);
+}
+.turn-prev {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--prev-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--rule);
+  translate: 0 calc((var(--pull-up, 0) - 1) * 100%);
+  pointer-events: none;
+}
+/* Keyboard focus can't pull, so focus shows the turn as a full pull would. */
+.turn-prev:focus-visible {
+  translate: 0 0;
+}
+.feed:has(> .turn-prev:focus-visible) > .post.is-shown {
+  translate: 0 var(--prev-h);
+}
+.turn-prev .turn-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.turn-prev .turn-fill {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.turn-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--stone);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.turn-title {
+  display: block;
+  margin-top: 0.4rem;
+  font-family: var(--serif);
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  transition: color 340ms var(--ease-out);
+}
+.turn:hover > .turn-title {
+  color: var(--forest);
+}
+.turn-fill {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  background: var(--forest);
+  color: var(--paper);
+  clip-path: inset(0 calc(100% - var(--fill, 0) * 100%) 0 0);
+  pointer-events: none;
+}
+.turn-fill .turn-label {
+  color: color-mix(in oklch, var(--paper) 72%, var(--forest));
+}
+
+/* Post header: the title, an optional dek from the summary, then a specimen strip of the
+   post's facts between hairlines. Dek and strip share the text measure, so the header and the
+   body end on one edge; only the title may run past it. */
+.post-title {
+  margin: 0;
+  max-width: 15em;
+  font-family: var(--serif);
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+.post-dek {
+  max-width: var(--measure);
+  margin: 1rem 0 0;
+  font-family: var(--serif);
+  font-size: 1.3125rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.spec {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.25rem;
+  max-width: var(--measure);
+  margin: clamp(1.5rem, 3.5vh, 2.25rem) 0 0;
+  padding: 0.7rem 0 0.8rem;
+  border-block: 1px solid var(--rule);
+  font-size: 0.875rem;
+}
+.spec dt {
+  color: var(--stone);
+  font-size: 0.75rem;
+}
+.spec dd {
+  margin: 0.15rem 0 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Tags take the rest of the row and sit at its end, closing the strip. */
+.spec-tags {
+  margin-left: auto;
+  text-align: right;
+}
+.spec-tags dd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 0.75rem;
+  white-space: normal;
+}
+/* Tags filter the search, so they wear the quiet link's dotted underline (DESIGN.md, Links). */
+/* Block padding makes a 24px tap target (WCAG 2.5.8) without moving the text. */
+.spec button {
+  padding: 0.1875rem 0;
+  margin-block: -0.1875rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline 1px dotted var(--stone);
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+  transition:
+    color 340ms var(--ease-out),
+    text-decoration-color 340ms var(--ease-out);
+}
+.spec button:hover {
+  color: var(--forest);
+  text-decoration-color: currentColor;
+}
+.post-head + .prose {
+  margin-top: clamp(2rem, 5vh, 3rem);
+}
+
+@media (max-width: 960px) {
+  .blog {
+    display: block;
+  }
+  /* The bar scrolls away with the page. Pulling for the previous post slides it up and out
+     while the turn takes its place at the top (--bar-h from blog.ts). */
+  .side {
+    position: relative;
+    z-index: 2;
+    height: auto;
+    translate: 0 calc(var(--pull-up, 0) * -100%);
+    opacity: calc(1 - var(--pull-up, 0));
+    overflow: visible;
+    padding-block: 1rem 0.75rem;
+    padding-right: 0;
+    border-right: 0;
+    /* Its bottom rule stands in for the field's underline. */
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper);
+    transition:
+      background-color 500ms var(--ease-out),
+      border-color 340ms var(--ease-out);
+  }
+  .side:has(.search:focus-within) {
+    border-bottom-color: var(--forest);
+  }
+  /* On phones the icon sits at the right end of the bar and grows leftward over the
+     masthead, which fades out under it. */
+  .search {
+    position: absolute;
+    top: 1rem;
+    right: 0;
+    margin: 0;
+  }
+  .search-toggle {
+    margin: 0 -0.75rem 0 0;
+  }
+  .searching .search-toggle {
+    margin: 0 0 0 -0.75rem;
+  }
+  .masthead {
+    padding-right: 2.75rem;
+  }
+  .searching .masthead {
+    opacity: 0;
+    translate: -0.75rem 0;
+    pointer-events: none;
+  }
+  .search,
+  .searching .search {
+    border-bottom-color: transparent !important;
+  }
+  /* On phones the list opens under the search field while it is in use. */
+  .cards,
+  .empty {
+    position: absolute;
+    top: 100%;
+    left: calc(-1 * var(--gutter));
+    right: calc(-1 * var(--gutter));
+    max-height: 60svh;
+    margin: 0;
+    padding: 0 var(--gutter);
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+  .empty {
+    padding-block: 1rem;
+  }
+  .side:not(.open) .cards,
+  .side:not(.open) .empty {
+    display: none;
+  }
+  /* The feed is its own stacking context (view-transition-name), so it, not the turn, must
+     sit above the bar. The bar comes back on top while its result list is open. */
+  .feed {
+    min-height: calc(100svh - 4rem);
+    z-index: 3;
+  }
+  .side.open,
+  .side.searching {
+    z-index: 4;
+  }
+  .turn-prev {
+    top: calc(-1 * var(--bar-h, 0px));
+    background: var(--paper);
+  }
+  .post.is-shown {
+    translate: 0 calc(var(--pull-up, 0) * (var(--prev-h) - var(--bar-h, 0px)));
+  }
+  .feed:has(> .turn-prev:focus-visible) > .post.is-shown {
+    translate: 0 calc(var(--prev-h) - var(--bar-h, 0px));
+  }
+  .blog:has(.turn-prev:focus-visible) .side {
+    translate: 0 -100%;
+    opacity: 0;
+  }
+  /* Tags wrap to their own line on phones and start at the left like the other cells. */
+  .spec-tags {
+    flex-basis: 100%;
+    margin-left: 0;
+    text-align: left;
+  }
+  .spec-tags dd {
+    justify-content: flex-start;
+  }
+}

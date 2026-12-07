@@ -60,7 +60,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
               <li>
                 <a href={c.href}>
                   <span class="contact-label"><ContactIcon name={c.icon} label={c.label} /></span>
-                  <span>{c.value}</span>
+                  <span class="contact-value">{c.value}</span>
                 </a>
               </li>
             ))}
@@ -130,8 +130,10 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
           </div>
         </figure>
       </section>
-
     </main>
+    <footer class="foot">
+      <a href="/blog">Blog</a>
+    </footer>
 
     <script>
       import { initFx } from '../scripts/fx';
@@ -206,6 +208,25 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         flex: 1;
         display: flex;
         flex-direction: column;
+      }
+      .foot {
+        width: 100%;
+        max-width: calc(80rem + 2 * var(--gutter));
+        margin-inline: auto;
+        /* Shrinks with height like the hero padding, so short phones still fit on one screen. */
+        padding: 0 var(--gutter) clamp(0.5rem, 2svh, 2rem);
+        font-size: 1.0625rem;
+        /* A single line; the body's 1.45 would push 667px-tall phones past one screen. */
+        line-height: 1.2;
+      }
+      /* Caps from CSS, so screen readers say the word rather than spell it. */
+      .foot a {
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      :global(.fonts-pending) .foot {
+        visibility: hidden;
       }
       .hero {
         flex: 1;
