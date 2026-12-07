@@ -34,3 +34,8 @@ export function withAudio(source: string, src: string): string {
   const next = /^audio:.*$/m.test(body) ? body.replace(/^audio:.*$/m, `audio: ${src}`) : `${body}\naudio: ${src}`;
   return source.slice(0, fm.index) + fm[0].replace(body, () => next) + source.slice(fm.index + fm[0].length);
 }
+
+/** The source without `audio:` in its front matter, for when its recording goes. */
+export function withoutAudio(source: string): string {
+  return source.replace(/^(---\r?\n[\s\S]*?)^audio:.*\r?\n/m, '$1');
+}

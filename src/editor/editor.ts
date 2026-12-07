@@ -16,7 +16,7 @@ import { createPreviewEdit } from './client/preview-edit';
 import { SNIPPETS, snippetKeys } from './client/snippets';
 import { reviewMarks } from './client/review';
 import { createReviewPanel } from './client/review-panel';
-import { attach as attachRecording, realign, watch, withAudio, type Job } from './client/recording';
+import { attach as attachRecording, realign, watch, withAudio, withoutAudio, type Job } from './client/recording';
 import { decode, req } from '../scripts/blog/dom';
 import { api } from './client/api';
 import { createHistory } from './client/history';
@@ -279,18 +279,22 @@ export function initEditor() {
       els.recMsg.classList.add('is-error');
       return showRecording();
     }
-    els.recMsg.textContent = 'Aligned. Differences are marked below and in both panes.';
-    // The post names its recording; save so the preview (and the build) can find it.
+    els.recMsg.textContent = 'Aligned. It plays in the preview but stays uncommitted: commit to keep it, or discard it from the diff.';
+    // The post names its recording in the editor only; saving and committing are up to you.
     if (current?.id === id) {
       const next = withAudio(source(), `/audio/${id}.mp3`);
       if (next !== source()) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: next } });
-      await save();
-      await render(true);
-      await loadTimings();
-      reviewPanel.paint();
-      const box = els.frame.contentDocument?.querySelector('.listen audio') as HTMLAudioElement | null;
-      box?.load();
+      await recordingLoaded();
     }
+  }
+  /** The recording files changed on disk: re-render, re-read the timings and reload the player. */
+  async function recordingLoaded() {
+    await render(true);
+    await loadTimings();
+    reviewPanel.paint();
+    const box = els.frame.contentDocument?.querySelector('.listen audio') as HTMLAudioElement | null;
+    box?.load();
+    await loadList();
   }
   els.recFile.addEventListener('change', () => {
     const file = els.recFile.files?.[0];
@@ -306,6 +310,13 @@ export function initEditor() {
     restore: (old) => {
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: old } });
       view.focus();
+    },
+    recordingChanged: async (present) => {
+      quietReloads();
+      // A post naming audio it doesn't have fails the build, so the name goes with the files.
+      const next = present ? withAudio(source(), `/audio/${current?.id}.mp3`) : withoutAudio(source());
+      if (next !== source()) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: next } });
+      await recordingLoaded();
     },
   });
   els.showDiff.addEventListener('click', () => void versions.showWorking());

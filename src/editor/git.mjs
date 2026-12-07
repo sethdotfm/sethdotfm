@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
 
 /** Git for the editor, scoped to one post at a time: its Markdown file and its own recording files
-    in public/audio. Only read commands plus `add` and `commit` of those paths: nothing here
-    pushes, resets, checks out or touches other paths. */
+    in public/audio. Only read commands, `add` and `commit` of those paths, and `restore` of a
+    post's recording into the working tree: nothing here pushes, resets, checks out branches or
+    touches other paths. */
 export function postGit(root) {
   const run = (args, { okCodes = [0] } = {}) =>
     new Promise((resolve, reject) => {
@@ -33,15 +34,31 @@ export function postGit(root) {
       if (await this.tracked(path)) return run(['diff', '--no-color', 'HEAD', '--', path]);
       return run(['diff', '--no-color', '--no-index', '--', '/dev/null', path], { okCodes: [0, 1] });
     },
-    async log(path) {
-      const out = await run(['log', '--no-color', '--format=%H%x1f%h%x1f%an%x1f%aI%x1f%s', '--', path]);
+    /** Commits that touched any of these paths, newest first, each with the paths it changed. */
+    async log(paths) {
+      const out = await run(['log', '--no-color', '--name-only', '--format=%x1e%H%x1f%h%x1f%an%x1f%aI%x1f%s', '--', ...paths]);
       return out
-        .split('\n')
-        .filter(Boolean)
-        .map((line) => {
-          const [hash, short, author, date, subject] = line.split('\x1f');
-          return { hash, short, author, date, subject };
+        .split('\x1e')
+        .filter((block) => block.trim())
+        .map((block) => {
+          const [head, ...files] = block.split('\n');
+          const [hash, short, author, date, subject] = head.split('\x1f');
+          return { hash, short, author, date, subject, files: files.filter(Boolean) };
         });
+    },
+    /** A file's size in bytes at a revision, or null where it doesn't exist. */
+    async size(rev, path) {
+      const out = await run(['cat-file', '-s', `${rev}:${path}`], { okCodes: [0, 128] });
+      return out.trim() ? Number(out) : null;
+    },
+    /** A text file at a revision, or null where it doesn't exist. */
+    async text(rev, path) {
+      const out = await run(['show', `${rev}:${path}`], { okCodes: [0, 128] });
+      return out || null;
+    },
+    /** Puts these files back as they were at a revision, in the working tree only. */
+    restore(rev, paths) {
+      return run(['restore', `--source=${rev}`, '--worktree', '--', ...paths]);
     },
     /** The file as it was at a commit. */
     show(hash, path) {

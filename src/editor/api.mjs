@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile, access, copyFile, rm } from 'node:fs/promises';
+import { readdir, readFile, writeFile, access, copyFile, rm, stat } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -100,6 +100,29 @@ export function editorApi(getConfig) {
       };
       const gitPath = (id) => relative(root, fileOf(id)).split('\\').join('/');
       const exists = (file) => access(file).then(() => true, () => false);
+      const audioPaths = (id) => [`public/audio/${id}.mp3`, `public/audio/${id}.words.json`];
+
+      /** A post's recording at a revision, or in the working tree when rev is null: the MP3's size
+          and what its timings say, for the diff and history to compare. Null where there's none. */
+      const recordingAt = async (id, rev) => {
+        const [mp3, words] = audioPaths(id);
+        const [bytes, json] = rev
+          ? await Promise.all([git.size(rev, mp3), git.text(rev, words)])
+          : await Promise.all([stat(join(root, mp3)).then((s) => s.size, () => null), readFile(join(root, words), 'utf8').catch(() => null)]);
+        if (bytes === null && json === null) return null;
+        let timings = null;
+        try {
+          const doc = JSON.parse(json);
+          timings = { words: doc.words.length, source: doc.source, duration: doc.duration };
+        } catch {
+          // No timings file, or one the player would reject too; the diff just shows none.
+        }
+        return { bytes, timings };
+      };
+      const parts = (id, files) => {
+        const [mp3, words] = audioPaths(id);
+        return { text: files.includes(gitPath(id)), recording: files.includes(mp3), timings: files.includes(words) };
+      };
 
       // The renderer the content layer builds (astro/dist/content/content-layer.js), from the
       // resolved config: the satteri processor with the site's hast plugins, Shiki and heading ids.
@@ -317,14 +340,51 @@ export function editorApi(getConfig) {
           fileOf(q.get('id'));
           return jobs.get(q.get('id')) ?? { state: 'none', progress: 0, error: '' };
         },
-        'GET /git/diff': async (q) => ({ diff: await git.diff(gitPath(q.get('id'))) }),
-        'GET /git/log': async (q) => ({ log: await git.log(gitPath(q.get('id'))) }),
+        'GET /git/diff': async (q) => {
+          const id = q.get('id');
+          const [diff, audioStatus, before, after] = await Promise.all([
+            git.diff(gitPath(id)),
+            git.status('public/audio'),
+            recordingAt(id, 'HEAD'),
+            recordingAt(id, null),
+          ]);
+          const changed = audioPaths(id).some((p) => audioStatus[p]);
+          return { diff, recording: changed ? { before, after } : null };
+        },
+        'GET /git/log': async (q) => {
+          const id = q.get('id');
+          const log = await git.log([gitPath(id), ...audioPaths(id)]);
+          return { log: log.map(({ files, ...c }) => ({ ...c, parts: parts(id, files) })) };
+        },
         'GET /git/show': async (q) => {
           const hash = q.get('hash');
           if (!HASH.test(hash ?? '')) throw new HttpError(400, 'Bad commit');
-          const path = gitPath(q.get('id'));
-          const [source, diff] = await Promise.all([git.show(hash, path), git.commitDiff(hash, path)]);
-          return { source, diff };
+          const id = q.get('id');
+          const path = gitPath(id);
+          const [source, diff, files] = await Promise.all([
+            git.text(hash, path),
+            git.commitDiff(hash, path),
+            git.log([path, ...audioPaths(id)]).then((log) => log.find((c) => c.hash.startsWith(hash))?.files ?? []),
+          ]);
+          const touched = parts(id, files);
+          const recording =
+            touched.recording || touched.timings ? { before: await recordingAt(id, `${hash}^`), after: await recordingAt(id, hash) } : null;
+          return { source, diff, recording };
+        },
+        // A post's recording as it was at a commit (HEAD discards uncommitted changes), into the
+        // working tree only, for the next commit to keep. Where that commit had none, the files go.
+        'POST /audio/restore': async (_q, body) => {
+          const { id, hash } = body;
+          fileOf(id);
+          if (hash !== 'HEAD' && !HASH.test(hash ?? '')) throw new HttpError(400, 'Bad commit');
+          if (busy(id)) throw new HttpError(409, 'Aligning this post; wait for it to finish');
+          const present = [];
+          for (const p of audioPaths(id)) {
+            if ((await git.size(hash, p)) !== null) present.push(p);
+            else await rm(join(root, p), { force: true });
+          }
+          if (present.length) await git.restore(hash, present);
+          return { restored: present.length > 0 };
         },
         'POST /git/commit': async (_q, body) => {
           const message = typeof body.message === 'string' ? body.message.trim() : '';
