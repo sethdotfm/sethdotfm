@@ -57,8 +57,6 @@ const markdownStyle = HighlightStyle.define([
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const bodyOf = (source: string) => source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
-const titleOf = (source: string) =>
-  /^title:\s*(.+)$/m.exec(/^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? '')?.[1].trim().replace(/^(["'])(.*)\1$/, '$2');
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const shortDate = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -107,7 +105,6 @@ export function initEditor() {
 
   let current: { id: string; saved: string; status: string } | null = null;
   let posts: PostRow[] = [];
-  let msgEdited = false;
   let renderSeq = 0;
   let renderTimer: ReturnType<typeof setTimeout> | undefined;
   let historySource: { source: string; label: string } | null = null;
@@ -157,10 +154,7 @@ export function initEditor() {
   Vim.defineEx('write', 'w', () => void save());
   Vim.defineEx('commit', 'commit', (_cm: unknown, params: { argString?: string }) => {
     const message = params.argString?.trim();
-    if (message) {
-      els.commitMsg.value = message;
-      msgEdited = true;
-    }
+    if (message) els.commitMsg.value = message;
     void commit();
   });
 
@@ -170,12 +164,6 @@ export function initEditor() {
   function setStatus(text: string, error = false) {
     els.gitMsg.textContent = text;
     els.gitMsg.classList.toggle('is-error', error);
-  }
-
-  function suggestMessage() {
-    if (!current || msgEdited) return;
-    const title = titleOf(source()) || current.id;
-    els.commitMsg.value = `${current.status === 'new' ? 'Add' : 'Edit'} “${title}”`;
   }
 
   function refreshChrome() {
@@ -188,7 +176,6 @@ export function initEditor() {
     els.gitStatus.textContent = current ? (dirty ? 'unsaved' : current.status) : '';
     els.gitStatus.dataset.status = dirty ? 'modified' : (current?.status ?? '');
     document.title = current ? `${dirty ? '• ' : ''}${current.id} · Editor` : 'Editor · Frequency Modulation';
-    suggestMessage();
   }
 
   function onChange() {
@@ -540,7 +527,6 @@ export function initEditor() {
     try {
       const src = text ?? (await api<{ source: string }>(`/post?id=${id}`)).source;
       current = { id, saved: src, status: posts.find((p) => p.id === id)?.status ?? 'clean' };
-      msgEdited = false;
       els.commitMsg.value = '';
       els.fileName.textContent = `src/content/blog/${id}.md`;
       lastRender = pending = null;
@@ -586,12 +572,10 @@ export function initEditor() {
     if (!current) return;
     if (isDirty() && !(await save())) return;
     if (current.status === 'clean') return setStatus('Nothing to commit.');
-    suggestMessage();
     const message = els.commitMsg.value.trim();
     if (!message) return setStatus('Write a commit message first.', true);
     try {
       const { commit: hash } = await api<{ commit: string }>('/git/commit', { method: 'POST', body: { id: current.id, message } });
-      msgEdited = false;
       els.commitMsg.value = '';
       await loadList();
       await loadHistory();
@@ -602,7 +586,6 @@ export function initEditor() {
     }
   }
   els.save.addEventListener('click', () => void save());
-  els.commitMsg.addEventListener('input', () => (msgEdited = els.commitMsg.value.trim() !== ''));
   els.commitForm.addEventListener('submit', (e) => {
     e.preventDefault();
     void commit();
