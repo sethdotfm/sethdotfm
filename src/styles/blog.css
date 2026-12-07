@@ -576,12 +576,21 @@ html[data-turn-quick]::view-transition-new(feed) {
   height: 1.25rem;
   fill: currentColor;
 }
+.listen-play path {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 320ms var(--ease-out);
+}
 .listen-icon-pause,
 .listen[data-state='playing'] .listen-icon-play {
-  display: none;
+  opacity: 0;
+  transform: scale(0.6);
 }
 .listen[data-state='playing'] .listen-icon-pause {
-  display: inline;
+  opacity: 1;
+  transform: none;
 }
 .listen-rate {
   min-width: 2.75rem;
@@ -644,21 +653,45 @@ html[data-turn-quick]::view-transition-new(feed) {
 }
 
 /* Following the voice, in the spirit of a lyrics view. Once the post has been played, the text
-   ahead waits lighter, the words already read settle at a middle tone, and the spoken word
-   lifts to full ink. The highlight API allows only colour changes, so the lift is tone, not
-   movement, and the post's own layout never shifts. Links keep their green until read. */
+   ahead waits lighter and the words already read settle at a middle tone. Around the voice,
+   words climb six steps to full ink as they are spoken and fall back after, so the light moves
+   along the line instead of jumping word to word. The highlight API allows colour and shadows
+   but not weight, so the spoken word thickens with a hairline text-shadow in its own colour;
+   the layout never shifts. Steps: listen.ts, STEPS. Links keep their green until read. */
 .post.is-listening :is(.post-title, .post-dek, .prose) {
   color: color-mix(in oklch, var(--ink) 46%, var(--paper));
-  transition: color 600ms var(--ease-out);
+  transition: color 900ms var(--ease-out);
 }
 ::highlight(listen-read) {
   color: color-mix(in oklch, var(--ink) 64%, var(--paper));
 }
-::highlight(listen-now) {
+::highlight(listen-1) {
+  color: color-mix(in oklch, var(--ink) 70%, var(--paper));
+  text-shadow: 0.0033em 0 color-mix(in oklch, var(--ink) 70%, var(--paper)), -0.0033em 0 color-mix(in oklch, var(--ink) 70%, var(--paper));
+}
+::highlight(listen-2) {
+  color: color-mix(in oklch, var(--ink) 76%, var(--paper));
+  text-shadow: 0.0067em 0 color-mix(in oklch, var(--ink) 76%, var(--paper)), -0.0067em 0 color-mix(in oklch, var(--ink) 76%, var(--paper));
+}
+::highlight(listen-3) {
+  color: color-mix(in oklch, var(--ink) 82%, var(--paper));
+  text-shadow: 0.01em 0 color-mix(in oklch, var(--ink) 82%, var(--paper)), -0.01em 0 color-mix(in oklch, var(--ink) 82%, var(--paper));
+}
+::highlight(listen-4) {
+  color: color-mix(in oklch, var(--ink) 88%, var(--paper));
+  text-shadow: 0.0133em 0 color-mix(in oklch, var(--ink) 88%, var(--paper)), -0.0133em 0 color-mix(in oklch, var(--ink) 88%, var(--paper));
+}
+::highlight(listen-5) {
+  color: color-mix(in oklch, var(--ink) 94%, var(--paper));
+  text-shadow: 0.0167em 0 color-mix(in oklch, var(--ink) 94%, var(--paper)), -0.0167em 0 color-mix(in oklch, var(--ink) 94%, var(--paper));
+}
+::highlight(listen-6) {
   color: var(--ink);
+  text-shadow: 0.02em 0 var(--ink), -0.02em 0 var(--ink);
 }
 @media (prefers-reduced-motion: reduce) {
   .listen button,
+  .listen-play path,
   .post.is-listening :is(.post-title, .post-dek, .prose) {
     transition: none;
   }

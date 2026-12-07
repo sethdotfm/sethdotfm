@@ -1,9 +1,9 @@
 /** The read-aloud player (BlogPage.astro, `.listen`), for posts with an `audio` recording.
  *
  * The words are marked with the CSS Custom Highlight API, so the post's DOM is never touched:
- * one Range covers everything already read and one the word being spoken, and CSS colours them
- * (blog.css, `::highlight(listen-read)` and `::highlight(listen-now)`). Without the API the
- * player still plays. Timings load on first play from `/audio/<id>.words.json` and are lined up
+ * one Range covers everything already read, and the words around the voice sit in tone steps
+ * that ramp up and fade out (blog.css, `::highlight(listen-read)` and `listen-1…`). Without the
+ * API the player still plays. Timings load on first play from `/audio/<id>.words.json` and are lined up
  * with the rendered words then (align.ts). */
 
 import { align, norm, splitTimed, words, type TimedWord } from './align';
@@ -13,11 +13,17 @@ const RATES = [1, 1.25, 1.5, 2, 0.75];
 const RATE_KEY = 'listen-rate';
 /** After the reader scrolls, the page leaves the scroll to them this long before following again. */
 const HANDS_OFF_MS = 4000;
-/** The spoken word is kept between these fractions of the viewport height. */
-const FOLLOW_TOP = 0.12;
-const FOLLOW_BOTTOM = 0.78;
-/** Where a followed word lands. */
-const FOLLOW_AT = 0.35;
+/** Where the voice is held, as a fraction of the viewport height, like a teleprompter's line. */
+const READ_LINE = 0.38;
+/** How quickly the scroll closes on the reading line; a time constant in ms. */
+const GLIDE_MS = 350;
+/** A word brightens over this lead before it starts and fades this long after it ends, in s. */
+const RISE = 0.12;
+const FALL = 0.6;
+/** Tone steps from read to spoken. Keep in step with `::highlight(listen-1…6)` in blog.css. */
+const STEPS = 6;
+/** Keys that scroll the page, which hand the scroll back to the reader. */
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 /** Text the reader doesn't hear: code blocks, footnote marks, embeds. */
 const SKIP = 'pre, sup, script, style, svg, iframe, .listen';
 
@@ -78,7 +84,6 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
   let ends = new Float64Array(0);
   let byNode = new Map<Text, number[]>();
   let loading: Promise<void> | null = null;
-  let spoken = -1;
   let handsOffUntil = 0;
 
   const duration = () => (Number.isFinite(audio.duration) ? audio.duration : Number(seek.max));
@@ -102,6 +107,7 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
           s.push(heard[j][1]);
           e.push(heard[j][2]);
         }
+        lines = null;
         starts = Float64Array.from(s);
         ends = Float64Array.from(e);
         byNode = new Map();
@@ -133,43 +139,128 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
     return r;
   };
 
-  const paint = (k: number) => {
-    if (k === spoken || !highlights) return;
-    spoken = k;
-    highlights.delete('listen-read');
-    highlights.delete('listen-now');
-    if (k < 0 || !timed.length) return;
-    const word = timed[k];
-    if (k > 0) highlights.set('listen-read', new Highlight(rangeOf(timed[0], timed[k - 1])));
-    highlights.set('listen-now', new Highlight(rangeOf(word, word)));
-    follow(word);
+  const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  // How lit word j is at time t, 0 to 1.
+  const glow = (j: number, t: number) => {
+    const s = starts[j];
+    if (t < s) return ease(1 - (s - t) / RISE);
+    return ease(1 - (t - Math.max(ends[j], s + 0.05)) / FALL);
   };
 
-  // Keeps the spoken word on screen, unless the reader has taken the scroll or asks for less motion.
-  const follow = (word: PageWord) => {
-    if (still.matches || audio.paused || performance.now() < handsOffUntil || !post.classList.contains('is-shown')) return;
-    const rect = rangeOf(word, word).getBoundingClientRect();
-    if (rect.top >= innerHeight * FOLLOW_TOP && rect.bottom <= innerHeight * FOLLOW_BOTTOM) return;
-    scrollTo({ top: scrollY + rect.top - innerHeight * FOLLOW_AT, behavior: 'smooth' });
+  let painted = '';
+  const paint = (t: number) => {
+    if (!highlights) return;
+    const read = wordAt(t);
+    const lit = new Map<number, number>();
+    if (still.matches) {
+      if (read >= 0) lit.set(read, STEPS);
+    } else {
+      // Only words near the voice can be lit; 64 back is far more than FALL covers.
+      for (let j = wordAt(t + RISE); j >= 0 && j > read - 64; j--) {
+        const level = Math.round(glow(j, t) * STEPS);
+        if (level > 0) lit.set(j, level);
+      }
+    }
+    const key = `${read}|${[...lit].join(',')}`;
+    if (key === painted) return;
+    painted = key;
+    highlights.delete('listen-read');
+    for (let l = 1; l <= STEPS; l++) highlights.delete(`listen-${l}`);
+    if (!timed.length) return;
+    if (read >= 0) highlights.set('listen-read', new Highlight(rangeOf(timed[0], timed[read])));
+    const byLevel = new Map<number, Range[]>();
+    for (const [j, l] of lit) byLevel.set(l, [...(byLevel.get(l) ?? []), rangeOf(timed[j], timed[j])]);
+    for (const [l, ranges] of byLevel) {
+      const h = new Highlight(...ranges);
+      h.priority = 1;
+      highlights.set(`listen-${l}`, h);
+    }
   };
-  for (const type of ['wheel', 'touchmove', 'keydown'] as const) {
-    addEventListener(type, () => (handsOffUntil = performance.now() + HANDS_OFF_MS), { passive: true });
-  }
+
+  // Each timed word's line, measured on demand and dropped whenever the post reflows.
+  let lines: { y: Float64Array; start: Float64Array; of: Uint32Array } | null = null;
+  new ResizeObserver(() => (lines = null)).observe(post);
+  const measure = () => {
+    const y: number[] = [];
+    const start: number[] = [];
+    const of = new Uint32Array(timed.length);
+    for (const [k, w] of timed.entries()) {
+      const r = rangeOf(w, w).getBoundingClientRect();
+      const mid = scrollY + r.top + r.height / 2;
+      if (!y.length || Math.abs(mid - y[y.length - 1]) > r.height / 2) {
+        y.push(mid);
+        start.push(starts[k]);
+      }
+      of[k] = y.length - 1;
+    }
+    return { y: Float64Array.from(y), start: Float64Array.from(start), of };
+  };
+
+  // Where the voice is on the page at time t: it drifts down each line as the line is read,
+  // so the page moves at the pace of the reading rather than jumping a line at a time.
+  const voiceY = (t: number) => {
+    const k = wordAt(t);
+    if (k < 0) return null;
+    lines ??= measure();
+    const i = lines.of[k];
+    if (i + 1 >= lines.y.length) return lines.y[i];
+    const p = (t - lines.start[i]) / (lines.start[i + 1] - lines.start[i] || 1);
+    return lines.y[i] + (lines.y[i + 1] - lines.y[i]) * Math.min(1, Math.max(0, p));
+  };
+
+  // Our own float position, since scrollY rounds and a slow glide would stall on it.
+  let pos = -1;
+  let last = 0;
+  const follow = (t: number, now: number) => {
+    const dt = last ? Math.min(100, now - last) : 16;
+    last = now;
+    if (still.matches || audio.paused || now < handsOffUntil || !post.classList.contains('is-shown')) {
+      pos = -1;
+      return;
+    }
+    const y = voiceY(t);
+    if (y === null) return;
+    if (pos < 0 || Math.abs(pos - scrollY) > 2) pos = scrollY;
+    pos += (y - innerHeight * READ_LINE - pos) * (1 - Math.exp(-dt / GLIDE_MS));
+    scrollTo({ top: pos, behavior: 'instant' });
+  };
+  const handsOff = () => (handsOffUntil = performance.now() + HANDS_OFF_MS);
+  addEventListener('wheel', handsOff, { passive: true });
+  addEventListener('touchmove', handsOff, { passive: true });
+  addEventListener('keydown', (e) => {
+    if (SCROLL_KEYS.has(e.key) && !(e.target instanceof Element && e.target.closest('button, input, textarea'))) handsOff();
+  });
+
+  // currentTime moves in coarse steps in some browsers, so between steps the clock runs on
+  // frame time; never more than a quarter second ahead of what the audio reported.
+  let heard = -1;
+  let heardAt = 0;
+  const playhead = () => {
+    const t = audio.currentTime;
+    const now = performance.now();
+    if (audio.paused || t !== heard) {
+      heard = t;
+      heardAt = now;
+      return t;
+    }
+    return t + Math.min(0.25, ((now - heardAt) / 1000) * audio.playbackRate);
+  };
 
   const sync = () => {
-    const t = audio.currentTime;
+    const t = playhead();
     // Not while the thumb is held, or it would fight the drag.
     if (!seek.matches(':active')) seek.value = String(t);
     seek.style.setProperty('--p', String(t / (duration() || 1)));
     seek.setAttribute('aria-valuetext', `${clock(t)} of ${clock(duration())}`);
     now.textContent = clock(t);
-    paint(wordAt(t));
+    paint(t);
+    return t;
   };
 
   // currentTime updates only a few times a second, so the highlight runs on frames while playing.
   let frame = 0;
-  const tick = () => {
-    sync();
+  const tick = (now: number) => {
+    follow(sync(), now);
     frame = audio.paused ? 0 : requestAnimationFrame(tick);
   };
 
@@ -196,8 +287,9 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
     box.dataset.state = 'playing';
     play.setAttribute('aria-label', 'Pause recording');
     handsOffUntil = 0;
+    last = 0;
     // Another post's player may have painted over the shared highlights since.
-    spoken = -2;
+    painted = '';
     if (!frame) frame = requestAnimationFrame(tick);
   });
   audio.addEventListener('pause', () => {
