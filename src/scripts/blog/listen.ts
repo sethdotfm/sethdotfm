@@ -8,10 +8,8 @@
 
 import { align, norm, splitTimed, words, type TimedWord } from './align';
 import { req } from './dom';
-import { initRateDial, MAX_RATE, MIN_RATE } from './rate-dial';
+import { initRate } from './rate-dial';
 
-const RATES = [1, 1.25, 1.5, 2, 0.75];
-const RATE_KEY = 'listen-rate';
 /** Where the voice is held, as a fraction of the viewport height, like a teleprompter's line. */
 const READ_LINE = 0.38;
 /** How quickly the scroll closes on the reading line; a time constant in ms. */
@@ -50,8 +48,6 @@ const clock = (s: number) => {
   const t = Math.max(0, Math.floor(s));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 };
-
-const rateLabel = (r: number) => `${Number(r.toFixed(2))}×`;
 
 /** A word under a point, through whichever caret API the browser has. */
 function caretAt(x: number, y: number): { node: Node; offset: number } | null {
@@ -348,31 +344,7 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
     void load().then(sync);
   });
 
-  const setRate = (r: number, save = false) => {
-    audio.playbackRate = r;
-    audio.defaultPlaybackRate = r;
-    rate.textContent = rateLabel(r);
-    rate.setAttribute('aria-label', `Speed ${rateLabel(r)}`);
-    if (save) localStorage.setItem(RATE_KEY, String(r));
-  };
-  const saved = Number(localStorage.getItem(RATE_KEY));
-  setRate(saved >= MIN_RATE && saved <= MAX_RATE ? saved : 1);
-  initRateDial({
-    box,
-    seek,
-    button: rate,
-    still,
-    rate: () => audio.playbackRate,
-    progress: (ahead = 0) => (audio.currentTime + (audio.paused ? 0 : ahead * audio.playbackRate)) / (duration() || 1),
-    set: setRate,
-  });
-  rate.addEventListener('click', () => {
-    const r = audio.playbackRate;
-    // From a dialled rate, the next preset up in cycle order, as if it had been on the list.
-    const at = RATES.indexOf(r);
-    const next = at >= 0 ? RATES[(at + 1) % RATES.length] : (RATES.find((p) => p > r && p >= 1) ?? RATES[RATES.length - 1]);
-    setRate(next, true);
-  });
+  initRate({ box, audio, seek, button: rate, still, duration });
 
   // Clicking a word plays from it, once the post is being listened to. Links, selections and
   // controls keep their own behaviour.
