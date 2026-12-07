@@ -11,9 +11,6 @@ html {
 
 /* Firefox draws SVG filters on the CPU. With the S's smoothing filter below it, the first frame
    stops for hundreds of ms. The pixel cells hide the rounded cusps, so the S drops its filter. */
-.fx-pixel .fx-target {
-  filter: url(#fx-pixel);
-}
 .fx-pixel .specimen-mark g {
   filter: none;
 }
