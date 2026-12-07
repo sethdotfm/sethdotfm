@@ -1,20 +1,25 @@
 @import '@fontsource-variable/source-serif-4/opsz.css';
 @import '@fontsource-variable/hanken-grotesk/wght.css';
 
+@property --stroke {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 33.32;
+}
+
 :root {
   --paper: oklch(0.958 0.004 125);
   --ink: oklch(0.235 0.008 155);
   --forest: oklch(0.385 0.062 155);
-  --forest-deep: oklch(0.31 0.055 155);
   --stone: oklch(0.5 0.012 150);
   --rule: oklch(0.86 0.006 140);
 
   --serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
   --sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
 
-  /* Shared weight axis, wght units 200-900. The script keeps it in step with the slider. */
+  /* In wght units. The slider range is 200-800, and the slider script sets this value. */
   --w: 400;
-  /* Stroke in mark viewBox units; 400 maps to the drawn 33.33. */
+  /* In mark viewBox units (AGENTS.md). It is a registered property, so scripts read it as a plain number. */
   --stroke: calc(1 + var(--w) * 0.0808);
 
   --gutter: clamp(1.25rem, 4vw, 3.5rem);
@@ -50,28 +55,40 @@ body {
   color: var(--paper);
 }
 
+/* Primary link. The underline is transparent at rest and its color fades in, because CSS cannot draw a line on. */
 a {
   color: var(--forest);
-  text-decoration-thickness: 1px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: underline 1px transparent;
   text-underline-offset: 0.22em;
+  transition:
+    color 340ms var(--ease-out),
+    text-decoration-color 340ms var(--ease-out);
 }
 
 a:hover {
-  color: var(--forest-deep);
-  text-decoration-thickness: 2px;
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+/* Secondary link, for use in running text. It is quieter than the primary link. */
+.quiet {
+  color: inherit;
+  font-weight: inherit;
+  /* It can wrap between words, but not in a word. */
+  white-space: normal;
+  hyphens: manual;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--stone);
+}
+
+.quiet:hover {
+  color: var(--forest);
 }
 
 :focus-visible {
   outline: 2px solid var(--forest);
   outline-offset: 4px;
   border-radius: 2px;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

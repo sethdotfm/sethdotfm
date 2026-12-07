@@ -1,22 +1,25 @@
-// PLACEHOLDER: every string in this file is a stand-in. Replace with Seth's own words and real handles before publishing.
+/** One run of the intro: plain text or a link. `quiet` selects the secondary link style. A link with
+    no href looks the same but goes nowhere, because an <a> without href is not a link. */
+export type Part = string | { text: string; href?: string; quiet?: boolean };
+const link = (text: string, href?: string, opts: { quiet?: boolean } = {}): Part => ({ text, href, ...opts });
+
 export const site = {
   name: 'Seth Williams',
-  // PLACEHOLDER intro.
-  intro: 'I make small, careful tools and put this mark on the ones I finish.',
-  // PLACEHOLDER title for the paragraph section.
-  aboutTitle: 'Small tools, finished',
-  // PLACEHOLDER paragraph.
-  about:
-    'Most of what I build is for my own hands first: small utilities, scripts and objects that do one job well. When something earns a place in daily use, it gets the S. I would rather finish one useful thing than start five clever ones, and I keep the ones that last. The mark on this page is the same one drawn on those tools, set at whatever weight you like. A portfolio and a few notes on how these things get made are on the way.',
-  // PLACEHOLDER: the domain is assumed from the project folder name.
-  url: 'https://seth.fm',
-  // `label` is the icon's accessible name; `icon` is one of ContactIcon's names.
+  // PLACEHOLDER: the showtime post does not exist yet, so its link has no href.
+  intro: [
+    'Broadcast Engineer at ',
+    link('MeyerPro', 'https://meyerproinc.com'),
+    ' and Engineer in Charge of XBOX Studio, an XR-focused broadcast and cinema space we run for Microsoft somewhere in the greater Seattle area. I also lead R&D at ',
+    link('Belay Lab', 'https://github.com/belaylab'),
+    ', where we focus on ',
+    link('making AI technology safe for showtime', undefined, { quiet: true }),
+    '.',
+  ] as Part[],
+  // `label` is the accessible name of the icon.
   contacts: [
-    // PLACEHOLDER: fake address. The first entry is the primary action.
-    { label: 'Email', icon: 'mail', value: 'hello@example.com', href: 'mailto:hello@example.com' },
-    // PLACEHOLDER handle.
-    { label: 'GitHub', icon: 'github', value: 'github.com/your-handle', href: 'https://github.com/your-handle' },
-    // PLACEHOLDER handle.
-    { label: 'LinkedIn', icon: 'linkedin', value: 'linkedin.com/in/your-handle', href: 'https://www.linkedin.com/in/your-handle' },
+    // Keep email first.
+    { label: 'Email', icon: 'mail', value: 'me@seth.fm', href: 'mailto:me@seth.fm' },
+    { label: 'GitHub', icon: 'github', value: 'github.com/sethdotfm', href: 'https://github.com/sethdotfm' },
+    { label: 'LinkedIn', icon: 'linkedin', value: 'linkedin.com/in/sethdotfm', href: 'https://www.linkedin.com/in/sethdotfm' },
   ] as { label: string; icon: 'mail' | 'github' | 'linkedin'; value: string; href: string }[],
 };
