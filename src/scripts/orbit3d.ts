@@ -6,28 +6,34 @@ import opentype from 'opentype.js';
 
 type Font = any;
 
-// Static instances: opentype.js can't read the variable woff2 the page uses.
-const fontUrls = import.meta.glob(
-  '/node_modules/@fontsource/{source-serif-4,hanken-grotesk}/files/*-latin-[1-9]00-normal.woff',
-  { query: '?url', import: 'default' },
-) as Record<string, () => Promise<string>>;
+// The page's variable fonts as TTF (see scripts/build-orbit-fonts.mjs), so 3D text gets the
+// exact weight and optical size the browser drew.
+import serifUrl from '../assets/orbit/source-serif-4.ttf?url';
+import sansUrl from '../assets/orbit/hanken-grotesk.ttf?url';
 
 const fontCache = new Map<string, Promise<Font>>();
-function loadFont(family: string, weight: number): Promise<Font> {
-  const min = family === 'hanken-grotesk' ? 100 : 200;
-  const w = Math.min(900, Math.max(min, Math.round(weight / 100) * 100));
-  const key = `${family}-latin-${w}-normal.woff`;
-  let p = fontCache.get(key);
+function loadFont(family: 'source-serif-4' | 'hanken-grotesk'): Promise<Font> {
+  let p = fontCache.get(family);
   if (!p) {
-    const path = Object.keys(fontUrls).find((k) => k.endsWith(`/${key}`));
-    if (!path) return Promise.reject(new Error(`no font ${key}`));
-    p = fontUrls[path]()
-      .then((url) => fetch(url))
+    p = fetch(family === 'source-serif-4' ? serifUrl : sansUrl)
       .then((r) => r.arrayBuffer())
       .then((buf) => opentype.parse(buf));
-    fontCache.set(key, p);
+    fontCache.set(family, p);
   }
   return p;
+}
+
+// Axis values the browser used: weight from the computed style, and with optical sizing on,
+// opsz from the font size in CSS px. Clamped to what the font offers.
+function axesFor(font: Font, cs: CSSStyleDeclaration, size: number) {
+  const out: Record<string, number> = {};
+  for (const a of font.tables.fvar?.axes ?? []) {
+    let v = a.defaultValue;
+    if (a.tag === 'wght') v = parseFloat(cs.fontWeight) || 400;
+    if (a.tag === 'opsz' && cs.fontOpticalSizing !== 'none') v = size;
+    out[a.tag] = Math.round(Math.min(a.maxValue, Math.max(a.minValue, v)) * 10) / 10;
+  }
+  return out;
 }
 
 /* ---------- geometry ---------- */
@@ -35,32 +41,6 @@ function loadFont(family: string, weight: number): Promise<Font> {
 // Extruded pieces split by face: caps (front and back) and sides, so the front can be flat
 // page color and the sides lit.
 type Pieces = { caps: THREE.BufferGeometry; sides: THREE.BufferGeometry };
-
-function split(geo: THREE.BufferGeometry): Pieces {
-  const pos = geo.getAttribute('position');
-  const nor = geo.getAttribute('normal');
-  const take = (index: number) => {
-    const p: number[] = [];
-    const n: number[] = [];
-    for (const g of geo.groups.filter((g) => g.materialIndex === index)) {
-      for (let i = g.start; i < g.start + g.count; i++) {
-        p.push(pos.getX(i), pos.getY(i), pos.getZ(i));
-        n.push(nor.getX(i), nor.getY(i), nor.getZ(i));
-      }
-    }
-    const out = new THREE.BufferGeometry();
-    out.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    out.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
-    return out;
-  };
-  const pieces = { caps: take(0), sides: take(1) };
-  geo.dispose();
-  return pieces;
-}
-
-// Unit depth (z 0..1); placement scales z to the layer's thickness.
-const extrude = (shapes: THREE.Shape[], curveSegments: number) =>
-  split(new THREE.ExtrudeGeometry(shapes, { depth: 1, bevelEnabled: false, curveSegments }));
 
 // Front face at z = 0, back at -depth. Both faces keep the exact outline, so triangulation never
 // sees a modified contour. The rounded edge is a rim that grows outward by up to `rimXY` (shape
@@ -87,10 +67,13 @@ function solid(shapes: THREE.Shape[], curveSegments: number, depth: number, rimX
   const capN: number[] = [];
   const sideP: number[] = [];
   const sideN: number[] = [];
-  const tri = (P: number[], N: number[], v: number[][], n: number[][]) => {
+  const sideR: number[] = [];
+  // Vertices are [x, y, z] or, on the sides, [x, y, z, rimX, rimY].
+  const tri = (P: number[], N: number[], v: number[][], n: number[][], R?: number[]) => {
     for (let i = 0; i < 3; i++) {
-      P.push(...v[i]);
+      P.push(v[i][0], v[i][1], v[i][2]);
       N.push(...n[i]);
+      R?.push(v[i][3], v[i][4]);
     }
   };
   for (const shape of shapes) {
@@ -141,40 +124,57 @@ function solid(shapes: THREE.Shape[], curveSegments: number, depth: number, rimX
         for (let k = 0; k < profile.length - 1; k++) {
           const [o0, z0, s0, c0] = profile[k];
           const [o1, z1, s1, c1] = profile[k + 1];
-          const v = (idx: number, o: number, z: number) => [loop[idx].x + miter[idx][0] * o, loop[idx].y + miter[idx][1] * o, z];
+          // The rim's outward offset stays separate so the lift can grow it from zero.
+          const v = (idx: number, o: number, z: number) => [loop[idx].x, loop[idx].y, z, miter[idx][0] * o, miter[idx][1] * o];
           const nn = (sn: number, cz: number) => [ex * sn, ey * sn, cz];
           // Wound so the face points out of the solid.
-          tri(sideP, sideN, [v(i, o0, z0), v(j, o0, z0), v(i, o1, z1)], [nn(s0, c0), nn(s0, c0), nn(s1, c1)]);
-          tri(sideP, sideN, [v(j, o0, z0), v(j, o1, z1), v(i, o1, z1)], [nn(s0, c0), nn(s1, c1), nn(s1, c1)]);
+          tri(sideP, sideN, [v(i, o0, z0), v(j, o0, z0), v(i, o1, z1)], [nn(s0, c0), nn(s0, c0), nn(s1, c1)], sideR);
+          tri(sideP, sideN, [v(j, o0, z0), v(j, o1, z1), v(i, o1, z1)], [nn(s0, c0), nn(s1, c1), nn(s1, c1)], sideR);
         }
       }
     }
   }
-  const make = (P: number[], N: number[]) => {
+  const make = (P: number[], N: number[], R?: number[]) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    if (R) g.setAttribute('rimOffset', new THREE.Float32BufferAttribute(R, 2));
     return g;
   };
-  return { caps: make(capP, capN), sides: make(sideP, sideN) };
+  return { caps: make(capP, capN), sides: make(sideP, sideN, sideR) };
 }
 // Fillet radius in px: subtle, and small enough that hairlines don't fold over.
 const filletFor = (depth: number, size: number) => Math.min(depth * 0.08, size * 0.015);
 
-const unitSquare = extrude([new THREE.Shape().moveTo(-0.5, -0.5).lineTo(0.5, -0.5).lineTo(0.5, 0.5).lineTo(-0.5, 0.5)], 1);
+const unitSquare = solid([new THREE.Shape().moveTo(-0.5, -0.5).lineTo(0.5, -0.5).lineTo(0.5, 0.5).lineTo(-0.5, 0.5)], 1, 1, 0, 0);
+
+// Grows each side vertex by its rim offset times the scene's lift, so at lift 0 the outline is
+// exactly the page's.
+export const liftUniform = { value: 1 };
+function withRim(material: THREE.Material) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uLift = liftUniform;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 rimOffset;\nuniform float uLift;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xy += rimOffset * uLift;');
+  };
+  return material;
+}
 
 const glyphCache = new WeakMap<Font, Map<string, Pieces | null>>();
 // x and y in font units (y up, origin at the pen on the baseline); z in px, front at 0.
-function glyphPieces(font: Font, ch: string, size: number, depth: number): Pieces | null {
+function glyphPieces(font: Font, ch: string, size: number, depth: number, variation: Record<string, number>): Pieces | null {
   let byChar = glyphCache.get(font);
   if (!byChar) glyphCache.set(font, (byChar = new Map()));
-  const key = `${ch} ${size.toFixed(2)} ${depth}`;
+  // Sliding the weight makes a new outline per step; drop the lot now and then.
+  if (byChar.size > 4000) byChar.clear();
+  const key = `${ch} ${size.toFixed(2)} ${depth} ${JSON.stringify(variation)}`;
   if (byChar.has(key)) return byChar.get(key)!;
   const glyph = font.charToGlyph(ch);
   let pieces: Pieces | null = null;
   if (glyph && glyph.index !== 0) {
     const sp = new THREE.ShapePath();
-    for (const c of glyph.getPath(0, 0, font.unitsPerEm).commands) {
+    for (const c of glyph.getPath(0, 0, font.unitsPerEm, { variation }, font).commands) {
       if (c.type === 'M') sp.moveTo(c.x, -c.y);
       else if (c.type === 'L') sp.lineTo(c.x, -c.y);
       else if (c.type === 'C') sp.bezierCurveTo(c.x1, -c.y1, c.x2, -c.y2, c.x, -c.y);
@@ -218,7 +218,16 @@ class LayerBuilder {
     let b = this.buckets.get(key);
     if (!b) this.buckets.set(key, (b = { color, caps: [], sides: [] }));
     b.caps.push(pieces.caps.clone().applyMatrix4(m));
-    b.sides.push(pieces.sides.clone().applyMatrix4(m));
+    const sides = pieces.sides.clone().applyMatrix4(m);
+    // applyMatrix4 leaves custom attributes alone; the rim offset needs the same x/y scale.
+    const rim = sides.getAttribute('rimOffset') as THREE.BufferAttribute;
+    const e = m.elements;
+    for (let i = 0; i < rim.count; i++) {
+      const rx = rim.getX(i);
+      const ry = rim.getY(i);
+      rim.setXY(i, e[0] * rx + e[4] * ry, e[1] * rx + e[5] * ry);
+    }
+    b.sides.push(sides);
   }
   // Client-space rectangle as a solid slab.
   rect(left: number, top: number, w: number, h: number, colorCss: string) {
@@ -232,7 +241,7 @@ class LayerBuilder {
   }
   place(x: number, y: number, sx: number, sy: number, angle = 0) {
     return new THREE.Matrix4()
-      .makeTranslation(x, y, -this.depth)
+      .makeTranslation(x, y, 0)
       .multiply(new THREE.Matrix4().makeRotationZ(angle))
       .multiply(new THREE.Matrix4().makeScale(sx, sy, this.depth));
   }
@@ -261,8 +270,9 @@ async function addText(el: Element, layer: LayerBuilder) {
     if (!parent || !node.data.trim()) continue;
     const cs = getComputedStyle(parent);
     const size = parseFloat(cs.fontSize);
-    const family = /serif/i.test(cs.fontFamily) && !/sans/i.test(cs.fontFamily) ? 'source-serif-4' : 'hanken-grotesk';
-    const font = await loadFont(family, parseFloat(cs.fontWeight) || 400);
+    const family = /serif/i.test(cs.fontFamily) && !/sans/i.test(cs.fontFamily) ? 'source-serif-4' : ('hanken-grotesk' as const);
+    const font = await loadFont(family);
+    const variation = axesFor(font, cs, size);
     const scale = size / font.unitsPerEm;
     const ascent = font.ascender / (font.ascender - font.descender);
     const underline = cs.textDecorationLine.includes('underline');
@@ -283,14 +293,14 @@ async function addText(el: Element, layer: LayerBuilder) {
       const baseline = r.top + r.height * ascent;
       // `hyphens: auto` draws its hyphen without putting one in the text.
       if (prev && prev.i === i - 1 && r.top > prev.top + size / 2 && /\p{L}/u.test(ch) && /\p{L}/u.test(node.data[i - 1])) {
-        const dash = glyphPieces(font, '-', size, layer.depth);
+        const dash = glyphPieces(font, '-', size, layer.depth, variation);
         if (dash) {
           const [x, y] = layer.toWorld(prev.right, prev.baseline);
           layer.add(dash, cs.color, layer.placeFlat(x, y, scale));
         }
       }
       prev = { i, top: r.top, right: r.right, baseline };
-      const pieces = glyphPieces(font, textCase(ch, cs.textTransform), size, layer.depth);
+      const pieces = glyphPieces(font, textCase(ch, cs.textTransform), size, layer.depth, variation);
       if (pieces) {
         const [x, y] = layer.toWorld(r.left, baseline);
         layer.add(pieces, cs.color, layer.placeFlat(x, y, scale));
@@ -508,7 +518,7 @@ export class OrbitScene {
     const key = color.getHexString();
     let m = this.materials.get(key);
     if (!m) {
-      m = [new THREE.MeshBasicMaterial({ color }), new THREE.MeshLambertMaterial({ color })];
+      m = [new THREE.MeshBasicMaterial({ color }), withRim(new THREE.MeshLambertMaterial({ color }))];
       this.materials.set(key, m);
     }
     return m;
@@ -595,6 +605,7 @@ export class OrbitScene {
       g.position.z = (g.userData.z ?? 0) * this.lift;
       g.scale.z = Math.max(this.lift, 1e-3);
     }
+    liftUniform.value = this.lift;
     this.content.position.set(-scrollX, scrollY, 0).add(this.pan);
     this.pivot.rotation.set(THREE.MathUtils.degToRad(-pitch), THREE.MathUtils.degToRad(yaw), 0);
     this.renderer.render(this.scene, this.camera);
