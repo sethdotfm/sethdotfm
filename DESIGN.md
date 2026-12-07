@@ -154,8 +154,8 @@ Components are plain elements with rules and type, not boxes.
 
 ### Links
 - Forest text, 1px underline offset 0.22em. Hover goes to forest deep with a 2px underline.
-- Intro links are forest at weight 600 with no underline; hover turns them ink and underlines them. They never wrap.
-- Contact links are ink at weight 600 with no underline; hover turns them forest, still without an underline. The icon sits inside the link and turns forest with it. All three look the same; email is first.
+- Intro links are forest at weight 600 with no underline; hover fades them to ink and fades in a 1px underline over 220ms. They never wrap.
+- Contact links are ink at weight 600 with no underline; hover fades them to forest over 220ms, still without an underline. The icon sits inside the link and turns forest with it. All three look the same; email is first.
 - Secondary links (`class="quiet"` in site.ts) keep the text color and weight, with a 1px dotted underline in stone. Hover turns them forest. Use them for things worth following but not worth highlighting, like a blog post.
 
 ### Contact list

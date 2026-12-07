@@ -255,13 +255,23 @@ const year = new Date().getFullYear();
       .lede a {
         white-space: nowrap;
       }
+      :is(.lede, .contacts) a,
+      .contact-label {
+        transition:
+          color 220ms var(--ease-out),
+          text-decoration-color 220ms var(--ease-out);
+      }
       :is(.lede, .contacts) a {
         font-weight: 600;
         text-decoration: none;
       }
+      /* The underline is always there and fades in by color; a line can't animate on. */
+      .lede a {
+        text-decoration: underline 1px transparent;
+      }
       .lede a:hover {
         color: var(--ink);
-        text-decoration: underline;
+        text-decoration-color: currentColor;
       }
       .contacts a {
         display: grid;
