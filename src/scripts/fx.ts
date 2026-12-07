@@ -254,6 +254,7 @@ const onOrbitDown = (e: PointerEvent) => {
   if (e.button > 2) return;
   e.preventDefault();
   drag = e.button === 0 ? 'orbit' : 'pan';
+  stopReset();
   dragging = true;
   cancelAnimationFrame(spinFrame);
   vel = { yaw: 0, pitch: 0 };
@@ -311,24 +312,69 @@ const onOrbitMenu = (e: MouseEvent) => {
 const onOrbitReset = (e: MouseEvent) => {
   if ((e.target as Element).closest('input, a, .axis, .fx')) return;
   cancelAnimationFrame(spinFrame);
-  yaw = 0;
-  pitch = 0;
-  stage?.pan.set(0, 0, 0);
-  render();
+  const scene = stage;
+  if (!scene) return;
+  const from = { yaw: ((((yaw + 180) % 360) + 360) % 360) - 180, pitch, pan: scene.pan.clone() };
+  stopReset();
+  stopReset = tween(500, (k) => {
+    yaw = from.yaw * (1 - k);
+    pitch = from.pitch * (1 - k);
+    scene.pan.copy(from.pan).multiplyScalar(1 - k);
+    render();
+  });
+};
+
+// Entering lifts the flat page into depth; leaving settles the view back to front-on and
+// flattens it, then hands back to the DOM.
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+let stopLift = () => {};
+let stopReset = () => {};
+let exiting: OrbitScene | null = null;
+// Returns a cancel function. Each caller keeps its own, so a reset can stop without
+// stopping the entry lift.
+const tween = (ms: number, step: (k: number) => void, done?: () => void) => {
+  if (still || ms <= 0) {
+    step(1);
+    done?.();
+    return () => {};
+  }
+  let id = 0;
+  const start = performance.now();
+  const frame = (now: number) => {
+    const t = Math.min(1, (now - start) / ms);
+    step(easeInOut(t));
+    if (t < 1) id = requestAnimationFrame(frame);
+    else done?.();
+  };
+  id = requestAnimationFrame(frame);
+  return () => cancelAnimationFrame(id);
+};
+const finishExit = () => {
+  exiting?.dispose();
+  exiting = null;
+  if (!stage) root.classList.remove('fx-orbit-ready');
 };
 
 const orbit: Effect = {
   async enter() {
+    stopLift();
+    finishExit();
     yaw = 0;
     pitch = 0;
     const { OrbitScene } = await import('./orbit3d');
     if (!root.classList.contains('fx-orbit')) return;
-    stage = new OrbitScene(orbitLayers);
-    await stage.rebuild();
-    if (stage.disposed) return;
+    const scene = new OrbitScene(orbitLayers);
+    stage = scene;
+    scene.lift = 0;
+    await scene.rebuild();
+    if (scene.disposed || stage !== scene) return;
     render();
     // Swap the page for the canvas only once the canvas can stand in for it.
     root.classList.add('fx-orbit-ready');
+    stopLift = tween(800, (k) => {
+      scene.lift = k;
+      render();
+    });
     addEventListener('pointerdown', onOrbitDown);
     addEventListener('pointermove', onOrbitMove);
     addEventListener('pointerup', onOrbitUp);
@@ -355,12 +401,42 @@ const orbit: Effect = {
     document.removeEventListener('pointerlockchange', onLockChange);
     if (document.pointerLockElement) document.exitPointerLock();
     drag = null;
-    removeEventListener('scroll', render);
     removeEventListener('resize', rebuild);
     document.getElementById('weight')?.removeEventListener('input', reweight);
-    stage?.dispose();
+    root.classList.remove('fx-orbit-dragging');
+    const scene = stage;
     stage = null;
-    root.classList.remove('fx-orbit-dragging', 'fx-orbit-ready');
+    if (!scene || !root.classList.contains('fx-orbit-ready')) {
+      scene?.dispose();
+      removeEventListener('scroll', render);
+      root.classList.remove('fx-orbit-ready');
+      return;
+    }
+    stopReset();
+    exiting = scene;
+    const from = { yaw, pitch, lift: scene.lift, pan: scene.pan.clone() };
+    // Spins of many turns unwind by the short way.
+    from.yaw = ((((from.yaw + 180) % 360) + 360) % 360) - 180;
+    const draw = () => scene.render(yaw, pitch);
+    removeEventListener('scroll', render);
+    addEventListener('scroll', draw, { passive: true });
+    stopLift();
+    stopLift = tween(
+      600,
+      (k) => {
+        yaw = from.yaw * (1 - k);
+        pitch = from.pitch * (1 - k);
+        scene.pan.copy(from.pan).multiplyScalar(1 - k);
+        scene.lift = from.lift * (1 - k);
+        draw();
+      },
+      () => {
+        removeEventListener('scroll', draw);
+        yaw = 0;
+        pitch = 0;
+        finishExit();
+      },
+    );
   },
 };
 

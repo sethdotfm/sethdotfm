@@ -545,7 +545,7 @@ export class OrbitScene {
           if (ticket !== this.building || this.disposed) return;
           g = layer.build((c) => this.mats(c));
         }
-        g.position.z = z;
+        g.userData.z = z;
         groups.push(g);
       }
       fresh.set(sel, groups);
@@ -586,8 +586,15 @@ export class OrbitScene {
     this.pan.add(new THREE.Vector3(dx, -dy, 0).applyQuaternion(this.pivot.quaternion.clone().invert()));
   }
 
+  // 0 is the flat page (no depth, no thickness), 1 the full scene; eased in and out by fx.ts.
+  lift = 1;
+
   render(yaw: number, pitch: number) {
     if (this.disposed) return;
+    for (const g of this.content.children) {
+      g.position.z = (g.userData.z ?? 0) * this.lift;
+      g.scale.z = Math.max(this.lift, 1e-3);
+    }
     this.content.position.set(-scrollX, scrollY, 0).add(this.pan);
     this.pivot.rotation.set(THREE.MathUtils.degToRad(-pitch), THREE.MathUtils.degToRad(yaw), 0);
     this.renderer.render(this.scene, this.camera);
