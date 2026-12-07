@@ -1,6 +1,7 @@
 // Client for the dev-only post editor (Editor.astro). Talks to /editor/api (api.mjs). The parts:
 // client/scroll-sync.ts (source and preview stay level), client/preview-edit.ts (typing in the
-// preview), client/snippets.ts, client/review.ts (recording vs text), client/recording.ts.
+// preview), client/snippets.ts, client/review-panel.ts and review.ts (recording vs text),
+// client/recording.ts.
 import { EditorView, basicSetup } from 'codemirror';
 import { EditorState } from '@codemirror/state';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
@@ -9,11 +10,11 @@ import { yamlFrontmatter } from '@codemirror/lang-yaml';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 import { vim, Vim } from '@replit/codemirror-vim';
-import type { TimedWord } from '../scripts/blog/align';
 import { createScrollSync } from './client/scroll-sync';
 import { createPreviewEdit } from './client/preview-edit';
 import { SNIPPETS, snippetKeys } from './client/snippets';
-import { clearPreview, paintPreview, review, reviewMarks, setReviewMarks, type Item } from './client/review';
+import { reviewMarks } from './client/review';
+import { createReviewPanel } from './client/review-panel';
 import { attach as attachRecording, realign, watch, withAudio, type Job } from './client/recording';
 import type { PreviewApi } from './preview';
 import { api } from './client/api';
@@ -49,7 +50,6 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const bodyOf = (source: string) => source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const shortDate = (iso: string) => iso.slice(0, 16).replace('T', ' ');
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export function initEditor() {
   const els = {
@@ -85,13 +85,8 @@ export function initEditor() {
     recProgress: $<HTMLProgressElement>('rec-progress'),
     recMsg: $('rec-msg'),
     review: $('review'),
-    reviewOn: $<HTMLInputElement>('review-on'),
     playerSeek: $<HTMLInputElement>('player-seek'),
     playerFollow: $<HTMLInputElement>('player-follow'),
-    reviewCounts: $('review-counts'),
-    reviewList: $<HTMLOListElement>('review-list'),
-    reviewPrev: $<HTMLButtonElement>('review-prev'),
-    reviewNext: $<HTMLButtonElement>('review-next'),
     snippets: $('snippets'),
   };
 
@@ -118,9 +113,6 @@ export function initEditor() {
   let lastRender: Render | null = null;
   // A render that arrived while the preview held the caret; shown when it lets go.
   let pending: Render | null = null;
-  let timings: TimedWord[] | null = null;
-  let items: Item[] = [];
-  let itemAt = -1;
 
   // Editor: always Vim, with its mode line.
   const view = new EditorView({
@@ -196,6 +188,7 @@ export function initEditor() {
     renderNow: () => render(true),
     onLead: () => sync.lead('preview'),
   });
+  const reviewPanel = createReviewPanel({ view, frame: els.frame, sync, article });
 
   /** Put a render in the preview. */
   function show(out: Render) {
@@ -204,7 +197,7 @@ export function initEditor() {
     api.swap(out.html);
     edit.prepare();
     sync.refresh();
-    paintReview();
+    reviewPanel.paint();
   }
 
   async function render(force = false) {
@@ -258,100 +251,12 @@ export function initEditor() {
     els.recState.textContent = aligning ? 'aligning' : audio ? 'attached' : '';
     els.recRealign.disabled = !audio || aligning;
     els.recFile.disabled = aligning || !current;
-    els.review.hidden = !audio || !timings;
+    els.review.hidden = !audio || !reviewPanel.hasTimings();
   }
 
   async function loadTimings() {
-    timings = null;
-    const audio = lastRender?.audio;
-    if (audio) {
-      try {
-        const res = await fetch(audio.words, { cache: 'no-store' });
-        if (res.ok) timings = ((await res.json()) as { words?: TimedWord[] }).words ?? null;
-      } catch {} // shown as no review
-    }
+    await reviewPanel.load(lastRender?.audio?.words);
     showRecording();
-  }
-
-  function paintReview() {
-    const win = els.frame.contentWindow;
-    const post = article();
-    if (!win || !post || !timings || !els.reviewOn.checked) {
-      items = [];
-      if (win) clearPreview(win);
-      view.dispatch({ effects: setReviewMarks.of([]) });
-      listReview();
-      return;
-    }
-    items = review(post, timings, source());
-    itemAt = Math.min(itemAt, items.length - 1);
-    paintPreview(win, items, items[itemAt]);
-    view.dispatch({ effects: setReviewMarks.of(items) });
-    listReview();
-  }
-
-  const KIND_LABEL = { missed: 'Missed', added: 'Added', changed: 'Read as' };
-  function listReview() {
-    const count = (k: string) => items.filter((i) => i.kind === k).length;
-    els.reviewCounts.textContent = items.length
-      ? `${count('missed')} missed · ${count('added')} added · ${count('changed')} changed`
-      : timings
-        ? 'The reading matches the text.'
-        : '';
-    els.reviewList.replaceChildren(
-      ...items.map((item, k) => {
-        const li = document.createElement('li');
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.dataset.kind = item.kind;
-        b.setAttribute('aria-current', String(k === itemAt));
-        const what = item.kind === 'changed' ? `${item.text} → ${item.heard}` : item.text;
-        b.innerHTML = `<span class="ed-review-kind"></span><span class="ed-review-text"></span><span class="ed-review-time"></span>`;
-        b.querySelector('.ed-review-kind')!.textContent = KIND_LABEL[item.kind];
-        b.querySelector('.ed-review-text')!.textContent = what;
-        b.querySelector('.ed-review-time')!.textContent = clock(item.time);
-        b.addEventListener('click', () => goTo(k));
-        li.append(b);
-        return li;
-      }),
-    );
-    els.reviewPrev.disabled = els.reviewNext.disabled = !items.length;
-  }
-
-  /** Show a difference in both panes and play the recording from just before it. */
-  function goTo(k: number) {
-    const item = items[k];
-    if (!item) return;
-    itemAt = k;
-    const win = els.frame.contentWindow!;
-    paintPreview(win, items, item);
-    for (const [n, b] of [...els.reviewList.querySelectorAll('button')].entries()) b.setAttribute('aria-current', String(n === k));
-    els.reviewList.querySelectorAll('button')[k]?.scrollIntoView({ block: 'nearest' });
-    if (item.from !== undefined) {
-      sync.lead('source');
-      view.dispatch({
-        // A cursor, not a selection, which would put Vim in visual mode.
-        selection: { anchor: item.from },
-        effects: EditorView.scrollIntoView(item.from, { y: 'center' }),
-      });
-    } else {
-      const rect = item.range.getBoundingClientRect();
-      win.scrollBy({ top: rect.top - win.innerHeight / 3, behavior: 'instant' });
-    }
-    play(Math.max(0, item.time - 0.6));
-  }
-  const step = (by: number) => items.length && goTo((itemAt + by + items.length) % items.length);
-  els.reviewNext.addEventListener('click', () => step(1));
-  els.reviewPrev.addEventListener('click', () => step(-1));
-  els.reviewOn.addEventListener('change', paintReview);
-
-  /** The preview's own player: seek, then play if it's paused. */
-  function play(time?: number) {
-    const box = els.frame.contentDocument?.querySelector<HTMLElement>('.listen');
-    const audio = box?.querySelector('audio');
-    if (!box || !audio) return;
-    if (time !== undefined) audio.currentTime = time;
-    if (time === undefined || audio.paused) box.querySelector<HTMLButtonElement>('.listen-play')!.click();
   }
 
   async function runJob(start: () => Promise<void>) {
@@ -389,7 +294,7 @@ export function initEditor() {
       await save();
       await render(true);
       await loadTimings();
-      paintReview();
+      reviewPanel.paint();
       const box = els.frame.contentDocument?.querySelector('.listen audio') as HTMLAudioElement | null;
       box?.load();
     }
@@ -530,9 +435,7 @@ export function initEditor() {
       els.commitMsg.value = '';
       els.fileName.textContent = `src/content/blog/${id}.md`;
       lastRender = pending = null;
-      timings = null;
-      items = [];
-      itemAt = -1;
+      reviewPanel.reset();
       els.recMsg.textContent = '';
       els.recMsg.classList.remove('is-error');
       showRecording();
@@ -644,9 +547,8 @@ export function initEditor() {
   // Page keys, here and in the preview frame. Capture phase, so they win over Vim's own keys.
   function onKeys(e: KeyboardEvent) {
     const stop = () => (e.preventDefault(), e.stopPropagation());
-    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyJ' || e.code === 'KeyK') && items.length) {
-      stop();
-      return step(e.code === 'KeyJ' ? 1 : -1);
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyJ' || e.code === 'KeyK') && reviewPanel.step(e.code === 'KeyJ' ? 1 : -1)) {
+      return stop();
     }
     const jump = e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && jumps[e.key.toLowerCase()];
     if (jump) {
@@ -662,7 +564,7 @@ export function initEditor() {
       void commit();
     } else if (e.key === ' ' && e.ctrlKey) {
       stop();
-      play();
+      reviewPanel.play();
     }
   }
   window.addEventListener('keydown', onKeys, true);

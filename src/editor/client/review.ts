@@ -130,11 +130,11 @@ export function review(post: HTMLElement, timed: TimedWord[], source: string): I
   return items;
 }
 
-/** Paint the items in the preview. */
+/** Paint the items in the preview; none clears it. The frame has its own Highlight and registry. */
 export function paintPreview(win: Window, items: Item[], focus?: Item) {
-  const highlights = (win as unknown as { CSS: typeof CSS }).CSS?.highlights;
+  const { CSS: css, Highlight: H } = win as Window & typeof globalThis;
+  const highlights = css?.highlights;
   if (!highlights) return;
-  const H = (win as unknown as { Highlight: typeof Highlight }).Highlight;
   for (const kind of ['missed', 'added', 'changed'] as Kind[]) {
     const ranges = items.filter((i) => i.kind === kind).map((i) => widen(i));
     if (ranges.length) highlights.set(`review-${kind}`, new H(...ranges));
@@ -156,11 +156,6 @@ function widen(item: Item): Range {
     else if (r.endOffset < t.data.length) r.setEnd(t, r.endOffset + 1);
   }
   return r;
-}
-
-export function clearPreview(win: Window) {
-  const highlights = (win as unknown as { CSS: typeof CSS }).CSS?.highlights;
-  for (const name of ['review-missed', 'review-added', 'review-changed', 'review-focus']) highlights?.delete(name);
 }
 
 // Source marks
