@@ -10,7 +10,8 @@
     "preview": "astro preview",
     "wordmark": "node scripts/build-wordmark.mjs",
     "orbit-fonts": "node scripts/build-orbit-fonts.mjs",
-    "align": "python3 scripts/align.py"
+    "align": "python3 scripts/align.py",
+    "setup:align": "sh scripts/setup-align.sh"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.4.10",

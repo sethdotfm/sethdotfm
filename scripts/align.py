@@ -9,8 +9,8 @@ The post's own text is passed as the prompt so names and spellings come out as w
 words don't need to match the post: the page lines them up with the rendered text at load
 (src/scripts/blog/align.ts), so ad-libs and skipped words are fine.
 
-Setup, once: `pip install faster-whisper` and ffmpeg on the PATH. The first run downloads the
-model (small.en is about 500 MB) from Hugging Face. Runs on the CPU; a ten-minute recording
+Setup, once: `npm run setup:align` (ffmpeg, and faster-whisper in .venv). The first run
+downloads the model (small.en is about 500 MB) from Hugging Face. Runs on the CPU; a ten-minute recording
 takes a few minutes with small.en.
 
 Then add `audio: /audio/<post-id>.mp3` to the post's front matter.
@@ -18,12 +18,16 @@ Then add `audio: /audio/<post-id>.mp3` to the post's front matter.
 
 import argparse
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+VENV = ROOT / ".venv"
+SETUP = "run `npm run setup:align` once"
 BLOG = ROOT / "src" / "content" / "blog"
 OUT = ROOT / "public" / "audio"
 PROMPT_CHARS = 800  # Whisper's prompt holds about 224 tokens; the opening of the post is enough.
@@ -39,6 +43,13 @@ def post_text(post_id: str) -> str:
 
 
 def main():
+    # Callers just run python3; faster-whisper lives in .venv (scripts/setup-align.sh).
+    venv_python = VENV / "bin" / "python"
+    if venv_python.exists() and Path(sys.prefix).resolve() != VENV.resolve():
+        os.execv(venv_python, [str(venv_python), __file__, *sys.argv[1:]])
+    if not shutil.which("ffmpeg"):
+        sys.exit(f"ffmpeg is missing: {SETUP}.")
+
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("post_id")
     parser.add_argument("recording", type=Path)
@@ -57,13 +68,20 @@ def main():
     )
 
     try:
+        import numpy
         from faster_whisper import WhisperModel
     except ImportError:
-        sys.exit("faster-whisper is missing: pip install faster-whisper")
+        sys.exit(f"faster-whisper is missing: {SETUP}.")
 
+    # Decoded here rather than by faster-whisper, whose PyAV calls break on current PyAV releases.
+    pcm = subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-i", str(mp3), "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+        check=True,
+        capture_output=True,
+    ).stdout
     model = WhisperModel(args.model, device="cpu", compute_type="int8")
     segments, info = model.transcribe(
-        str(mp3),
+        numpy.frombuffer(pcm, numpy.float32),
         language="en",
         word_timestamps=True,
         initial_prompt=prompt,
