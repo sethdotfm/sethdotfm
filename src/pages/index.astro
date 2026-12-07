@@ -78,7 +78,7 @@ const year = new Date().getFullYear();
             {site.contacts.map((c) => (
               <li>
                 <span class="contact-label"><ContactIcon name={c.icon} label={c.label} /></span>
-                <a href={c.href} data-placeholder>{c.value}</a>
+                <a href={c.href}>{c.value}</a>
               </li>
             ))}
           </ul>
@@ -254,10 +254,12 @@ const year = new Date().getFullYear();
         white-space: nowrap;
       }
       :is(.lede, .contacts) a {
+        color: var(--ink);
         font-weight: 600;
         text-decoration: none;
       }
       :is(.lede, .contacts) a:hover {
+        color: var(--forest);
         text-decoration: underline;
       }
       /* Secondary links: worth following, not worth shouting. */

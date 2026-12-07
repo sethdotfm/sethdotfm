@@ -1,4 +1,4 @@
-// PLACEHOLDER: every string in this file is a stand-in. Replace with Seth's own words and real handles before publishing.
+// PLACEHOLDER: the About title and paragraph are stand-ins until Seth writes them.
 export const site = {
   name: 'Seth Williams',
   // Links in `intro` and `about` are written as <a href="…">…</a>; index.astro splits them out.
@@ -10,15 +10,12 @@ export const site = {
   // PLACEHOLDER paragraph.
   about:
     'Most of what I build is for my own hands first: small utilities, scripts and objects that do one job well. When something earns a place in daily use, it gets the S. I would rather finish one useful thing than start five clever ones, and I keep the ones that last. The mark on this page is the same one drawn on those tools, set at whatever weight you like. A portfolio and a few notes on how these things get made are on the way.',
-  // PLACEHOLDER: the domain is assumed from the project folder name.
   url: 'https://seth.fm',
   // `label` is the icon's accessible name; `icon` is one of ContactIcon's names.
   contacts: [
-    // PLACEHOLDER: fake address. Email stays first.
-    { label: 'Email', icon: 'mail', value: 'hello@example.com', href: 'mailto:hello@example.com' },
-    // PLACEHOLDER handle.
-    { label: 'GitHub', icon: 'github', value: 'github.com/your-handle', href: 'https://github.com/your-handle' },
-    // PLACEHOLDER handle.
-    { label: 'LinkedIn', icon: 'linkedin', value: 'linkedin.com/in/your-handle', href: 'https://www.linkedin.com/in/your-handle' },
+    // Email stays first.
+    { label: 'Email', icon: 'mail', value: 'me@seth.fm', href: 'mailto:me@seth.fm' },
+    { label: 'GitHub', icon: 'github', value: 'github.com/sethdotfm', href: 'https://github.com/sethdotfm' },
+    { label: 'LinkedIn', icon: 'linkedin', value: 'linkedin.com/in/sethdotfm', href: 'https://www.linkedin.com/in/sethdotfm' },
   ] as { label: string; icon: 'mail' | 'github' | 'linkedin'; value: string; href: string }[],
 };
