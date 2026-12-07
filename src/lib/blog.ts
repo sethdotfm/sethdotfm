@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { getCollection, type CollectionEntry } from 'astro:content';
 
 export type Post = CollectionEntry<'blog'>;
@@ -59,3 +61,20 @@ export async function getPosts(): Promise<Post[]> {
 export const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 export const longDate = (d: Date) =>
   d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+/** A post's read-aloud recording and where its word timings live, checked at build time so a
+    missing file fails the build instead of a silent player. */
+export function recording(post: Post) {
+  const src = post.data.audio;
+  if (!src) return undefined;
+  const words = `/audio/${post.id}.words.json`;
+  const file = join(process.cwd(), 'public', words);
+  if (!existsSync(file)) {
+    throw new Error(`Post "${post.id}" has audio but no public${words}. Run: npm run align -- ${post.id} <recording>`);
+  }
+  if (!/^https?:\/\//.test(src) && !existsSync(join(process.cwd(), 'public', src))) {
+    throw new Error(`Post "${post.id}" names audio ${src}, which is not in public/.`);
+  }
+  const { duration } = JSON.parse(readFileSync(file, 'utf8')) as { duration?: number };
+  return { src, words, duration: Number(duration) || 0 };
+}

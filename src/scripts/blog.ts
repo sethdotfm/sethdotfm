@@ -1,6 +1,7 @@
 import { closestTo, decode, parentOf, req } from './blog/dom';
 import { createGlide } from './blog/glide';
 import { initKeys } from './blog/keys';
+import { initListen } from './blog/listen';
 import { createPull } from './blog/pull';
 import { buildRows, isListed } from './blog/rows';
 import { createSearch } from './blog/search';
@@ -42,6 +43,7 @@ export function initBlog() {
   let current = Math.max(0, posts.findIndex((p) => p.classList.contains('is-shown')));
 
   const glide = createGlide(still);
+  const listen = initListen(posts, still);
   const pull = createPull({
     turns: buttons,
     blog,
@@ -65,6 +67,7 @@ export function initBlog() {
       for (const t of buttons[dir].querySelectorAll('.turn-title')) t.textContent = next.dataset.title ?? '';
     }
     pull.reset();
+    listen.shown(posts[i]);
     const row = rows.ofPost(i);
     if (row) {
       rows.reveal(row);
