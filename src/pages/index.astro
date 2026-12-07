@@ -77,8 +77,10 @@ const year = new Date().getFullYear();
           <ul class="contacts fx-target">
             {site.contacts.map((c) => (
               <li>
-                <span class="contact-label"><ContactIcon name={c.icon} label={c.label} /></span>
-                <a href={c.href}>{c.value}</a>
+                <a href={c.href}>
+                  <span class="contact-label"><ContactIcon name={c.icon} label={c.label} /></span>
+                  <span>{c.value}</span>
+                </a>
               </li>
             ))}
           </ul>
@@ -262,11 +264,18 @@ const year = new Date().getFullYear();
         text-decoration: underline;
       }
       .contacts a {
+        display: grid;
+        grid-template-columns: 2.5rem 1fr;
+        align-items: center;
+        padding: 0.7rem 0;
         color: var(--ink);
         font-size: 1rem;
       }
       .contacts a:hover {
         color: var(--forest);
+      }
+      .contacts a:hover .contact-label {
+        color: inherit;
       }
       /* Secondary links: worth following, not worth shouting. */
       :is(.lede, .about) a.quiet {
@@ -287,10 +296,6 @@ const year = new Date().getFullYear();
         border-top: 1px solid var(--rule);
       }
       .contacts li {
-        display: grid;
-        grid-template-columns: 2.5rem 1fr;
-        align-items: center;
-        padding: 0.7rem 0;
         border-bottom: 1px solid var(--rule);
       }
       .about-section {
