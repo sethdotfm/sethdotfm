@@ -20,8 +20,8 @@ interface DialOptions {
   button: HTMLButtonElement;
   still: MediaQueryList;
   rate: () => number;
-  /** Where the playhead is, 0 to 1, for the thumb to leave from and return to. */
-  progress: () => number;
+  /** Where the playhead is, 0 to 1, `ahead` seconds of wall time from now. */
+  progress: (ahead?: number) => number;
   /** Called on every change; `done` on release. */
   set: (rate: number, done: boolean) => void;
 }
@@ -67,7 +67,8 @@ export function initRateDial({ box, seek, button, still, rate, progress, set }: 
   const hide = () => {
     if (!open) return;
     open = false;
-    const to = progress();
+    // Where the playhead will be when the glide ends, so the thumb hands over without a hop.
+    const to = progress(still.matches ? 0 : CLOSE_MS / 1000);
     dial.style.setProperty('--o', String(to));
     place(to);
     box.dataset.dial = 'closing';
@@ -93,7 +94,7 @@ export function initRateDial({ box, seek, button, still, rate, progress, set }: 
     if (!open && Math.abs(dx) > SWIPE_PX) (clearTimeout(timer), show());
     if (!open) return;
     dial.classList.add('is-dragging');
-    let r = clampRate(down.rate + (dx / dial.offsetWidth) * (MAX_RATE - MIN_RATE));
+    let r = clampRate(down.rate + (dx / (dial.offsetWidth - thumb.offsetWidth)) * (MAX_RATE - MIN_RATE));
     const quarter = Math.round(r * 4) / 4;
     if (Math.abs(r - quarter) < DETENT) {
       if (quarter !== detent) pop();

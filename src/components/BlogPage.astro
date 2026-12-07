@@ -183,6 +183,9 @@ const title = `${blogName} · ${site.name}`;
                   aria-valuetext={`0:00 of ${clock(audio.duration)}`}
                 />
                 <span class="listen-total" aria-hidden="true">{clock(audio.duration)}</span>
+                <button class="listen-sync" type="button" aria-label="Follow the voice" tabindex="-1">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 7.2 7.4 7.4-1.8 1.8-5.6-5.6-5.6 5.6-1.8-1.8Z" /></svg>
+                </button>
                 <button class="listen-rate" type="button" aria-label="Speed 1×">1×</button>
                 <audio preload="none" src={audio.src}></audio>
               </div>

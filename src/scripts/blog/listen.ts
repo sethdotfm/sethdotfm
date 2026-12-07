@@ -12,8 +12,6 @@ import { initRateDial, MAX_RATE, MIN_RATE } from './rate-dial';
 
 const RATES = [1, 1.25, 1.5, 2, 0.75];
 const RATE_KEY = 'listen-rate';
-/** After the reader scrolls, the page leaves the scroll to them this long before following again. */
-const HANDS_OFF_MS = 4000;
 /** Where the voice is held, as a fraction of the viewport height, like a teleprompter's line. */
 const READ_LINE = 0.38;
 /** How quickly the scroll closes on the reading line; a time constant in ms. */
@@ -77,6 +75,7 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
   const now = req<HTMLElement>(box, '.listen-now');
   const total = req<HTMLElement>(box, '.listen-total');
   const rate = req<HTMLButtonElement>(box, '.listen-rate');
+  const resync = req<HTMLButtonElement>(box, '.listen-sync');
   const title = post.dataset.title ?? '';
   const highlights = typeof CSS !== 'undefined' && 'highlights' in CSS ? CSS.highlights : null;
 
@@ -86,7 +85,8 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
   let ends = new Float64Array(0);
   let byNode = new Map<Text, number[]>();
   let loading: Promise<void> | null = null;
-  let handsOffUntil = 0;
+  // Set once the reader scrolls on their own; the page stops following until they resync.
+  let detached = false;
 
   const duration = () => (Number.isFinite(audio.duration) ? audio.duration : Number(seek.max));
 
@@ -216,21 +216,51 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
   const follow = (t: number, now: number) => {
     const dt = last ? Math.min(100, now - last) : 16;
     last = now;
-    if (still.matches || audio.paused || now < handsOffUntil || !post.classList.contains('is-shown')) {
+    if (still.matches || audio.paused || detached || !post.classList.contains('is-shown')) {
       pos = -1;
       return;
     }
+    // Anything else that moved the page (the scrollbar, find in page) counts as the reader's own.
+    if (pos >= 0 && Math.abs(pos - scrollY) > 2) return detach();
     const y = voiceY(t);
     if (y === null) return;
-    if (pos < 0 || Math.abs(pos - scrollY) > 2) pos = scrollY;
-    pos += (y - innerHeight * READ_LINE - pos) * (1 - Math.exp(-dt / GLIDE_MS));
+    if (pos < 0) pos = scrollY;
+    // Clamped to what the page can scroll, or the browser's own clamp would read as the reader's.
+    const goal = Math.min(document.documentElement.scrollHeight - innerHeight, Math.max(0, y - innerHeight * READ_LINE));
+    pos += (goal - pos) * (1 - Math.exp(-dt / GLIDE_MS));
     scrollTo({ top: pos, behavior: 'instant' });
   };
-  const handsOff = () => (handsOffUntil = performance.now() + HANDS_OFF_MS);
-  addEventListener('wheel', handsOff, { passive: true });
-  addEventListener('touchmove', handsOff, { passive: true });
+
+  // The resync arrow points at the voice, above or below the reading line.
+  const aim = () => {
+    const y = voiceY(playhead());
+    if (y !== null) box.dataset.voice = y < scrollY + innerHeight * READ_LINE ? 'up' : 'down';
+  };
+  const detach = () => {
+    if (detached || !post.classList.contains('is-listening') || !post.classList.contains('is-shown')) return;
+    detached = true;
+    pos = -1;
+    aim();
+    box.dataset.detached = '';
+    resync.tabIndex = 0;
+  };
+  const attach = () => {
+    if (!detached) return;
+    detached = false;
+    delete box.dataset.detached;
+    resync.tabIndex = -1;
+    // Playing, the next frame glides back; paused, one move there.
+    if (!audio.paused && !still.matches) return;
+    const y = voiceY(playhead());
+    if (y !== null) scrollTo({ top: y - innerHeight * READ_LINE, behavior: still.matches ? 'instant' : 'smooth' });
+  };
+  resync.addEventListener('mousedown', (e) => e.preventDefault());
+  resync.addEventListener('click', attach);
+  addEventListener('scroll', () => detached && aim(), { passive: true });
+  addEventListener('wheel', detach, { passive: true });
+  addEventListener('touchmove', detach, { passive: true });
   addEventListener('keydown', (e) => {
-    if (SCROLL_KEYS.has(e.key) && !(e.target instanceof Element && e.target.closest('button, input, textarea'))) handsOff();
+    if (SCROLL_KEYS.has(e.key) && !(e.target instanceof Element && e.target.closest('button, input, textarea'))) detach();
   });
 
   // currentTime moves in coarse steps in some browsers, so between steps the clock runs on
@@ -288,7 +318,7 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
   audio.addEventListener('play', () => {
     box.dataset.state = 'playing';
     play.setAttribute('aria-label', 'Pause recording');
-    handsOffUntil = 0;
+    attach();
     last = 0;
     // Another post's player may have painted over the shared highlights since.
     painted = '';
@@ -311,6 +341,7 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
 
   seek.addEventListener('input', () => {
     audio.currentTime = Number(seek.value);
+    attach();
     if (box.dataset.state === 'idle') post.classList.add('is-listening');
     void load().then(sync);
   });
@@ -330,7 +361,7 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
     button: rate,
     still,
     rate: () => audio.playbackRate,
-    progress: () => audio.currentTime / (duration() || 1),
+    progress: (ahead = 0) => (audio.currentTime + (audio.paused ? 0 : ahead * audio.playbackRate)) / (duration() || 1),
     set: setRate,
   });
   rate.addEventListener('click', () => {
@@ -353,6 +384,7 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
     const k = list?.find((k) => timed[k].end >= caret.offset);
     if (k === undefined) return;
     audio.currentTime = starts[k];
+    attach();
     if (audio.paused) play.click();
   });
 

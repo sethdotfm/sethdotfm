@@ -658,6 +658,40 @@ html[data-turn-quick]::view-transition-new(feed) {
   outline-offset: 2px;
 }
 
+/* Resync: shown once the reader scrolls away from the voice, its arrow pointing back to it.
+   It grows out of the gap before the speed button, so the scrubber gives it room smoothly. */
+.listen .listen-sync {
+  width: 0;
+  margin-right: -0.75rem;
+  overflow: hidden;
+  opacity: 0;
+  scale: 0.6;
+  pointer-events: none;
+  transition:
+    width 320ms var(--ease-out),
+    margin 320ms var(--ease-out),
+    opacity 220ms var(--ease-out),
+    scale 320ms var(--ease-out),
+    color 340ms var(--ease-out);
+}
+.listen[data-detached] .listen-sync {
+  width: 2.75rem;
+  margin-right: -0.75rem;
+  margin-left: -0.25rem;
+  opacity: 1;
+  scale: 1;
+  pointer-events: auto;
+}
+.listen-sync svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: currentColor;
+  transition: rotate 320ms var(--ease-out);
+}
+.listen[data-voice='down'] .listen-sync svg {
+  rotate: 180deg;
+}
+
 /* The speed dial (rate-dial.ts). Holding or swiping the speed button turns the scrubber into a
    ruler from 0.5× to 3×: ticks unfold along the line from the playhead, the thumb glides to the
    current speed and follows the swipe, then everything folds back into the playhead on release.
@@ -672,12 +706,25 @@ html[data-turn-quick]::view-transition-new(feed) {
 .listen[data-dial] .listen-dial {
   visibility: visible;
 }
-.listen[data-dial] .listen-seek {
+/* The scrubber's line fades under the ruler and back as it folds; its thumb hides for the whole
+   gesture, since the dial's thumb stands in for it and lands where it is. */
+.listen-seek {
+  transition: opacity 420ms var(--ease-out);
+}
+.listen[data-dial='open'] .listen-seek {
+  opacity: 0;
+  transition-duration: 200ms;
+}
+.listen[data-dial] .listen-seek::-webkit-slider-thumb {
+  opacity: 0;
+}
+.listen[data-dial] .listen-seek::-moz-range-thumb {
   opacity: 0;
 }
 .listen-dial-scale {
   position: absolute;
-  inset: 0;
+  /* Half the thumb, as the range input keeps its own thumb inside the track. */
+  inset: 0 0.4375rem;
   background: linear-gradient(var(--rule), var(--rule)) 0 50% / 100% 1px no-repeat;
   clip-path: inset(-0.5rem calc((1 - var(--o)) * 100%) -0.5rem calc(var(--o) * 100%));
   transition: clip-path 420ms var(--ease-out);
@@ -707,7 +754,7 @@ html[data-turn-quick]::view-transition-new(feed) {
 .listen-dial-thumb {
   position: absolute;
   top: 50%;
-  left: calc(var(--d) * 100%);
+  left: calc(0.4375rem + var(--d) * (100% - 0.875rem));
   width: 0.875rem;
   height: 0.875rem;
   box-sizing: border-box;
@@ -766,9 +813,12 @@ html[data-turn-quick]::view-transition-new(feed) {
 @media (prefers-reduced-motion: reduce) {
   .listen button,
   .listen .listen-rate,
+  .listen .listen-sync,
+  .listen-sync svg,
   .listen-play path,
   .listen-dial-scale,
   .listen-dial-thumb,
+  .listen-seek,
   .post.is-listening :is(.post-title, .post-dek, .prose) {
     transition: none;
   }
