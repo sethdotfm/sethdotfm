@@ -16,12 +16,13 @@ People who look Seth Williams up: someone who saw his name on a tool, a repo or 
 
 ## Product Purpose
 
-A personal site for Seth Williams. Phase one is a single landing page with his wordmark, a short intro and contact links. Phase two adds a portfolio and a blog.
+A personal site for Seth Williams. Phase one is a single landing page with his wordmark, a short intro and contact links. Phase two adds a portfolio and a blog. The blog, "Frequency Modulation", is built at `/blog` and holds only placeholder posts so far.
 
 ## Capabilities and Constraints
 
 - Phase one is one page. Keep it very simple.
-- Portfolio and blog are planned, not built. Don't link to sections that don't exist yet.
+- The portfolio is planned, not built. Don't link to sections that don't exist yet.
+- The blog is one page with a search sidebar. It shows one post at a time, newest first; scrolling past a post's end turns to the next. The landing footer links to it.
 - Any remaining placeholder in code carries a note saying so.
 
 ## Brand Commitments
@@ -33,7 +34,7 @@ A personal site for Seth Williams. Phase one is a single landing page with his w
 ## Evidence on Hand
 
 - The S mark SVG.
-- No bio, projects, posts, photos or testimonials yet. Don't invent any.
+- No bio, projects, posts, photos or testimonials yet. Don't invent any. The posts in `src/content/blog` are dummies for checking the layout, each marked PLACEHOLDER.
 
 ## Product Principles
 

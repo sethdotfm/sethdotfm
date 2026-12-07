@@ -1,14 +1,17 @@
 ---
-import { S_PATHS, SPECIMEN_BOX as box } from '../brand/mark.mjs';
+import { S_PATHS, SPECIMEN_BOX, TIGHT_BOX } from '../brand/mark.mjs';
 
 interface Props {
   class?: string;
   label?: string;
   /** Adds the blur and threshold filter that rounds the inner corners of heavy strokes. Use it once per page, because the filter id is fixed. */
   smooth?: boolean;
+  /** `tight` fits only the default stroke (DESIGN.md, Shapes). Use it where the stroke never varies. */
+  fit?: 'specimen' | 'tight';
   [attr: `data-${string}`]: string | undefined;
 }
-const { class: cls, label, smooth = false, ...rest } = Astro.props;
+const { class: cls, label, smooth = false, fit = 'specimen', ...rest } = Astro.props;
+const box = fit === 'tight' ? TIGHT_BOX : SPECIMEN_BOX;
 ---
 <svg
   class:list={['s-mark', cls]}

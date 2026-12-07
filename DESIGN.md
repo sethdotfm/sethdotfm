@@ -46,6 +46,52 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
     fontFeature: "tnum"
+  post-title:
+    fontFamily: "Source Serif 4 Variable, Source Serif 4, Georgia, serif"
+    fontSize: "clamp(2.5rem, 5vw, 4.25rem)"
+    fontWeight: 400
+    lineHeight: 1
+    letterSpacing: "-0.025em"
+  turn-title:
+    fontFamily: "Source Serif 4 Variable, Source Serif 4, Georgia, serif"
+    fontSize: "clamp(1.5rem, 2.6vw, 2rem)"
+    fontWeight: 400
+    lineHeight: 1.1
+  blog-name:
+    fontFamily: "Source Serif 4 Variable, Source Serif 4, Georgia, serif"
+    fontSize: "1.375rem"
+    fontWeight: 400
+    lineHeight: 1.1
+  article-lede:
+    fontFamily: "Source Serif 4 Variable, Source Serif 4, Georgia, serif"
+    fontSize: "1.3125rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  article:
+    fontFamily: "Source Serif 4 Variable, Source Serif 4, Georgia, serif"
+    fontSize: "1.125rem"
+    fontWeight: 400
+    lineHeight: 1.7
+  article-h2:
+    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.2
+  article-h3:
+    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "1.1875rem"
+    fontWeight: 600
+    lineHeight: 1.3
+  caption:
+    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  code:
+    fontFamily: "ui-monospace, SF Mono, Menlo, Consolas, monospace"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.6
 spacing:
   gutter: "clamp(1.25rem, 4vw, 3.5rem)"
   row: "0.7rem"
@@ -154,6 +200,8 @@ A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem)
 
 At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), centered across the column. The slider turns horizontal and follows the contacts. The gaps, the name and the intro size shrink with viewport height so phones down to 548px tall fit on one screen. Short landscape screens (520px tall or less) keep the side-by-side layout with tighter type and gaps, since stacked they can't fit one screen.
 
+A footer under the hero holds one primary link, "Blog", on the hero's left edge. Its bottom padding shrinks with height like the hero's, so phones still fit on one screen.
+
 The landing page has no header mark: the large S already carries the identity. Pages without the large mark use the full lockup in a header.
 
 Spacing is loose and vertical. Contact rows pad 0.7rem top and bottom. Sections are separated by clamp(3rem, 8vw, 6rem).
@@ -207,6 +255,24 @@ Components are plain elements with rules and type, not boxes.
 - **Links.** Color and underline fade over 340ms with the same ease-out.
 - The slider thumb scale uses the same ease-out at 160ms. Effects bring their own motion; split, runes, orbit's coast and the scatter and mirror transitions respect reduced motion. Scatter still moves letters away from the pointer, since the visitor drives it.
 
+## Blog
+
+`/blog` is titled "Frequency Modulation". All posts are on one page, but only one shows at a time, and each is at least a screen tall. Each post's id is its file name, and the URL hash names the open post.
+
+- **Masthead.** At the top of the sidebar: the S at 2.75rem (links home), beside "Frequency Modulation" (blog-name) and "By Seth Williams" in label stone, with the name as a quiet link home.
+- **Search.** A filled 24-unit magnifier in stone (forest on hover) at the foot of the sidebar, out of the way of the masthead and the list. Clicking it, `/` or Cmd-K grows it rightward into the search field over 420ms (ease-out); the icon turns forest and the field gets a hairline underline that turns forest on focus. An empty field folds back into the icon when it loses focus or on Esc. On phones the icon sits at the right end of the top bar instead and grows leftward over the masthead, which fades and slides 0.75rem left. Reduced motion swaps instantly.
+- **Sidebar.** Sticky and full height, separated from the post by a full-height 1px rule. Under the masthead, one row per post with a hairline above the list and below each row, like the contact list. A row has the ISO date (readout) with the reading time at its right end, the title (sans 500, ink, forest when open, hovered or under the search cursor), then the tags (readout) separated by space, without dots. There is no key legend on screen. The rows stay unboxed (The Hairline Only Rule).
+- **Reading progress.** A 3px line over each row's bottom hairline shows how far that post has been scrolled. The open post's line is forest and follows the scroll; other posts keep the furthest point reached, in stone.
+- **Turning posts.** The foot of each post is the turn: a hairline, "Next" and "Keep scrolling" in readout, and the next (older) post's title (turn-title). Scrolling on past the end fills the turn from the left with forest, over a paper copy of its text. When it is full, the next post opens at its top (see Changing posts). Stopping drains the fill. Scrolling up past the top does the same for the previous (newer) post: its turn slides down from above the screen and the post moves down with it. Wheel momentum that reaches an edge doesn't count; a pull starts after a short pause there. Touch, the turn itself (a link) and, at an edge, the arrow, page and space keys work too. Tabbing to the hidden previous turn shows it as a full pull would.
+- **Changing posts.** Every way of opening another post (the turn, `j`/`k`, the arrows, `gg`/`G`, search, the list) animates in the direction of travel with a view transition on the feed alone. Toward an older post the open post slides 4rem up and fades over 420ms (ease-in) while the new one rises 6rem into place over 900ms (ease-out), starting 140ms later; toward a newer post both run downward. The sidebar crossfades its current row over 320ms. Browsers without view transitions get the plain rise of the new post (3rem, 860ms). `d` and `u` scroll smoothly. Reduced motion swaps instantly.
+- **Search.** Fuzzy, over title, tags and date: each typed word must appear in order, with runs and word starts ranked higher. Matched title letters turn forest and bold. Ties keep date order.
+- **Keys.** `j` and `k` (or the left and right arrows) open the next or previous post among the visible rows. `gg` and `G` open the newest and oldest, `d` and `u` scroll half a screen, `/` or Cmd-K focuses search, and Esc clears it. In the field, the up and down arrows (and Ctrl-N, Ctrl-P) move the cursor and open each post on the way, and Enter closes the field.
+- **Post header.** The title (post-title, the page's h1; the blog name in the masthead is plain text, at most 15em wide so long titles break into a block), its first line level with the masthead across the rule. Under it, 1rem down, the post's `summary` as a dek (article-lede size, ink) when the front matter has one; a post with a dek drops the lede style from its first paragraph. Then the spec strip, on the text measure (36rem) so the header and body share a right edge: facts between a hairline above and below, each a readout label over an ink value, separated by 2.25rem of space rather than dividers. No. (the post's number counting from the oldest, two digits), Published and Reading sit left; Tags sit at the right end. Tags wear the quiet link's dotted underline and fill the search; block padding makes each a 24px tap target. On phones Tags drop to their own line, left-aligned.
+- **Prose** (`src/styles/prose.css`). The article role in a 36rem column, about 66 characters a line. The first paragraph is the lede (article-lede), ragged right. Other paragraphs are justified with automatic hyphens, like the landing intro, from 40rem up; narrower columns stay ragged right and unhyphenated to avoid wide gaps. Quotes, lists and captions stay ragged. Headings are sans: `##` (article-h2) opens a section under a hairline with 3.5rem above, `###` (article-h3) and `####` (1rem) step down in size and space. Images, figures, embeds, code and tables take the full measure with 2.25rem above and below. Markdown images load lazily (a Sätteri hast plugin in `astro.config.mjs`) and hold a 16:9 box until they load. Code blocks are a hairline box on the page ground with Shiki's github-light and github-dark colors, except comments, which take stone, and light-theme keywords (#cf222e) and variables (#953800), darkened so they pass 4.5:1. Tables are sans with tabular figures and hairline rows. Blockquotes hang off a 1px forest line. Reading time counts prose at 230 words a minute and code at half weight.
+- **Dark.** The page follows the system setting with the landing page's `fx-dark` colors.
+- **Phones (960px and below).** No side rule. The masthead row, with the search icon, is a sticky bar with a hairline below it that turns forest while the field has focus. The post list opens under the bar while searching.
+- **Without JavaScript** every post shows, one after another, separated by a hairline.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -227,6 +293,7 @@ Components are plain elements with rules and type, not boxes.
 
 ## Extending to portfolio and blog
 
+- The blog (see Blog above) follows these rules.
 - Use the full lockup in the header on pages whose h1 is not the name. Keep the 12-column grid, the gutter and the 960px breakpoint.
 - Page titles are serif at display weight 400 and size down from the hero clamp. Article text is Source Serif 4 at 400 in ink, 65ch to 70ch wide; navigation, dates, tags and metadata are Hanken Grotesk in stone.
 - Lists of posts or projects are rows between hairlines, like the contact list: a stone label (date or type) in a left column, a link on the right. No cards, no thumbnails in boxes.
