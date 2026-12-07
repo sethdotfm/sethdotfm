@@ -1,7 +1,12 @@
-import { readdir, readFile, writeFile, access } from 'node:fs/promises';
+import { readdir, readFile, writeFile, access, copyFile, rm } from 'node:fs/promises';
+import { createWriteStream } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { pipeline } from 'node:stream/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join, relative } from 'node:path';
 import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
+import { isSatteriProcessor, satteri } from '@astrojs/markdown-satteri';
 import { postGit } from './git.mjs';
 
 // The same rule the build enforces in src/lib/markdown-plugins.mjs.
@@ -10,6 +15,31 @@ const HASH = /^[0-9a-f]{7,40}$/;
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const MAX_BODY = 4 << 20;
+const MAX_RECORDING = 1 << 30;
+const AUDIO_EXT = /^\.(m4a|mp3|wav|aiff?|flac|ogg|opus|webm|mp4|caf|aac)$/i;
+
+// Blocks the editor maps between source and preview: scroll anchors, editable text, review marks.
+const MAPPED = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote', 'table', 'tr', 'th', 'td', 'hr', 'ul', 'ol']);
+
+/** Editor only, never in the site's config: marks each block with `data-src="start-end"`, its
+    offsets in the Markdown body. Raw HTML blocks get it on their first tag. */
+const sourceMap = {
+  name: 'editor-source-map',
+  options: { position: true },
+  after(root, ctx) {
+    const walk = (node, parent) => {
+      const pos = node.position;
+      const range = pos && `${pos.start.offset}-${pos.end.offset}`;
+      if (range && node.type === 'element' && MAPPED.has(node.tagName)) ctx.setProperty(node, 'dataSrc', range);
+      else if (range && node.type === 'raw' && parent === root) {
+        const value = node.value.replace(/^(\s*<[a-z][a-z0-9-]*)/i, `$1 data-src="${range}"`);
+        if (value !== node.value) ctx.setField(node, 'value', value);
+      }
+      for (const child of node.children ?? []) walk(child, node);
+    };
+    walk(root, null);
+  },
+};
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -73,9 +103,15 @@ export function editorApi(getConfig) {
 
       // The renderer the content layer builds (astro/dist/content/content-layer.js), from the
       // resolved config: the satteri processor with the site's hast plugins, Shiki and heading ids.
+      // The editor's copy adds sourceMap after the site's own plugins; nothing else changes, and the
+      // site's processor is left alone.
       const getRenderer = async () => {
         const { markdown, image } = getConfig();
-        renderer ??= await markdown.processor.createRenderer({
+        const { processor } = markdown;
+        const mapped = isSatteriProcessor(processor)
+          ? satteri({ ...processor.options, hastPlugins: [...processor.options.hastPlugins, sourceMap] })
+          : processor;
+        renderer ??= await mapped.createRenderer({
           image,
           syntaxHighlight: markdown.syntaxHighlight,
           shikiConfig: markdown.shikiConfig,
@@ -136,6 +172,9 @@ export function editorApi(getConfig) {
         } catch (e) {
           errors.push(`Markdown: ${e.message}`);
         }
+        // sourceMap's offsets count from the body; make them offsets in the whole source.
+        const bodyOffset = source.endsWith(content) ? source.length - content.length : Math.max(0, source.indexOf(content));
+        body = body.replace(/data-src="(\d+)-(\d+)"/g, (_, a, b) => `data-src="${Number(a) + bodyOffset}-${Number(b) + bodyOffset}"`);
         // Astro swaps marked local images for processed ones at import time; point them at the source
         // file instead.
         body = body.replace(/__ASTRO_IMAGE_="([^"]*)"/g, (_, json) => {
@@ -158,29 +197,72 @@ export function editorApi(getConfig) {
           number = listed.length - listed.findIndex((p) => p.id === id);
         }
 
-        const { readingMinutes } = await server.ssrLoadModule('/src/lib/blog.ts');
+        const { readingMinutes, recording } = await server.ssrLoadModule('/src/lib/blog.ts');
+        let audio;
+        try {
+          audio = recording({ id, data });
+        } catch (e) {
+          errors.push(`Recording: ${e.message}`);
+        }
         const { experimental_AstroContainer } = await server.ssrLoadModule('astro/container');
         const { default: PostArticle } = await server.ssrLoadModule('/src/components/PostArticle.astro');
         const container = await experimental_AstroContainer.create();
         const minutes = readingMinutes(content);
         const html = await container.renderToString(PostArticle, {
-          props: { id, title: data.title, summary: data.summary, date: data.date, tags: data.tags, minutes, number, class: 'is-shown' },
+          props: { id, title: data.title, summary: data.summary, date: data.date, tags: data.tags, minutes, number, audio, class: 'is-shown' },
           slots: { default: body },
         });
-        return { html, errors, minutes, draft: data.draft, unlisted: data.unlisted, body: content };
+        return { html, errors, minutes, draft: data.draft, unlisted: data.unlisted, audio: audio ?? null, bodyOffset };
       };
+
+      // Recording alignment, one job per post: scripts/align.py transcodes into public/audio and
+      // writes the word timings. Progress comes from its stderr ("12.3s / 60.0s").
+      const jobs = new Map();
+      const startAlign = (id, input) => {
+        const job = { state: 'running', progress: 0, log: '', error: '' };
+        jobs.set(id, job);
+        const child = spawn('python3', ['scripts/align.py', id, input], { cwd: root });
+        const take = (chunk) => {
+          const text = chunk.toString();
+          job.log = (job.log + text).slice(-4000);
+          const m = [...text.matchAll(/([\d.]+)s \/ ([\d.]+)s/g)].pop();
+          if (m && Number(m[2]) > 0) job.progress = Math.min(1, Number(m[1]) / Number(m[2]));
+        };
+        child.stdout.on('data', take);
+        child.stderr.on('data', take);
+        const finish = (error) => {
+          if (job.state !== 'running') return;
+          job.state = error ? 'error' : 'done';
+          job.error = error ?? '';
+          if (!error) job.progress = 1;
+          void rm(input, { force: true });
+        };
+        child.on('error', (e) => finish(`Could not run python3: ${e.message}`));
+        child.on('close', (code) => finish(code === 0 ? undefined : job.log.trim().split('\n').slice(-3).join('\n') || `align.py exited with ${code}`));
+        return job;
+      };
+      const busy = (id) => jobs.get(id)?.state === 'running';
 
       const routes = {
         'GET /posts': async () => {
-          const [posts, status] = await Promise.all([listPosts(), git.status('src/content/blog')]);
-          return posts.map(({ id, data }) => ({
-            id,
-            title: typeof data.title === 'string' ? data.title : id,
-            date: data.date ? new Date(data.date).toISOString().slice(0, 10) : '',
-            draft: data.draft === true,
-            unlisted: data.unlisted === true,
-            status: status[gitPath(id)] ?? 'clean',
-          }));
+          const [posts, status, audioStatus] = await Promise.all([
+            listPosts(),
+            git.status('src/content/blog'),
+            git.status('public/audio'),
+          ]);
+          return posts.map(({ id, data }) => {
+            // A changed recording counts as a change to its post, since they commit together.
+            const own = status[gitPath(id)];
+            const audio = status[`public/audio/${id}.mp3`] ?? audioStatus[`public/audio/${id}.mp3`] ?? audioStatus[`public/audio/${id}.words.json`];
+            return {
+              id,
+              title: typeof data.title === 'string' ? data.title : id,
+              date: data.date ? new Date(data.date).toISOString().slice(0, 10) : '',
+              draft: data.draft === true,
+              unlisted: data.unlisted === true,
+              status: own ?? (audio ? 'modified' : 'clean'),
+            };
+          });
         },
         'GET /post': async (q) => ({ id: q.get('id'), source: await readFile(fileOf(q.get('id')), 'utf8') }),
         'PUT /post': async (q, body) => {
@@ -201,6 +283,38 @@ export function editorApi(getConfig) {
           if (typeof body.source !== 'string') throw new HttpError(400, 'No source');
           return render(body.id, body.source);
         },
+        // The recording itself is the request body, streamed to a temporary file.
+        'POST /audio': {
+          raw: true,
+          handler: async (q, req) => {
+            const id = q.get('id');
+            fileOf(id);
+            if (busy(id)) throw new HttpError(409, 'Already aligning this post');
+            const ext = /\.[a-z0-9]+$/i.exec(q.get('name') ?? '')?.[0] ?? '';
+            if (!AUDIO_EXT.test(ext)) throw new HttpError(400, `Not an audio file I know: ${q.get('name')}`);
+            if (Number(req.headers['content-length']) > MAX_RECORDING) throw new HttpError(413, 'Recording over 1 GB');
+            const tmp = join(tmpdir(), `blog-editor-${id}-${Date.now()}${ext}`);
+            await pipeline(req, createWriteStream(tmp));
+            startAlign(id, tmp);
+            return { started: true };
+          },
+        },
+        // Align again from the recording already in public/audio (copied, since align.py writes there).
+        'POST /audio/realign': async (_q, body) => {
+          const id = body.id;
+          fileOf(id);
+          if (busy(id)) throw new HttpError(409, 'Already aligning this post');
+          const mp3 = join(root, 'public/audio', `${id}.mp3`);
+          if (!(await exists(mp3))) throw new HttpError(404, `No public/audio/${id}.mp3 yet; attach a recording first`);
+          const tmp = join(tmpdir(), `blog-editor-${id}-${Date.now()}.mp3`);
+          await copyFile(mp3, tmp);
+          startAlign(id, tmp);
+          return { started: true };
+        },
+        'GET /audio/job': async (q) => {
+          fileOf(q.get('id'));
+          return jobs.get(q.get('id')) ?? { state: 'none' };
+        },
         'GET /git/diff': async (q) => ({ diff: await git.diff(gitPath(q.get('id'))) }),
         'GET /git/log': async (q) => ({ log: await git.log(gitPath(q.get('id'))) }),
         'GET /git/show': async (q) => {
@@ -215,7 +329,13 @@ export function editorApi(getConfig) {
           if (!message) throw new HttpError(400, 'A commit needs a message');
           const path = gitPath(body.id);
           if (!(await exists(fileOf(body.id)))) throw new HttpError(404, 'No such post');
-          return { commit: await git.commit(path, message) };
+          // The post's recording goes with it, or a post naming audio would fail the build.
+          const audio = [];
+          for (const ext of ['mp3', 'words.json']) {
+            const rel = `public/audio/${body.id}.${ext}`;
+            if (await exists(join(root, rel))) audio.push(rel);
+          }
+          return { commit: await git.commit([path, ...audio], message) };
         },
       };
 
@@ -229,10 +349,11 @@ export function editorApi(getConfig) {
         try {
           guard(req);
           const url = new URL(req.url, 'http://localhost');
-          const handler = routes[`${req.method} ${url.pathname}`];
-          if (!handler) throw new HttpError(404, 'Unknown editor endpoint');
+          const route = routes[`${req.method} ${url.pathname}`];
+          if (!route) throw new HttpError(404, 'Unknown editor endpoint');
+          if (route.raw) return send(200, await route.handler(url.searchParams, req));
           const body = req.method === 'GET' ? {} : await readBody(req);
-          send(200, await handler(url.searchParams, body));
+          send(200, await route(url.searchParams, body));
         } catch (e) {
           send(e.status ?? 500, { error: e.message });
         }

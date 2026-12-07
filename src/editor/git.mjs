@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process';
 
-/** Git for the editor, scoped to one post file at a time. Only read commands plus `add` and
-    `commit` of that one path: nothing here pushes, resets, checks out or touches other paths. */
+/** Git for the editor, scoped to one post at a time: its Markdown file and its own recording files
+    in public/audio. Only read commands plus `add` and `commit` of those paths: nothing here
+    pushes, resets, checks out or touches other paths. */
 export function postGit(root) {
   const run = (args, { okCodes = [0] } = {}) =>
     new Promise((resolve, reject) => {
@@ -50,10 +51,10 @@ export function postGit(root) {
     commitDiff(hash, path) {
       return run(['show', '--no-color', '--format=', hash, '--', path]);
     },
-    /** Commits this one file only; anything else already staged stays staged and uncommitted. */
-    async commit(path, message) {
-      await run(['add', '--', path]);
-      await run(['commit', '--only', '-m', message, '--', path]);
+    /** Commits these paths only; anything else already staged stays staged and uncommitted. */
+    async commit(paths, message) {
+      await run(['add', '--', ...paths]);
+      await run(['commit', '--only', '-m', message, '--', ...paths]);
       return (await run(['rev-parse', '--short', 'HEAD'])).trim();
     },
   };

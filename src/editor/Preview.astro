@@ -32,6 +32,35 @@ import '@fontsource-variable/source-serif-4/opsz-italic.css';
         margin-inline: auto;
         padding-bottom: 40vh;
       }
+      /* Editable text in the preview: a quiet wash while it has the caret. */
+      .preview [contenteditable] {
+        outline: none;
+        border-radius: 2px;
+      }
+      .preview [contenteditable]:focus {
+        background: color-mix(in oklch, var(--forest) 5%, transparent);
+        box-shadow: 0 0 0 0.25rem color-mix(in oklch, var(--forest) 5%, transparent);
+      }
+      /* Transcript review (editor review.ts): words the reading skipped, words it changed, and the
+         gaps where it added words. Text colour only for the ones in prose, so the read-aloud tones
+         still show through. */
+      ::highlight(review-missed) {
+        color: oklch(0.55 0.16 30);
+        text-decoration: line-through 1.5px oklch(0.55 0.16 30 / 0.7);
+      }
+      ::highlight(review-changed) {
+        text-decoration: underline wavy 1px oklch(0.6 0.13 75);
+        text-underline-offset: 0.25em;
+      }
+      ::highlight(review-added) {
+        background-color: oklch(0.75 0.12 240 / 0.35);
+      }
+      ::highlight(review-focus) {
+        background-color: color-mix(in oklch, var(--forest) 22%, transparent);
+      }
+      .fx-dark ::highlight(review-missed) {
+        color: oklch(0.75 0.13 30);
+      }
       /* The tag buttons filter the blog's search; the preview has none. */
       .preview .spec button {
         pointer-events: none;
@@ -43,11 +72,8 @@ import '@fontsource-variable/source-serif-4/opsz-italic.css';
       <main class="feed"><p class="empty-feed">Open or create a post.</p></main>
     </div>
     <script>
-      // See editor.ts: skip the reload that follows the editor's own save.
-      import.meta.hot?.on('vite:beforeFullReload', (payload: { path?: string }) => {
-        const parent = window.parent as unknown as { blogEditorQuiet?: () => boolean };
-        if (parent.blogEditorQuiet?.()) payload.path = '/blog-editor-skip-reload.html';
-      });
+      import { initPreview } from './preview';
+      initPreview();
     </script>
   </body>
 </html>

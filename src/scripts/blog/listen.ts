@@ -123,6 +123,15 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
       })
       .catch((err) => console.warn('listen: no word timings', err)));
 
+  // The editor's preview (src/editor) changes the text under the player; this lines the words up
+  // again, and fetches the timings afresh in case they were realigned.
+  post.addEventListener('listen:refresh', () => {
+    loading = null;
+    lines = null;
+    painted = '';
+    if (post.classList.contains('is-listening')) void load().then(sync);
+  });
+
   // The last word that has started by time t, or -1 before the first.
   const wordAt = (t: number) => {
     let lo = 0;

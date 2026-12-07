@@ -1,15 +1,32 @@
-// Client for the dev-only post editor (Editor.astro). Talks to /editor/api (api.mjs).
+// Client for the dev-only post editor (Editor.astro). Talks to /editor/api (api.mjs). The parts:
+// client/scroll-sync.ts (source and preview stay level), client/preview-edit.ts (typing in the
+// preview), client/snippets.ts, client/review.ts (recording vs text), client/recording.ts.
 import { EditorView, basicSetup } from 'codemirror';
-import { Compartment, EditorState } from '@codemirror/state';
+import { EditorState } from '@codemirror/state';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { languages } from '@codemirror/language-data';
 import { yamlFrontmatter } from '@codemirror/lang-yaml';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 import { vim, Vim } from '@replit/codemirror-vim';
+import type { TimedWord } from '../scripts/blog/align';
+import { createScrollSync } from './client/scroll-sync';
+import { createPreviewEdit } from './client/preview-edit';
+import { SNIPPETS, snippetKeys } from './client/snippets';
+import { clearPreview, paintPreview, review, reviewMarks, setReviewMarks, type Item } from './client/review';
+import { attach as attachRecording, realign, watch, withAudio, type Job } from './client/recording';
+import type { PreviewApi } from './preview';
 
 type PostRow = { id: string; title: string; date: string; draft: boolean; unlisted: boolean; status: string };
-type Render = { html: string; errors: string[]; minutes: number; draft: boolean; unlisted: boolean };
+type Render = {
+  html: string;
+  errors: string[];
+  minutes: number;
+  draft: boolean;
+  unlisted: boolean;
+  audio: { src: string; words: string; duration: number } | null;
+  bodyOffset: number;
+};
 type Commit = { hash: string; short: string; author: string; date: string; subject: string };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -39,12 +56,12 @@ const markdownStyle = HighlightStyle.define([
 ]);
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const VIM_KEY = 'blog-editor:vim';
 const bodyOf = (source: string) => source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
 const titleOf = (source: string) =>
   /^title:\s*(.+)$/m.exec(/^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? '')?.[1].trim().replace(/^(["'])(.*)\1$/, '$2');
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const shortDate = (iso: string) => iso.slice(0, 16).replace('T', ' ');
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export function initEditor() {
   const els = {
@@ -55,7 +72,6 @@ export function initEditor() {
     newHint: $<HTMLParagraphElement>('new-hint'),
     fileName: $('file-name'),
     dirty: $('dirty'),
-    vimToggle: $<HTMLInputElement>('vim-toggle'),
     save: $<HTMLButtonElement>('save'),
     tabPreview: $<HTMLButtonElement>('tab-preview'),
     tabDiff: $<HTMLButtonElement>('tab-diff'),
@@ -75,6 +91,18 @@ export function initEditor() {
     showDiff: $<HTMLButtonElement>('show-diff'),
     gitMsg: $('git-msg'),
     history: $<HTMLOListElement>('history'),
+    recState: $('rec-state'),
+    recFile: $<HTMLInputElement>('rec-file'),
+    recRealign: $<HTMLButtonElement>('rec-realign'),
+    recProgress: $<HTMLProgressElement>('rec-progress'),
+    recMsg: $('rec-msg'),
+    review: $('review'),
+    reviewOn: $<HTMLInputElement>('review-on'),
+    reviewCounts: $('review-counts'),
+    reviewList: $<HTMLOListElement>('review-list'),
+    reviewPrev: $<HTMLButtonElement>('review-prev'),
+    reviewNext: $<HTMLButtonElement>('review-next'),
+    snippets: $('snippets'),
   };
 
   let current: { id: string; saved: string; status: string } | null = null;
@@ -87,7 +115,9 @@ export function initEditor() {
   // the cursor and Vim state. Reloads that follow a save are skipped (here and in the preview frame);
   // any other reload, such as an edit to the editor's own code, goes ahead.
   let quietUntil = 0;
-  const quiet = () => Date.now() < quietUntil;
+  // An alignment writes into public/audio while it runs, which reloads pages too.
+  let aligning = false;
+  const quiet = () => aligning || Date.now() < quietUntil;
   const quietReloads = () => (quietUntil = Date.now() + 3000);
   (window as unknown as { blogEditorQuiet: () => boolean }).blogEditorQuiet = quiet;
   import.meta.hot?.on('vite:beforeFullReload', (payload: { path?: string }) => {
@@ -95,33 +125,34 @@ export function initEditor() {
     if (quiet()) payload.path = '/blog-editor-skip-reload.html';
   });
 
-  // Editor
-  const vimMode = new Compartment();
-  const vimOn = localStorage.getItem(VIM_KEY) !== 'off';
-  els.vimToggle.checked = vimOn;
+  // Render and review state
+  let lastRender: Render | null = null;
+  // A render that arrived while the preview held the caret; shown when it lets go.
+  let pending: Render | null = null;
+  let timings: TimedWord[] | null = null;
+  let items: Item[] = [];
+  let itemAt = -1;
+
+  // Editor: always Vim, with its mode line.
   const view = new EditorView({
     parent: $('source'),
     state: EditorState.create({
       doc: '',
       extensions: [
         // Vim must come before other keymaps.
-        vimMode.of(vimOn ? vim() : []),
+        vim({ status: true }),
+        snippetKeys,
         basicSetup,
         // Front matter as YAML; without this Markdown reads it as a setext heading.
         yamlFrontmatter({ content: markdown({ base: markdownLanguage, codeLanguages: languages }) }),
         syntaxHighlighting(markdownStyle),
         EditorView.lineWrapping,
+        reviewMarks,
         EditorView.updateListener.of((u) => {
           if (u.docChanged) onChange();
         }),
-        EditorView.domEventHandlers({ scroll: syncScroll }),
       ],
     }),
-  });
-  els.vimToggle.addEventListener('change', () => {
-    view.dispatch({ effects: vimMode.reconfigure(els.vimToggle.checked ? vim() : []) });
-    localStorage.setItem(VIM_KEY, els.vimToggle.checked ? 'on' : 'off');
-    view.focus();
   });
   Vim.defineEx('write', 'w', () => void save());
   Vim.defineEx('commit', 'commit', (_cm: unknown, params: { argString?: string }) => {
@@ -170,34 +201,218 @@ export function initEditor() {
   }
 
   // Preview
-  const frameDoc = () => els.frame.contentDocument;
-  async function render() {
+  const previewApi = () => (els.frame.contentWindow as (Window & { previewApi?: PreviewApi }) | null)?.previewApi;
+  const article = () => previewApi()?.article() ?? null;
+
+  const sync = createScrollSync(view, els.frame, () => lastRender?.bodyOffset ?? 0);
+  const edit = createPreviewEdit({
+    view,
+    frame: els.frame,
+    onEditing: (on) => {
+      if (on || !pending) return;
+      const out = pending;
+      pending = null;
+      show(out);
+    },
+    renderNow: () => render(true),
+    onLead: () => sync.lead('preview'),
+  });
+
+  /** Put a render in the preview. */
+  function show(out: Render) {
+    const api = previewApi();
+    if (!api) return;
+    api.swap(out.html);
+    edit.prepare();
+    sync.refresh();
+    paintReview();
+  }
+
+  async function render(force = false) {
     if (!current) return;
+    clearTimeout(renderTimer);
     const seq = ++renderSeq;
     try {
       const out = await api<Render>('/render', { method: 'POST', body: { id: current.id, source: source() } });
       if (seq !== renderSeq) return;
-      const feed = frameDoc()?.querySelector('.feed');
-      if (feed) feed.innerHTML = out.html;
+      const hadAudio = lastRender?.audio?.words;
+      lastRender = out;
       els.minutes.textContent = `${out.minutes} min`;
       els.visibility.textContent = out.draft ? 'Draft' : out.unlisted ? 'Unlisted' : 'Listed';
       els.errors.replaceChildren(...out.errors.map((e) => Object.assign(document.createElement('li'), { textContent: e })));
+      showRecording();
+      if (out.audio?.words !== hadAudio) await loadTimings();
+      // While the preview holds the caret, swapping its DOM would lose it: wait for it to let go.
+      if (edit.editing() && !force) pending = out;
+      else {
+        pending = null;
+        show(out);
+      }
     } catch (e) {
       els.errors.replaceChildren(Object.assign(document.createElement('li'), { textContent: (e as Error).message }));
     }
   }
-  // The iframe may load after the first render.
-  els.frame.addEventListener('load', () => void render());
 
-  // Scroll sync, source to preview, by position through the document.
-  function syncScroll() {
-    const s = view.scrollDOM;
-    const doc = frameDoc()?.scrollingElement;
-    if (!doc || els.frame.hidden) return;
-    const max = s.scrollHeight - s.clientHeight;
-    const frac = max > 0 ? s.scrollTop / max : 0;
-    doc.scrollTop = frac * (doc.scrollHeight - doc.clientHeight);
+  // The frame's document is new on each load: hook it up, then fill it. It can finish loading
+  // before this script runs, so hook up now if it already has.
+  const hookFrame = () => {
+    const win = els.frame.contentWindow!;
+    sync.attachFrame();
+    edit.attach();
+    win.addEventListener('keydown', onKeys, true);
+    void render(true);
+  };
+  els.frame.addEventListener('load', hookFrame);
+  if (previewApi()) hookFrame();
+
+  // Recording and transcript review
+  function showRecording() {
+    const audio = lastRender?.audio;
+    els.recState.textContent = aligning ? 'aligning' : audio ? 'attached' : '';
+    els.recRealign.disabled = !audio || aligning;
+    els.recFile.disabled = aligning || !current;
+    els.review.hidden = !audio || !timings;
   }
+
+  async function loadTimings() {
+    timings = null;
+    const audio = lastRender?.audio;
+    if (audio) {
+      try {
+        const res = await fetch(audio.words, { cache: 'no-store' });
+        if (res.ok) timings = ((await res.json()) as { words?: TimedWord[] }).words ?? null;
+      } catch {} // shown as no review
+    }
+    showRecording();
+  }
+
+  function paintReview() {
+    const win = els.frame.contentWindow;
+    const post = article();
+    if (!win || !post || !timings || !els.reviewOn.checked) {
+      items = [];
+      if (win) clearPreview(win);
+      view.dispatch({ effects: setReviewMarks.of([]) });
+      listReview();
+      return;
+    }
+    items = review(post, timings, source());
+    itemAt = Math.min(itemAt, items.length - 1);
+    paintPreview(win, items, items[itemAt]);
+    view.dispatch({ effects: setReviewMarks.of(items) });
+    listReview();
+  }
+
+  const KIND_LABEL = { missed: 'Missed', added: 'Added', changed: 'Read as' };
+  function listReview() {
+    const count = (k: string) => items.filter((i) => i.kind === k).length;
+    els.reviewCounts.textContent = items.length
+      ? `${count('missed')} missed · ${count('added')} added · ${count('changed')} changed`
+      : timings
+        ? 'The reading matches the text.'
+        : '';
+    els.reviewList.replaceChildren(
+      ...items.map((item, k) => {
+        const li = document.createElement('li');
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.kind = item.kind;
+        b.setAttribute('aria-current', String(k === itemAt));
+        const what = item.kind === 'changed' ? `${item.text} → ${item.heard}` : item.text;
+        b.innerHTML = `<span class="ed-review-kind"></span><span class="ed-review-text"></span><span class="ed-review-time"></span>`;
+        b.querySelector('.ed-review-kind')!.textContent = KIND_LABEL[item.kind];
+        b.querySelector('.ed-review-text')!.textContent = what;
+        b.querySelector('.ed-review-time')!.textContent = clock(item.time);
+        b.addEventListener('click', () => goTo(k));
+        li.append(b);
+        return li;
+      }),
+    );
+    els.reviewPrev.disabled = els.reviewNext.disabled = !items.length;
+  }
+
+  /** Show a difference in both panes and play the recording from just before it. */
+  function goTo(k: number) {
+    const item = items[k];
+    if (!item) return;
+    itemAt = k;
+    const win = els.frame.contentWindow!;
+    paintPreview(win, items, item);
+    for (const [n, b] of [...els.reviewList.querySelectorAll('button')].entries()) b.setAttribute('aria-current', String(n === k));
+    els.reviewList.querySelectorAll('button')[k]?.scrollIntoView({ block: 'nearest' });
+    if (item.from !== undefined) {
+      sync.lead('source');
+      view.dispatch({
+        // A cursor, not a selection, which would put Vim in visual mode.
+        selection: { anchor: item.from },
+        effects: EditorView.scrollIntoView(item.from, { y: 'center' }),
+      });
+    } else {
+      const rect = item.range.getBoundingClientRect();
+      win.scrollBy({ top: rect.top - win.innerHeight / 3, behavior: 'instant' });
+    }
+    play(Math.max(0, item.time - 0.6));
+  }
+  const step = (by: number) => items.length && goTo((itemAt + by + items.length) % items.length);
+  els.reviewNext.addEventListener('click', () => step(1));
+  els.reviewPrev.addEventListener('click', () => step(-1));
+  els.reviewOn.addEventListener('change', paintReview);
+
+  /** The preview's own player: seek, then play if it's paused. */
+  function play(time?: number) {
+    const box = els.frame.contentDocument?.querySelector<HTMLElement>('.listen');
+    const audio = box?.querySelector('audio');
+    if (!box || !audio) return;
+    if (time !== undefined) audio.currentTime = time;
+    if (time === undefined || audio.paused) box.querySelector<HTMLButtonElement>('.listen-play')!.click();
+  }
+
+  async function runJob(start: () => Promise<void>) {
+    if (!current) return;
+    const id = current.id;
+    aligning = true;
+    els.recProgress.hidden = false;
+    els.recProgress.value = 0;
+    els.recMsg.classList.remove('is-error');
+    els.recMsg.textContent = 'Uploading…';
+    showRecording();
+    let job: Job | null = null;
+    try {
+      await start();
+      job = await watch(id, (j) => {
+        els.recProgress.value = j.progress;
+        els.recMsg.textContent = j.progress > 0 ? `Transcribing… ${Math.round(j.progress * 100)}%` : 'Transcoding and loading the model…';
+      });
+    } catch (e) {
+      job = { state: 'error', progress: 0, error: (e as Error).message };
+    }
+    aligning = false;
+    els.recProgress.hidden = true;
+    quietReloads();
+    if (job.state !== 'done') {
+      els.recMsg.textContent = job.error || 'Alignment failed.';
+      els.recMsg.classList.add('is-error');
+      return showRecording();
+    }
+    els.recMsg.textContent = 'Aligned. Differences are marked below and in both panes.';
+    // The post names its recording; save so the preview (and the build) can find it.
+    if (current?.id === id) {
+      const next = withAudio(source(), `/audio/${id}.mp3`);
+      if (next !== source()) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: next } });
+      await save();
+      await render(true);
+      await loadTimings();
+      paintReview();
+      const box = els.frame.contentDocument?.querySelector('.listen audio') as HTMLAudioElement | null;
+      box?.load();
+    }
+  }
+  els.recFile.addEventListener('change', () => {
+    const file = els.recFile.files?.[0];
+    els.recFile.value = '';
+    if (file && current) void runJob(() => attachRecording(current!.id, file));
+  });
+  els.recRealign.addEventListener('click', () => current && void runJob(() => realign(current!.id)));
 
   function showTab(tab: 'preview' | 'diff') {
     els.tabPreview.setAttribute('aria-selected', String(tab === 'preview'));
@@ -328,7 +543,15 @@ export function initEditor() {
       msgEdited = false;
       els.commitMsg.value = '';
       els.fileName.textContent = `src/content/blog/${id}.md`;
+      lastRender = pending = null;
+      timings = null;
+      items = [];
+      itemAt = -1;
+      els.recMsg.textContent = '';
+      els.recMsg.classList.remove('is-error');
+      showRecording();
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: src } });
+      els.frame.contentWindow?.scrollTo({ top: 0, behavior: 'instant' });
       history.replaceState(null, '', `#${id}`);
       showTab('preview');
       setStatus('');
@@ -426,25 +649,49 @@ export function initEditor() {
 
   // Ctrl/Cmd-S saves, Ctrl/Cmd-Enter commits, from anywhere on the page. Capture phase so they win
   // over the editor's and Vim's own keys.
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-      if (e.key === 's') {
-        e.preventDefault();
-        e.stopPropagation();
-        void save();
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        e.stopPropagation();
-        void commit();
-      }
-    },
-    true,
-  );
+  // Page keys, here and in the preview frame. Capture phase, so they win over Vim's own keys.
+  function onKeys(e: KeyboardEvent) {
+    const stop = () => (e.preventDefault(), e.stopPropagation());
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyJ' || e.code === 'KeyK') && items.length) {
+      stop();
+      return step(e.code === 'KeyJ' ? 1 : -1);
+    }
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.key === 's') {
+      stop();
+      void save();
+    } else if (e.key === 'Enter') {
+      stop();
+      void commit();
+    } else if (e.key === ' ' && e.ctrlKey) {
+      stop();
+      play();
+    }
+  }
+  window.addEventListener('keydown', onKeys, true);
   window.addEventListener('beforeunload', (e) => {
     if (isDirty()) e.preventDefault();
   });
+
+  // Narrow windows show one pane at a time.
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.ed-nav button')) {
+    b.addEventListener('click', () => {
+      document.body.dataset.pane = b.dataset.pane;
+      for (const o of document.querySelectorAll('.ed-nav button')) o.setAttribute('aria-current', String(o === b));
+      if (b.dataset.pane === 'write') requestAnimationFrame(() => view.requestMeasure());
+    });
+  }
+
+  // The snippet cheat sheet.
+  els.snippets.replaceChildren(
+    ...SNIPPETS.map((s) => {
+      const row = document.createElement('div');
+      row.innerHTML = '<dt></dt><dd></dd>';
+      row.querySelector('dt')!.textContent = s.trigger;
+      row.querySelector('dd')!.textContent = s.label;
+      return row;
+    }),
+  );
 
   void loadList().then(() => {
     const id = decodeURIComponent(location.hash.slice(1));

@@ -1,6 +1,7 @@
 ---
-// The blog post editor (dev only; see integration.mjs). Three columns: posts on the left as on the
-// blog, the Markdown source and live preview in the middle, writing and git tools on the right.
+// The blog post editor (dev only; see integration.mjs). Posts on the left as on the blog, the
+// Markdown source and the live, editable preview in the middle, writing, recording and git tools on
+// the right. Narrow windows show one column at a time, chosen from the bar at the top.
 import '../styles/global.css';
 import '../styles/fx.css';
 import './editor.css';
@@ -22,7 +23,12 @@ import './editor.css';
       })();
     </script>
   </head>
-  <body class="ed">
+  <body class="ed" data-pane="write">
+    <nav class="ed-nav" aria-label="Editor panes">
+      <button type="button" data-pane="posts">Posts</button>
+      <button type="button" data-pane="write" aria-current="true">Write</button>
+      <button type="button" data-pane="tools">Tools</button>
+    </nav>
     <aside class="ed-posts" aria-label="Posts">
       <header class="ed-head">
         <p class="ed-title">Posts</p>
@@ -43,7 +49,6 @@ import './editor.css';
       <header class="ed-bar">
         <span id="file-name" class="ed-file">No post open</span>
         <span id="dirty" class="ed-dirty" hidden title="Unsaved changes">Unsaved</span>
-        <label class="ed-vim"><input type="checkbox" id="vim-toggle" /> Vim</label>
         <button type="button" class="ed-btn" id="save" disabled title="Save (Ctrl-S, :w)">Save</button>
       </header>
       <div id="source" class="ed-source"></div>
@@ -73,6 +78,27 @@ import './editor.css';
         </dl>
         <ul id="errors" class="ed-errors"></ul>
       </section>
+      <section class="ed-recording">
+        <h2>Recording <span id="rec-state" class="ed-status"></span></h2>
+        <div class="ed-row">
+          <label class="ed-btn ed-file-btn" title="Pick a recording of this post; it's transcoded and aligned">
+            Attach…
+            <input type="file" id="rec-file" accept="audio/*,video/mp4,.m4a,.caf" hidden />
+          </label>
+          <button type="button" class="ed-btn" id="rec-realign" disabled title="Transcribe the attached recording again">Re-align</button>
+        </div>
+        <progress id="rec-progress" max="1" value="0" hidden></progress>
+        <p id="rec-msg" class="ed-hint" role="status"></p>
+        <div id="review" hidden>
+          <label class="ed-check"><input type="checkbox" id="review-on" checked /> Mark where the reading differs</label>
+          <p class="ed-review-counts" id="review-counts"></p>
+          <div class="ed-row">
+            <button type="button" class="ed-btn" id="review-prev" title="Previous difference (Alt-K)">Previous</button>
+            <button type="button" class="ed-btn" id="review-next" title="Next difference (Alt-J)">Next</button>
+          </div>
+          <ol id="review-list" class="ed-review"></ol>
+        </div>
+      </section>
       <section>
         <h2>Git <span id="git-status" class="ed-status"></span></h2>
         <form id="commit-form" class="ed-commit">
@@ -88,6 +114,18 @@ import './editor.css';
       <section class="ed-history">
         <h2>History</h2>
         <ol id="history" class="ed-log"></ol>
+      </section>
+      <section>
+        <h2>Snippets</h2>
+        <p class="ed-hint">Type the word, then Tab. Tab again moves through the fields.</p>
+        <dl id="snippets" class="ed-snippets"></dl>
+        <h2 class="ed-keys-title">Keys</h2>
+        <dl class="ed-snippets">
+          <div><dt>:w</dt><dd>Save (or Ctrl-S)</dd></div>
+          <div><dt>:commit</dt><dd>Commit (or Ctrl-Enter)</dd></div>
+          <div><dt>Ctrl-Space</dt><dd>Play or pause the recording</dd></div>
+          <div><dt>Alt-J / Alt-K</dt><dd>Next or previous difference</dd></div>
+        </dl>
       </section>
     </aside>
 

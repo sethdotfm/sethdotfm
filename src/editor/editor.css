@@ -15,8 +15,62 @@ body.ed {
   min-height: 0;
   min-width: 0;
 }
-.ed > * + * {
+.ed-write,
+.ed-view,
+.ed-tools {
   border-left: 1px solid var(--rule);
+}
+
+/* Narrow windows: a bar picks the pane. Write keeps source and preview side by side, and stacks
+   them on a phone-width window. */
+.ed-nav {
+  display: none;
+}
+@media (max-width: 1279px) {
+  body.ed {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .ed-nav {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: row;
+    gap: 1.25rem;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ed-nav button {
+    padding: 0.7rem 0 0.6rem;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    background: none;
+    color: var(--stone);
+    font: inherit;
+    cursor: pointer;
+  }
+  .ed-nav button[aria-current='true'] {
+    border-color: var(--forest);
+    color: var(--ink);
+  }
+  .ed[data-pane='write'] :is(.ed-posts, .ed-tools),
+  .ed[data-pane='posts'] :is(.ed-write, .ed-view, .ed-tools),
+  .ed[data-pane='tools'] :is(.ed-posts, .ed-write, .ed-view) {
+    display: none;
+  }
+  .ed:is([data-pane='posts'], [data-pane='tools']) :is(.ed-posts, .ed-tools) {
+    grid-column: 1 / -1;
+    border-left: 0;
+  }
+}
+@media (max-width: 759px) {
+  body.ed[data-pane='write'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .ed[data-pane='write'] .ed-view {
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
 }
 
 .ed-head,
@@ -176,13 +230,8 @@ body.ed {
   color: var(--forest);
   font-size: 0.75rem;
 }
-.ed-vim {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
+.ed-write .ed-bar .ed-btn {
   margin-left: auto;
-  color: var(--stone);
-  cursor: pointer;
 }
 .ed-source {
   flex: 1;
@@ -230,8 +279,38 @@ body.ed {
   color: var(--ink);
   border-top: 1px solid var(--rule);
 }
+.ed-source .cm-vim-panel {
+  padding: 0.2rem 1rem;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  color: var(--stone);
+}
 .ed-source .cm-vim-panel input {
   color: var(--ink);
+}
+/* Snippet fields waiting for Tab. */
+.ed-source .cm-snippetField {
+  background: color-mix(in oklch, var(--forest) 10%, transparent);
+  border-radius: 2px;
+}
+/* Transcript review marks (client/review.ts), the same colours as the preview's. */
+.ed-source .cm-review-missed {
+  color: oklch(0.55 0.16 30);
+  text-decoration: line-through oklch(0.55 0.16 30 / 0.7);
+}
+.ed-source .cm-review-changed {
+  text-decoration: underline wavy oklch(0.6 0.13 75);
+  text-underline-offset: 0.25em;
+}
+.ed-source .cm-review-added {
+  margin: 0 0.15em;
+  padding: 0 0.25em;
+  border-radius: 2px;
+  background: oklch(0.75 0.12 240 / 0.3);
+  font-size: 0.85em;
+}
+.fx-dark .ed-source .cm-review-missed {
+  color: oklch(0.75 0.13 30);
 }
 
 /* Preview and diff */
@@ -400,4 +479,110 @@ body.ed {
   outline: 2px solid var(--forest);
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+/* Recording and review */
+.ed-file-btn {
+  display: inline-block;
+}
+.ed-recording progress {
+  width: 100%;
+  height: 2px;
+  margin-top: 0.75rem;
+  border: 0;
+  appearance: none;
+  background: var(--rule);
+}
+.ed-recording progress::-webkit-progress-bar {
+  background: var(--rule);
+}
+.ed-recording progress::-webkit-progress-value {
+  background: var(--forest);
+}
+.ed-recording progress::-moz-progress-bar {
+  background: var(--forest);
+}
+.ed-recording progress[hidden] {
+  display: none;
+}
+.ed-recording .ed-hint {
+  margin-top: 0.6rem;
+  white-space: pre-wrap;
+}
+#review {
+  margin-top: 0.9rem;
+}
+#review[hidden] {
+  display: none;
+}
+.ed-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+.ed-review-counts {
+  margin: 0.6rem 0 0;
+  color: var(--stone);
+  font-size: 0.75rem;
+}
+.ed-review {
+  max-height: 16rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.ed-review button {
+  display: grid;
+  grid-template-columns: 4rem 1fr auto;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.35rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ed-review button[aria-current='true'],
+.ed-review button:hover {
+  color: var(--forest);
+}
+.ed-review-kind,
+.ed-review-time {
+  color: var(--stone);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.ed-review [data-kind='missed'] .ed-review-text {
+  text-decoration: line-through oklch(0.55 0.16 30 / 0.7);
+}
+.ed-review [data-kind='added'] .ed-review-text::before {
+  content: '+';
+}
+
+/* Snippets and keys */
+.ed-snippets {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.6rem 0 0;
+}
+.ed-snippets div {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+}
+.ed-snippets dt {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  color: var(--forest);
+}
+.ed-snippets dd {
+  margin: 0;
+  color: var(--stone);
+}
+.ed-keys-title {
+  margin-top: 1.25rem !important;
 }
