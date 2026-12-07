@@ -12,7 +12,7 @@
  * the block ranges after an edit are shifted by hand until then. */
 import { EditorView } from '@codemirror/view';
 import { redo, undo } from '@codemirror/commands';
-import { blockMap, domPosition, isLeaf, mapText, rangeOf, sourceOffset, textAt, textNodes, textOffset } from './sourcemap';
+import { blockMap, domPosition, isLeaf, rangeOf, sourceOffset, textAt, textNodes, textOffset } from './sourcemap';
 
 interface Options {
   view: EditorView;
@@ -62,16 +62,17 @@ export function createPreviewEdit({ view, frame, onEditing, renderNow, onLead }:
   async function resync(caret: number) {
     await renderNow();
     const article = doc().querySelector('article');
-    let best: HTMLElement | null = null;
+    // The innermost editable block around the caret.
+    let best: { el: HTMLElement; size: number } | null = null;
     for (const el of article?.querySelectorAll<HTMLElement>('[contenteditable]') ?? []) {
       const r = rangeOf(el);
-      if (r && r[0] <= caret && caret <= r[1] && (!best || r[1] - r[0] < rangeOf(best)![1] - rangeOf(best)![0])) best = el;
+      if (r && r[0] <= caret && caret <= r[1] && (!best || r[1] - r[0] < best.size)) best = { el, size: r[1] - r[0] };
     }
     if (!best) return;
-    const m = blockMap(best, source());
+    const m = blockMap(best.el, source());
     if (!m) return;
-    best.focus();
-    const pos = domPosition(best, textAt(m, caret));
+    best.el.focus();
+    const pos = domPosition(best.el, textAt(m, caret));
     doc().getSelection()?.collapse(pos.node, pos.offset);
   }
 
@@ -96,9 +97,9 @@ export function createPreviewEdit({ view, frame, onEditing, renderNow, onLead }:
     const text = textNodes(block).text;
     const src = source();
     // Map the text as it was before this input against the source as it still is.
-    const range = rangeOf(block);
-    const m = range && blockMapFor(lastText, src, range);
-    if (!m) return void resync(range?.[0] ?? 0);
+    const m = blockMap(block, src, lastText);
+    if (!m) return void resync(rangeOf(block)?.[0] ?? 0);
+    const { range } = m;
     // Browsers type a trailing space as a no-break space and swap it back on the next key; compare
     // and insert plain spaces, so neither the diff nor the Markdown sees the swap.
     const was = lastText.replace(/\u00a0/g, ' ');
@@ -157,12 +158,12 @@ export function createPreviewEdit({ view, frame, onEditing, renderNow, onLead }:
   function onEnter(e: InputEvent) {
     if (!block) return;
     e.preventDefault();
-    const range = rangeOf(block);
-    const m = range && blockMapFor(textNodes(block).text, source(), range);
+    const m = blockMap(block, source());
     const at = caretText(block);
     if (!m || at === null) return;
     const offset = sourceOffset(m, at);
     const src = source();
+    const { range } = m;
     // A list item continues the list with the same marker; anything else starts a paragraph.
     let insert = '\n\n';
     if (block.tagName === 'LI') {
@@ -213,8 +214,7 @@ export function createPreviewEdit({ view, frame, onEditing, renderNow, onLead }:
     d.addEventListener('selectionchange', () => {
       if (!block) return;
       const at = caretText(block);
-      const range = rangeOf(block);
-      const m = range && blockMapFor(textNodes(block).text, source(), range);
+      const m = blockMap(block, source());
       if (at !== null && m) follow(sourceOffset(m, at));
     });
     // Anything else in the article puts the source cursor at its block and hands over the keys.
@@ -244,9 +244,3 @@ export function createPreviewEdit({ view, frame, onEditing, renderNow, onLead }:
   return { attach, prepare, editing: () => block !== null };
 }
 
-/** blockMap for a given text rather than the block's live text. */
-function blockMapFor(text: string, source: string, range: [number, number]) {
-  const src = source.slice(range[0], range[1]);
-  const m = mapText(text, src);
-  return m && { range, text, src, ...m };
-}

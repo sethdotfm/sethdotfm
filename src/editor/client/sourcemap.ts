@@ -7,9 +7,19 @@
  * punctuation and entities are matched by what they render as. When the walk cannot place every
  * rendered character, the block is unmappable and callers fall back to coarser behaviour. */
 
-export type Range = [number, number];
+/** Start and end offsets in the source. */
+export type SrcRange = [number, number];
 
-export const rangeOf = (el: Element): Range | null => {
+/** A block's rendered text placed in its source slice (`mapText`). */
+export interface BlockMap {
+  range: SrcRange;
+  text: string;
+  src: string;
+  at: Int32Array;
+  skipped: Uint8Array;
+}
+
+export const rangeOf = (el: Element): SrcRange | null => {
   const m = /^(\d+)-(\d+)$/.exec(el.getAttribute('data-src') ?? '');
   return m ? [Number(m[1]), Number(m[2])] : null;
 };
@@ -147,19 +157,19 @@ export function domPosition(block: Element, offset: number): { node: Node; offse
   return { node: block, offset: 0 };
 }
 
-/** A block's mapping against the current source, or null when unmappable. */
-export function blockMap(block: Element, source: string) {
+/** A block's mapping against the current source, or null when unmappable. `text` defaults to the
+    block's live text; preview editing passes the text from before an input. */
+export function blockMap(block: Element, source: string, text = textNodes(block).text): BlockMap | null {
   const range = rangeOf(block);
   if (!range) return null;
   const src = source.slice(range[0], range[1]);
-  const { text } = textNodes(block);
   const map = mapText(text, src);
   return map && { range, text, src, ...map };
 }
 
 /** The absolute source offset of a text offset in a mapped block: a caret between two rendered
     characters sits right after the earlier one, so typing continues its formatting. */
-export function sourceOffset(m: NonNullable<ReturnType<typeof blockMap>>, offset: number): number {
+export function sourceOffset(m: BlockMap, offset: number): number {
   if (!m.text.length) return m.range[0] + leadingMarkup(m.src);
   if (offset <= 0) return m.range[0] + m.at[0];
   return m.range[0] + m.at[Math.min(offset, m.text.length) - 1] + 1;
@@ -169,7 +179,7 @@ export function sourceOffset(m: NonNullable<ReturnType<typeof blockMap>>, offset
 const leadingMarkup = (src: string) => /^\s*(#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|>\s*)?/.exec(src)?.[0].length ?? 0;
 
 /** The text offset nearest a source offset in a mapped block. */
-export function textAt(m: NonNullable<ReturnType<typeof blockMap>>, abs: number): number {
+export function textAt(m: BlockMap, abs: number): number {
   const rel = abs - m.range[0];
   for (let i = 0; i < m.text.length; i++) if (m.at[i] >= rel) return i;
   return m.text.length;
