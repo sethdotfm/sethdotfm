@@ -216,66 +216,157 @@ function addBorders(el: Element, layer: LayerBuilder) {
   }
 }
 
-// The S as a swept stroke: a slab per step and a disc per point, which gives round caps and
-// joins. Instanced, so a weight change only rewrites matrices; the sampled path stays put.
+// Marching squares over an alpha raster: closed contours at `level`, in raster px.
+function contours(alpha: Uint8ClampedArray, w: number, h: number, level: number): [number, number][][] {
+  const at = (x: number, y: number) => alpha[(y * w + x) * 4 + 3];
+  const hEdge = (x: number, y: number) => y * w + x;
+  const vEdge = (x: number, y: number) => w * h + y * w + x;
+  const point = (id: number): [number, number] => {
+    const vertical = id >= w * h;
+    const i = vertical ? id - w * h : id;
+    const x = i % w;
+    const y = (i - x) / w;
+    const a = at(x, y);
+    const b = vertical ? at(x, y + 1) : at(x + 1, y);
+    const t = (level - a) / (b - a);
+    return vertical ? [x, y + t] : [x + t, y];
+  };
+  const links = new Map<number, number[]>();
+  const link = (p: number, q: number) => {
+    (links.get(p) ?? links.set(p, []).get(p)!).push(q);
+    (links.get(q) ?? links.set(q, []).get(q)!).push(p);
+  };
+  for (let y = 0; y < h - 1; y++) {
+    for (let x = 0; x < w - 1; x++) {
+      const c =
+        (at(x, y) > level ? 8 : 0) | (at(x + 1, y) > level ? 4 : 0) | (at(x + 1, y + 1) > level ? 2 : 0) | (at(x, y + 1) > level ? 1 : 0);
+      if (c === 0 || c === 15) continue;
+      const top = hEdge(x, y);
+      const bottom = hEdge(x, y + 1);
+      const left = vEdge(x, y);
+      const right = vEdge(x + 1, y);
+      switch (c) {
+        case 1: case 14: link(left, bottom); break;
+        case 2: case 13: link(bottom, right); break;
+        case 3: case 12: link(left, right); break;
+        case 4: case 11: link(top, right); break;
+        case 6: case 9: link(top, bottom); break;
+        case 7: case 8: link(left, top); break;
+        case 5: link(left, bottom); link(top, right); break;
+        case 10: link(left, top); link(bottom, right); break;
+      }
+    }
+  }
+  const out: [number, number][][] = [];
+  const seen = new Set<number>();
+  for (const start of links.keys()) {
+    if (seen.has(start)) continue;
+    const loop: [number, number][] = [];
+    let prev = -1;
+    let cur = start;
+    while (!seen.has(cur)) {
+      seen.add(cur);
+      loop.push(point(cur));
+      const next = links.get(cur)!.find((n) => n !== prev && !seen.has(n));
+      if (next === undefined) break;
+      prev = cur;
+      cur = next;
+    }
+    if (loop.length > 2) out.push(loop);
+  }
+  return out;
+}
+
+const inside = ([x, y]: [number, number], poly: [number, number][]) => {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+};
+
+// The S, built the way the page draws it: stroke, blur, threshold (the #s-smooth filter, which
+// rounds the creases heavy strokes form), then the outline traced and extruded.
 class Stroke {
   group = new THREE.Group();
-  private paths: { path: SVGPathElement; pts: [number, number][]; meshes: THREE.InstancedMesh[] }[] = [];
-  private m = new THREE.Matrix4();
+  private caps: THREE.Mesh;
+  private sides: THREE.Mesh;
+  private ink = document.createElement('canvas');
+  private soft = document.createElement('canvas');
 
   constructor(
-    svg: SVGSVGElement,
+    private svg: SVGSVGElement,
     private layer: LayerBuilder,
     mats: (color: THREE.Color) => [THREE.Material, THREE.Material],
   ) {
-    for (const path of svg.querySelectorAll('path')) {
-      const ctm = path.getScreenCTM();
-      if (!ctm) continue;
-      const length = path.getTotalLength();
-      const steps = Math.max(2, Math.ceil(length / 2));
-      const pts = Array.from({ length: steps + 1 }, (_, i) => {
-        const p = path.getPointAtLength((length * i) / steps);
-        const c = new DOMPoint(p.x, p.y).matrixTransform(ctm);
-        return layer.toWorld(c.x, c.y);
-      });
-      const [face, side] = mats(cssColor(getComputedStyle(path).stroke).color);
-      const meshes = [
-        new THREE.InstancedMesh(unitDisc.caps, face, pts.length),
-        new THREE.InstancedMesh(unitDisc.sides, side, pts.length),
-        new THREE.InstancedMesh(unitSquare.caps, face, steps),
-        new THREE.InstancedMesh(unitSquare.sides, side, steps),
-      ];
-      this.group.add(...meshes);
-      this.paths.push({ path, pts, meshes });
-    }
+    const path = svg.querySelector('path')!;
+    const [face, side] = mats(cssColor(getComputedStyle(path).stroke).color);
+    this.caps = new THREE.Mesh(new THREE.BufferGeometry(), face);
+    this.sides = new THREE.Mesh(new THREE.BufferGeometry(), side);
+    this.group.add(this.caps, this.sides);
     this.update();
   }
 
   update() {
-    for (const { path, pts, meshes } of this.paths) {
-      const ctm = path.getScreenCTM();
-      // Chrome reports the var()-driven width as `calc(26.1px)`.
-      const width = parseFloat(getComputedStyle(path).strokeWidth.match(/[\d.]+/)?.[0] ?? '0');
-      const radius = (width * Math.hypot(ctm?.a ?? 1, ctm?.b ?? 0)) / 2;
-      pts.forEach(([x, y], i) => {
-        this.m.copy(this.layer.place(x, y, radius, radius));
-        meshes[0].setMatrixAt(i, this.m);
-        meshes[1].setMatrixAt(i, this.m);
-        const next = pts[i + 1];
-        if (!next) return;
-        const dx = next[0] - x;
-        const dy = next[1] - y;
-        this.m.copy(this.layer.place(x + dx / 2, y + dy / 2, Math.hypot(dx, dy), radius * 2, Math.atan2(dy, dx)));
-        meshes[2].setMatrixAt(i, this.m);
-        meshes[3].setMatrixAt(i, this.m);
-      });
-      for (const mesh of meshes) {
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.computeBoundingSphere();
-      }
+    const paths = [...this.svg.querySelectorAll('path')];
+    const ctm = paths[0]?.getScreenCTM();
+    if (!ctm) return;
+    // Chrome reports the var()-driven width as `calc(26.1px)`.
+    const width = parseFloat(getComputedStyle(paths[0]).strokeWidth.match(/[\d.]+/)?.[0] ?? '0');
+    // Keep in step with the page: the slider script sets this blur from the stroke.
+    const sigma = parseFloat(this.svg.querySelector('#s-smooth-blur')?.getAttribute('stdDeviation') ?? '0');
+    const unit = Math.hypot(ctm.a, ctm.b);
+    const k = 1; // raster px per CSS px; the blurred edge interpolates well below a pixel
+    const box = this.svg.getBoundingClientRect();
+    const pad = (width / 2 + sigma * 3) * unit + 4;
+    const left = box.left - pad;
+    const top = box.top - pad;
+    const w = Math.ceil((box.width + pad * 2) * k);
+    const h = Math.ceil((box.height + pad * 2) * k);
+    for (const c of [this.ink, this.soft]) {
+      c.width = w;
+      c.height = h;
     }
+    const ink = this.ink.getContext('2d')!;
+    ink.setTransform(k * ctm.a, k * ctm.b, k * ctm.c, k * ctm.d, k * (ctm.e - left), k * (ctm.f - top));
+    ink.lineWidth = width;
+    ink.lineCap = 'round';
+    ink.lineJoin = 'round';
+    for (const p of paths) ink.stroke(new Path2D(p.getAttribute('d')!));
+    const soft = this.soft.getContext('2d', { willReadFrequently: true })!;
+    soft.filter = sigma ? `blur(${sigma * unit * k}px)` : 'none';
+    soft.drawImage(this.ink, 0, 0);
+    // The filter's alpha ramp (slope 40, intercept -19.5) crosses one half at a = 0.4875.
+    const loops = contours(soft.getImageData(0, 0, w, h).data, w, h, 0.4875 * 255).map((loop) =>
+      loop.map(([x, y]) => this.layer.toWorld(left + x / k, top + y / k)),
+    );
+    // Even nesting depth is solid, odd is a hole.
+    const shapes: THREE.Shape[] = [];
+    const sorted = loops.sort((a, b) => Math.abs(THREE.ShapeUtils.area(b.map(toV))) - Math.abs(THREE.ShapeUtils.area(a.map(toV))));
+    const owners: (THREE.Shape | null)[] = [];
+    sorted.forEach((loop, i) => {
+      const parents = sorted.slice(0, i).map((o, j) => [o, j] as const).filter(([o]) => inside(loop[0], o));
+      if (parents.length % 2 === 0) {
+        const shape = new THREE.Shape(loop.map(toV));
+        shapes.push(shape);
+        owners.push(shape);
+      } else {
+        const host = owners[parents[parents.length - 1][1]];
+        host?.holes.push(new THREE.Path(loop.map(toV)));
+        owners.push(null);
+      }
+    });
+    const pieces = extrude(shapes, 1);
+    const m = this.layer.place(0, 0, 1, 1);
+    this.caps.geometry.dispose();
+    this.sides.geometry.dispose();
+    this.caps.geometry = pieces.caps.applyMatrix4(m);
+    this.sides.geometry = pieces.sides.applyMatrix4(m);
   }
 }
+const toV = ([x, y]: [number, number]) => new THREE.Vector2(x, y);
 
 /* ---------- scene ---------- */
 
@@ -358,9 +449,7 @@ export class OrbitScene {
     for (const [sel, groups] of fresh) {
       for (const old of this.built.get(sel) ?? []) {
         this.content.remove(old);
-        old.traverse((o) => {
-          if (!(o instanceof THREE.InstancedMesh)) (o as THREE.Mesh).geometry?.dispose();
-        });
+        old.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
       }
       this.content.add(...groups);
       this.built.set(sel, groups);
