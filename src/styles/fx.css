@@ -108,7 +108,6 @@ html.fx-dark {
   font-family: 'Noto Sans Runic', sans-serif;
   font-weight: 400;
   -webkit-text-fill-color: currentColor;
-  text-shadow: 0 0 14px oklch(0.62 0.12 155 / 0.45);
 }
 .fx-runes .fx-ch.on > .fx-l {
   -webkit-text-fill-color: currentColor;
@@ -126,7 +125,6 @@ html.fx-dark {
   font-family: 'Noto Sans Runic', sans-serif;
   font-size: 1.25rem;
   color: var(--forest);
-  text-shadow: 0 0 10px oklch(0.62 0.12 155 / 0.6);
   animation: rune-rise 2.6s var(--ease-out) forwards;
 }
 @keyframes rune-rise {
