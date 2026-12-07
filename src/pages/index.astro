@@ -65,6 +65,9 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
               </li>
             ))}
           </ul>
+          <nav class="actions fx-target" aria-label="More" data-orbit-z="30" data-orbit-depth="6">
+            <a class="blog-cta" href="/blog"><span class="lead">Read my</span> blog</a>
+          </nav>
         </div>
 
         <figure class="specimen">
@@ -131,9 +134,6 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         </figure>
       </section>
     </main>
-    <footer class="foot">
-      <a class="blog-cta" href="/blog"><span class="lead">Read my</span> blog</a>
-    </footer>
 
     <script>
       import { initFx } from '../scripts/fx';
@@ -193,7 +193,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
     </script>
 
     <style>
-      :global(.fonts-pending) :is(.name, .lede, .contacts, .axis-end) {
+      :global(.fonts-pending) :is(.name, .lede, .contacts, .actions, .axis-end) {
         visibility: hidden;
       }
       :global(.fonts-pending) .draw :global(path) {
@@ -209,14 +209,14 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         display: flex;
         flex-direction: column;
       }
-      .foot {
-        width: 100%;
-        max-width: calc(80rem + 2 * var(--gutter));
-        margin-inline: auto;
-        /* Shrinks with height like the hero padding, so short phones still fit on one screen. */
-        padding: 0 var(--gutter) clamp(0.5rem, 2svh, 2rem);
-        font-size: 1.0625rem;
-        /* A single line; the body's 1.45 would push 667px-tall phones past one screen. */
+      /* A row for the site's buttons, centered under the contact list. */
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.75rem 2rem;
+        /* Matches the contact rows' padding, so the row sits like one more line of the list. */
+        padding-top: 0.7rem;
         line-height: 1.2;
       }
       /* Caps from CSS, so screen readers say the word rather than spell it. */
@@ -228,9 +228,6 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       }
       .blog-cta .lead {
         font-weight: 500;
-      }
-      :global(.fonts-pending) .foot {
-        visibility: hidden;
       }
       .hero {
         flex: 1;
@@ -516,6 +513,9 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         }
         .contacts a {
           padding-block: clamp(0.35rem, 1.4svh, 0.7rem);
+        }
+        .actions {
+          padding-top: clamp(0.35rem, 1.4svh, 0.7rem);
         }
         .intro,
         .specimen {
