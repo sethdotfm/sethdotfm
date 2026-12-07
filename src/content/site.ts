@@ -3,7 +3,7 @@ export const site = {
   name: 'Seth Williams',
   // Links in `intro` and `about` are written as <a href="…">…</a>; index.astro splits them out.
   intro:
-    'I\'m a Seattle-based event technician at <a href="https://meyerproinc.com">MeyerPro</a>, where I\'m Engineer in Charge of XBOX Studio, an XR-capable broadcast and cinema space. You can see <a href="/portfolio#xbox">some of the events we\'ve run there</a>. I also lead MeyerPro\'s R&D at <a href="https://github.com/belaylab">Belay Lab</a>.',
+    'Broadcast Engineer at <a href="https://meyerproinc.com">MeyerPro</a> and Engineer in Charge of XBOX Studio, the XR-focused broadcast and cinema space we run for Microsoft somewhere in the greater Seattle area. I also lead R&D at <a href="https://github.com/belaylab">Belay Lab</a>, where we focus on making AI technology safe for showtime.',
   // PLACEHOLDER title for the paragraph section.
   aboutTitle: 'Small tools, finished',
   // PLACEHOLDER paragraph.
