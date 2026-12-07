@@ -13,15 +13,14 @@ Writes public/audio/<id>.mp3 and public/audio/<id>.words.json. Needs libespeak-n
 
 import ctypes
 import ctypes.util
-import json
-import subprocess
+import io
 import sys
-import tempfile
 import wave
 from array import array
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from align import transcode, write_words
+
 RATE_WPM = 160
 SILENCE = 300  # Peak amplitude (of 32767) below which a 10 ms frame counts as silent.
 
@@ -100,23 +99,16 @@ def main():
         if token.strip():
             words.append([token, round(start / rate, 3), round(end / rate, 3)])
 
-    out = ROOT / "public" / "audio"
-    out.mkdir(parents=True, exist_ok=True)
-    wav = Path(tempfile.mkdtemp()) / f"{post_id}.wav"
-    with wave.open(str(wav), "wb") as w:
+    wav = io.BytesIO()
+    with wave.open(wav, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(rate)
         w.writeframes(samples.tobytes())
-    subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-ac", "1", "-b:a", "48k", str(out / f"{post_id}.mp3")],
-        check=True,
-    )
-    wav.unlink()
-    duration = round(len(samples) / rate, 3)
-    doc = {"version": 1, "source": "espeak-ng", "duration": duration, "words": words}
-    (out / f"{post_id}.words.json").write_text(json.dumps(doc, separators=(",", ":")) + "\n")
-    print(f"{len(words)} words, {duration}s -> public/audio/{post_id}.mp3, .words.json")
+    transcode(wav.getvalue(), post_id, 48)
+    duration = len(samples) / rate
+    write_words(post_id, "espeak-ng", duration, words)
+    print(f"{len(words)} words, {duration:.3f}s -> public/audio/{post_id}.mp3, .words.json")
 
 
 if __name__ == "__main__":

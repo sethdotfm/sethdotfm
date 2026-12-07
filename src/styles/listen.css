@@ -16,7 +16,9 @@
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
-.listen button {
+/* The resync button lives on <body> (follow.ts), so it's named alongside. */
+.listen button,
+.listen-sync {
   flex: none;
   display: grid;
   place-items: center;
@@ -29,10 +31,12 @@
   cursor: pointer;
   transition: color 340ms var(--ease-out);
 }
-.listen button:hover {
+.listen button:hover,
+.listen-sync:hover {
   color: var(--forest);
 }
-.listen button:focus-visible {
+.listen button:focus-visible,
+.listen-sync:focus-visible {
   outline-offset: -4px;
 }
 /* The glyph sits on the column's left edge; the hit area spills into the margin. */
@@ -40,7 +44,8 @@
   width: 2.75rem;
   margin-left: -0.75rem;
 }
-.listen-play svg {
+.listen-play svg,
+.listen-sync svg {
   width: 1.25rem;
   height: 1.25rem;
   fill: currentColor;
@@ -130,8 +135,7 @@
 
 /* Resync: floats in the window's bottom-right corner once the reader scrolls away from the
    voice, its chevron pointing back to it. A bare glyph like the search toggle, on paper so
-   text scrolling under it on narrow screens can't show through. listen.ts moves it to
-   <body>, so it carries the player's button styles itself. */
+   text scrolling under it on narrow screens can't show through. */
 .listen-sync {
   position: fixed;
   /* Mirrors the search toggle's spot at the sidebar's foot: its hit area spills 0.75rem into
@@ -140,15 +144,9 @@
   bottom: max(calc(1.25rem + 1px), env(safe-area-inset-bottom));
   /* Over the feed, which phones raise to 3 and an open search to 4. */
   z-index: 5;
-  display: grid;
-  place-items: center;
   width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  border: 0;
   background: var(--paper);
   color: var(--stone);
-  cursor: pointer;
   opacity: 0;
   translate: 0 0.75rem;
   scale: 0.9;
@@ -159,12 +157,6 @@
     scale 420ms var(--ease-out),
     color 340ms var(--ease-out);
 }
-.listen-sync:hover {
-  color: var(--forest);
-}
-.listen-sync:focus-visible {
-  outline-offset: -4px;
-}
 .listen-sync[data-shown] {
   opacity: 1;
   translate: 0 0;
@@ -172,9 +164,6 @@
   pointer-events: auto;
 }
 .listen-sync svg {
-  width: 1.25rem;
-  height: 1.25rem;
-  fill: currentColor;
   transition: rotate 320ms var(--ease-out);
 }
 .listen-sync[data-voice='down'] svg {

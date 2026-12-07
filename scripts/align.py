@@ -42,6 +42,25 @@ def post_text(post_id: str) -> str:
     return re.sub(r"[#>*_`~|-]+|\s+", " ", body).strip()
 
 
+def transcode(src: Path | bytes, post_id: str, kbps: int) -> Path:
+    """Mono MP3 at public/audio/<post-id>.mp3. `src` is a path, or WAV bytes to pipe in."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    mp3 = OUT / f"{post_id}.mp3"
+    piped = isinstance(src, bytes)
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", "pipe:0" if piped else str(src), "-ac", "1", "-b:a", f"{kbps}k", str(mp3)],
+        input=src if piped else None,
+        check=True,
+    )
+    return mp3
+
+
+def write_words(post_id: str, source: str, duration: float, words: list) -> None:
+    """public/audio/<post-id>.words.json, the format the page reads (src/lib/blog.ts, timings.ts)."""
+    doc = {"version": 1, "source": source, "duration": round(duration, 3), "words": words}
+    (OUT / f"{post_id}.words.json").write_text(json.dumps(doc, separators=(",", ":")) + "\n")
+
+
 def main():
     # Callers just run python3; faster-whisper lives in .venv (scripts/setup-align.sh).
     venv_python = VENV / "bin" / "python"
@@ -60,12 +79,7 @@ def main():
         sys.exit(f"No recording at {args.recording}")
     prompt = post_text(args.post_id)[:PROMPT_CHARS]
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    mp3 = OUT / f"{args.post_id}.mp3"
-    subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(args.recording), "-ac", "1", "-b:a", "64k", str(mp3)],
-        check=True,
-    )
+    mp3 = transcode(args.recording, args.post_id, 64)
 
     try:
         import numpy
@@ -98,8 +112,7 @@ def main():
         print(f"\r{segment.end:7.1f}s / {info.duration:.1f}s", end="", file=sys.stderr)
     print(file=sys.stderr)
 
-    doc = {"version": 1, "source": f"faster-whisper {args.model}", "duration": round(info.duration, 3), "words": words}
-    (OUT / f"{args.post_id}.words.json").write_text(json.dumps(doc, separators=(",", ":")) + "\n")
+    write_words(args.post_id, f"faster-whisper {args.model}", info.duration, words)
     print(f"{len(words)} words -> public/audio/{args.post_id}.mp3, .words.json")
     print(f"Add to the front matter of src/content/blog/{args.post_id}.md:\n  audio: /audio/{args.post_id}.mp3")
 
