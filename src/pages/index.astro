@@ -81,10 +81,6 @@ const year = new Date().getFullYear();
             </script>
             <span class="axis-end" aria-hidden="true">200</span>
           </div>
-          <div class="readout">
-            <span>Weight <output for="weight" id="w-out">400</output></span>
-            <span>Stroke <output for="weight" id="s-out">33</output></span>
-          </div>
           <div class="fx">
             <input
               id="fx"
@@ -135,16 +131,12 @@ const year = new Date().getFullYear();
       alignLineStarts(document.querySelector<HTMLElement>('.about'));
 
       const input = document.getElementById('weight') as HTMLInputElement;
-      const wOut = document.getElementById('w-out')!;
-      const sOut = document.getElementById('s-out')!;
       const blur = document.getElementById('s-smooth-blur');
       const root = document.documentElement;
       const sync = () => {
         const w = Number(input.value);
         const stroke = 1 + w * 0.0808;
         root.style.setProperty('--w', String(w));
-        wOut.textContent = String(w);
-        sOut.textContent = String(Math.round(stroke));
         // Blur radius tracks stroke so the threshold rounds inner cusps at any weight.
         blur?.setAttribute('stdDeviation', (stroke * 0.07).toFixed(2));
         input.setAttribute('aria-valuetext', `Weight ${w}`);
@@ -281,7 +273,7 @@ const year = new Date().getFullYear();
         margin: 0;
         display: grid;
         grid-template-columns: 1fr auto;
-        grid-template-rows: 1fr auto auto;
+        grid-template-rows: 1fr auto;
         align-items: center;
         gap: 1rem clamp(1rem, 3vw, 2.5rem);
         height: min(74svh, 46rem);
@@ -344,22 +336,6 @@ const year = new Date().getFullYear();
       }
       .axis-input:focus-visible {
         outline-offset: 2px;
-      }
-      .readout {
-        grid-column: 1 / -1;
-        grid-row: 3;
-        display: flex;
-        justify-content: flex-end;
-        gap: 1.5rem;
-        font-size: 0.875rem;
-        color: var(--stone);
-        font-variant-numeric: tabular-nums;
-      }
-      .readout output {
-        display: inline-block;
-        min-width: 2.2em;
-        color: var(--ink);
-        font-weight: 600;
       }
 
       @media (prefers-reduced-motion: no-preference) {
@@ -496,10 +472,6 @@ const year = new Date().getFullYear();
           height: auto;
           width: 100%;
           margin-top: 2.5rem;
-        }
-        .readout {
-          grid-row: auto;
-          justify-content: flex-start;
         }
         .fx {
           grid-row: auto;

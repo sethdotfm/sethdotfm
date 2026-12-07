@@ -31,12 +31,6 @@ typography:
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
-  readout:
-    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, system-ui, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 600
-    lineHeight: 1.5
-    fontFeature: "tnum"
 spacing:
   gutter: "clamp(1.25rem, 4vw, 3.5rem)"
   row: "0.7rem"
@@ -56,9 +50,6 @@ components:
     size: 1.125rem
   contact-primary:
     textColor: "{colors.forest}"
-  readout-value:
-    textColor: "{colors.ink}"
-    typography: "{typography.readout}"
   lockup-mark:
     textColor: "{colors.forest}"
     height: "2rem"
@@ -70,7 +61,7 @@ components:
 
 **Creative North Star: "The Specimen Sheet"**
 
-The page treats Seth's S as a type specimen. The glyph is large, drawn in forest green, and measured with live readouts. One weight slider thickens the mark and the serif name together, so the mark and the wordmark read as one family. Paper, ink and hairlines carry everything else.
+The page treats Seth's S as a type specimen. The glyph is large, drawn in forest green,. One weight slider thickens the mark and the serif name together, so the mark and the wordmark read as one family. Paper, ink and hairlines carry everything else.
 
 The system is flat and quiet. There are no cards, shadows or filled panels. Structure comes from hairline rules, type size and white space. Green marks only the S, the slider and links, so it stays rare.
 
@@ -78,7 +69,7 @@ The mark is Seth's own drawing. The system exists to show it, never to restyle i
 
 **Key characteristics:**
 - Cool off-white paper, near-black ink, one forest green.
-- Serif for the name, sans for everything else, tabular figures for readouts.
+- Serif for the name, sans for everything else.
 - One shared weight axis drives stroke and serif weight.
 - Hairline rules instead of boxes.
 - The S writes itself once on load.
@@ -93,8 +84,8 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 
 ### Neutral
 - **Paper** (#F2F2EE, oklch(0.958 0.004 125)): page ground, `theme-color`, favicon tile, slider thumb border.
-- **Ink** (#1C211E, oklch(0.235 0.008 155)): body text, the lockup name, readout values.
-- **Stone** (#636963, oklch(0.5 0.012 150)): labels, captions, section titles, readout names. Never for body copy.
+- **Ink** (#1C211E, oklch(0.235 0.008 155)): body text, the lockup name.
+- **Stone** (#636963, oklch(0.5 0.012 150)): labels, captions, section titles. Never for body copy.
 - **Rule** (#CFD2CE, oklch(0.86 0.006 140)): every hairline, and the resting underline on contact links.
 
 ### Named rules
@@ -105,7 +96,7 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 ## Typography
 
 **Display and wordmark:** Source Serif 4 Variable, with Georgia as fallback.
-**Text, labels and readouts:** Hanken Grotesk Variable, with system-ui as fallback.
+**Text and labels:** Hanken Grotesk Variable, with system-ui as fallback.
 
 **Character:** A bookish serif for the name against a plain grotesk for everything functional. The serif's weight axis is the one that moves.
 
@@ -171,7 +162,6 @@ Components are plain elements with rules and type, not boxes.
 ### Weight slider
 - A vertical 1px forest line with a 1.125rem forest circle thumb, a paper ring and a 1px forest outline. Ends labeled 800 (top) and 200 (bottom). Turns horizontal at 960px and below.
 - Double-click resets to 400. The thumb scales to 1.2 while pressed. Focus uses the global 2px forest ring.
-- Readouts below show Weight and Stroke with tabular figures.
 
 ### Focus
 - 2px forest outline, 4px offset (2px on the slider), 2px radius. Do not remove it.
