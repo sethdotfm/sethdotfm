@@ -16,6 +16,7 @@ import { SNIPPETS, snippetKeys } from './client/snippets';
 import { clearPreview, paintPreview, review, reviewMarks, setReviewMarks, type Item } from './client/review';
 import { attach as attachRecording, realign, watch, withAudio, type Job } from './client/recording';
 import type { PreviewApi } from './preview';
+import { api } from './client/api';
 
 type PostRow = { id: string; title: string; date: string; draft: boolean; unlisted: boolean; status: string };
 type Render = {
@@ -30,17 +31,6 @@ type Render = {
 type Commit = { hash: string; short: string; author: string; date: string; subject: string };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-
-async function api<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
-  const res = await fetch(`/editor/api${path}`, {
-    method: init?.method ?? 'GET',
-    headers: init?.body ? { 'Content-Type': 'application/json', 'X-Blog-Editor': '1' } : { 'X-Blog-Editor': '1' },
-    body: init?.body ? JSON.stringify(init.body) : undefined,
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? res.statusText);
-  return data as T;
-}
 
 // Markdown in the site's colors: structure in ink and weight, links in forest, syntax marks in stone.
 const markdownStyle = HighlightStyle.define([

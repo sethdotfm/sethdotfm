@@ -315,7 +315,7 @@ export function editorApi(getConfig) {
         },
         'GET /audio/job': async (q) => {
           fileOf(q.get('id'));
-          return jobs.get(q.get('id')) ?? { state: 'none' };
+          return jobs.get(q.get('id')) ?? { state: 'none', progress: 0, error: '' };
         },
         'GET /git/diff': async (q) => ({ diff: await git.diff(gitPath(q.get('id'))) }),
         'GET /git/log': async (q) => ({ log: await git.log(gitPath(q.get('id'))) }),

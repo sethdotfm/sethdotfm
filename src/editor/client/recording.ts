@@ -1,24 +1,17 @@
 /** Attaching a recording to a post and aligning it (api.mjs: POST /audio, /audio/realign, GET
     /audio/job), with progress. */
+import { api } from './api';
+
 export interface Job {
   state: 'none' | 'running' | 'done' | 'error';
   progress: number;
   error: string;
 }
 
-const HEADERS = { 'X-Blog-Editor': '1' };
-
-async function call(path: string, init: RequestInit = {}) {
-  const res = await fetch(`/editor/api${path}`, { ...init, headers: { ...HEADERS, ...init.headers } });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? res.statusText);
-  return data;
-}
-
 /** Poll a post's job until it ends, reporting progress. */
 export async function watch(id: string, onProgress: (job: Job) => void): Promise<Job> {
   for (;;) {
-    const job: Job = await call(`/audio/job?id=${id}`);
+    const job = await api<Job>(`/audio/job?id=${id}`);
     onProgress(job);
     if (job.state !== 'running') return job;
     await new Promise((r) => setTimeout(r, 400));
@@ -26,15 +19,11 @@ export async function watch(id: string, onProgress: (job: Job) => void): Promise
 }
 
 export async function attach(id: string, file: File) {
-  await call(`/audio?id=${id}&name=${encodeURIComponent(file.name)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/octet-stream' },
-    body: file,
-  });
+  await api(`/audio?id=${id}&name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
 }
 
 export async function realign(id: string) {
-  await call('/audio/realign', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+  await api('/audio/realign', { method: 'POST', body: { id } });
 }
 
 /** The source with `audio:` set in its front matter. */
