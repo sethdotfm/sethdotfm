@@ -231,10 +231,12 @@ const year = new Date().getFullYear();
         align-items: center;
         min-height: calc(100svh - 5rem);
         padding: 0 var(--gutter) clamp(2rem, 5vh, 4rem);
+        container-type: inline-size;
       }
       .intro {
         grid-column: 1 / span 6;
         max-width: 36rem;
+        container-type: inline-size;
       }
       .name {
         margin: 0 0 1.5rem;
@@ -247,10 +249,14 @@ const year = new Date().getFullYear();
       }
       .lede {
         margin: 0 0 2.5rem;
-        max-width: 42ch;
-        font-size: clamp(1.125rem, 1.4vw, 1.3rem);
+        /* Justified lines stretch least at 48ch with the links kept whole. Line breaks in ch don't
+           move as the font scales, so the size follows the column (48ch is 26.9em) and every
+           width gets the same breaks. Measured for the current intro; re-measure if it changes. */
+        max-width: 48ch;
+        font-size: clamp(0.9375rem, 100cqi / 27.2, 1.3rem);
         line-height: 1.45;
-        text-wrap: balance;
+        text-align: justify;
+        hyphens: auto;
       }
       .lede a {
         white-space: nowrap;
@@ -258,8 +264,8 @@ const year = new Date().getFullYear();
       :is(.lede, .contacts) a,
       .contact-label {
         transition:
-          color 220ms var(--ease-out),
-          text-decoration-color 220ms var(--ease-out);
+          color 340ms var(--ease-out),
+          text-decoration-color 340ms var(--ease-out);
       }
       :is(.lede, .contacts) a {
         font-weight: 600;
@@ -528,8 +534,11 @@ const year = new Date().getFullYear();
         .name span {
           display: block;
         }
+        /* Phones: 30ch (16.8em) is the narrow measure with the least stretching. */
         .lede {
           margin-bottom: 2rem;
+          max-width: 30ch;
+          font-size: clamp(1rem, 100cqi / 17, 1.25rem);
         }
         .specimen :global(.specimen-mark) {
           position: absolute;
