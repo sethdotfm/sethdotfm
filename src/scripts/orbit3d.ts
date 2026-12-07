@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import opentype from 'opentype.js';
 import { union } from 'polygon-clipping';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 
 type Font = any;
 
@@ -301,7 +302,9 @@ class LayerBuilder {
   }
 }
 
+// A soft hyphen only has a box where the line broke, and there it draws a hyphen.
 const textCase = (ch: string, t: string) =>
+  ch === '\u00AD' ? '-' :
   t === 'uppercase' ? ch.toUpperCase() : t === 'lowercase' ? ch.toLowerCase() : ch;
 
 async function addText(el: Element, layer: LayerBuilder) {
@@ -329,7 +332,13 @@ async function addText(el: Element, layer: LayerBuilder) {
       if (/\s/.test(ch)) continue;
       range.setStart(node, i);
       range.setEnd(node, i + 1);
-      const r = range.getClientRects()[0];
+      let r = range.getClientRects()[0];
+      if (ch === '\u00AD') {
+        // Drawn only where the line broke: the next syllable starts on a lower line.
+        const next = (node.nextSibling as Element | null)?.getClientRects?.()[0];
+        if (!r || !next || next.top < r.top + size / 2) continue;
+        r = new DOMRect(r.left, r.top, size / 3, r.height);
+      }
       if (!r || r.width < 0.5) continue;
       // The inline box spans ascender to descender, so the baseline sits at that ratio.
       const baseline = r.top + r.height * ascent;
@@ -442,6 +451,51 @@ const inside = ([x, y]: [number, number], poly: [number, number][]) => {
   }
   return hit;
 };
+
+// Small filled SVGs (the contact icons), extruded like glyphs.
+function addIcons(el: Element, layer: LayerBuilder) {
+  for (const svg of el.querySelectorAll('svg')) {
+    const ctm = svg.getScreenCTM();
+    if (!ctm) continue;
+    // Parse without the viewBox; getScreenCTM maps user units to the screen.
+    const data = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg">${svg.innerHTML}</svg>`);
+    const color = getComputedStyle(svg).color;
+    const toScreen = (v: THREE.Vector2) => {
+      const p = new DOMPoint(v.x, v.y).matrixTransform(ctm);
+      return toV(layer.toWorld(p.x, p.y));
+    };
+    // Even-odd nesting per path (a ring inside an odd number of others is a hole), then
+    // the union across paths, since the envelope's flap overlaps its frame.
+    const polys: Ring[][] = [];
+    for (const path of data.paths) {
+      const rings: Ring[] = path.subPaths
+        .map((sp) => sp.getPoints(8).map((v) => toScreen(v)).map((v) => [v.x, v.y] as [number, number]))
+        .filter((r) => r.length >= 3);
+      const depth = rings.map((r, i) => rings.filter((o, j) => j !== i && inside(r[0], o)).length);
+      rings.forEach((r, i) => {
+        if (depth[i] % 2 === 0) polys.push([r]);
+      });
+      rings.forEach((r, i) => {
+        if (depth[i] % 2 === 0) return;
+        // The smallest even ring around it owns it.
+        const owner = polys
+          .filter((poly) => inside(r[0], poly[0]))
+          .sort((x, y) => Math.abs(THREE.ShapeUtils.area(x[0].map(toV))) - Math.abs(THREE.ShapeUtils.area(y[0].map(toV))))[0];
+        owner?.push(r);
+      });
+    }
+    if (!polys.length) continue;
+    const merged = union(polys[0], ...polys.slice(1)) as Ring[][];
+    const shapes = merged.map(([outer, ...holes]) => {
+      const shape = new THREE.Shape(outer.map(toV));
+      shape.holes = holes.map((h) => new THREE.Path(h.map(toV)));
+      return shape;
+    });
+    const size = svg.getBoundingClientRect().height;
+    const fillet = filletFor(layer.depth, size);
+    layer.add(solid(shapes, 1, layer.depth, fillet, fillet), color, new THREE.Matrix4());
+  }
+}
 
 // The S, built the way the page draws it: stroke, blur, threshold (the #s-smooth filter, which
 // rounds the creases heavy strokes form), then the outline traced and extruded.
@@ -594,6 +648,7 @@ export class OrbitScene {
         } else {
           await addText(el, layer);
           addBorders(el, layer);
+          addIcons(el, layer);
           if (ticket !== this.building || this.disposed) return;
           g = layer.build((c) => this.mats(c));
         }

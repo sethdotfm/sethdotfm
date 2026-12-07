@@ -10,12 +10,13 @@ export const site = {
     'Most of what I build is for my own hands first: small utilities, scripts and objects that do one job well. When something earns a place in daily use, it gets the S. I would rather finish one useful thing than start five clever ones, and I keep the ones that last. The mark on this page is the same one drawn on those tools, set at whatever weight you like. A portfolio and a few notes on how these things get made are on the way.',
   // PLACEHOLDER: the domain is assumed from the project folder name.
   url: 'https://seth.fm',
+  // `label` is the icon's accessible name; `icon` is one of ContactIcon's names.
   contacts: [
     // PLACEHOLDER: fake address. The first entry is the primary action.
-    { label: 'Email', value: 'hello@example.com', href: 'mailto:hello@example.com' },
+    { label: 'Email', icon: 'mail', value: 'hello@example.com', href: 'mailto:hello@example.com' },
     // PLACEHOLDER handle.
-    { label: 'GitHub', value: 'github.com/your-handle', href: 'https://github.com/your-handle' },
+    { label: 'GitHub', icon: 'github', value: 'github.com/your-handle', href: 'https://github.com/your-handle' },
     // PLACEHOLDER handle.
-    { label: 'LinkedIn', value: 'linkedin.com/in/your-handle', href: 'https://www.linkedin.com/in/your-handle' },
-  ],
+    { label: 'LinkedIn', icon: 'linkedin', value: 'linkedin.com/in/your-handle', href: 'https://www.linkedin.com/in/your-handle' },
+  ] as { label: string; icon: 'mail' | 'github' | 'linkedin'; value: string; href: string }[],
 };

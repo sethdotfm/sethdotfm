@@ -260,7 +260,11 @@ const onOrbitDown = (e: PointerEvent) => {
   vel = { yaw: 0, pitch: 0 };
   root.classList.add('fx-orbit-dragging');
   const target = e.target as Element;
-  target.setPointerCapture?.(e.pointerId);
+  try {
+    target.setPointerCapture(e.pointerId);
+  } catch {
+    /* pointer already gone */
+  }
   if (e.pointerType === 'mouse') {
     try {
       Promise.resolve(document.documentElement.requestPointerLock()).catch(() => {});

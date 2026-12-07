@@ -2,8 +2,14 @@
 import '../styles/global.css';
 import '../styles/fx.css';
 import '@fontsource/noto-sans-runic';
+import ContactIcon from '../components/ContactIcon.astro';
 import SMark from '../components/SMark.astro';
 import { site } from '../content/site';
+import hyphen from 'hyphen/en-us/index.js';
+
+// Syllable spans joined by soft hyphens: the browser breaks only there, so every justified
+// line starts at a span that optical-edge.ts can nudge without changing the layout.
+const aboutWords = site.about.split(/\s+/).map((w) => hyphen.hyphenateSync(w).split('\u00AD'));
 
 const year = new Date().getFullYear();
 ---
@@ -40,7 +46,7 @@ const year = new Date().getFullYear();
           <ul class="contacts fx-target">
             {site.contacts.map((c, i) => (
               <li class:list={[{ primary: i === 0 }]}>
-                <span class="contact-label">{c.label}</span>
+                <span class="contact-label"><ContactIcon name={c.icon} label={c.label} /></span>
                 <a href={c.href} data-placeholder>{c.value}</a>
               </li>
             ))}
@@ -114,7 +120,7 @@ const year = new Date().getFullYear();
       <section class="about-section fx-target" aria-labelledby="about-title">
         <div class="about-inner">
           <h2 id="about-title" class="about-title" data-placeholder>{site.aboutTitle}</h2>
-          <p class="about" data-placeholder>{site.about}</p>
+          <p class="about" data-placeholder>{aboutWords.map((parts, i) => <>{i > 0 && ' '}<span class="w">{parts.map((part, j) => <>{j > 0 && '\u00AD'}<span class="syl">{part}</span></>)}</span></>)}</p>
         </div>
       </section>
     </main>
@@ -125,6 +131,9 @@ const year = new Date().getFullYear();
 
     <script>
       import { initFx } from '../scripts/fx';
+      import { alignLineStarts } from '../scripts/optical-edge';
+
+      alignLineStarts(document.querySelector<HTMLElement>('.about'));
 
       const input = document.getElementById('weight') as HTMLInputElement;
       const wOut = document.getElementById('w-out')!;
@@ -218,8 +227,8 @@ const year = new Date().getFullYear();
       }
       .contacts li {
         display: grid;
-        grid-template-columns: 6.5rem 1fr;
-        align-items: baseline;
+        grid-template-columns: 2.5rem 1fr;
+        align-items: center;
         padding: 0.7rem 0;
         border-bottom: 1px solid var(--rule);
       }
@@ -246,7 +255,7 @@ const year = new Date().getFullYear();
       .about {
         margin: 0;
         text-align: justify;
-        hyphens: auto;
+        hyphens: manual;
         font-family: var(--serif);
         font-size: clamp(1.25rem, 1.7vw, 1.5rem);
         line-height: 1.45;
@@ -254,7 +263,6 @@ const year = new Date().getFullYear();
       }
       .contact-label {
         color: var(--stone);
-        font-size: 0.875rem;
       }
       .contacts a {
         font-size: 1rem;
