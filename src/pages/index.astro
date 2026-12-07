@@ -54,7 +54,9 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       <section class="hero" aria-labelledby="name">
         <div class="intro">
           <h1 id="name" class="name fx-target" data-orbit-z="160" data-orbit-depth="28">{site.name.split(' ').map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}</h1>
-          <p class="lede fx-target" data-orbit-z="90" data-orbit-depth="8">{site.intro.map((part) => (typeof part === 'string' ? part : <a href={part.href} class={part.quiet ? 'quiet' : undefined}>{part.text}</a>))}</p>
+          {[site.intro, site.more].map((parts) => (
+            <p class="lede fx-target" data-orbit-z="90" data-orbit-depth="8">{parts.map((part) => (typeof part === 'string' ? part : <a href={part.href} class={part.quiet ? 'quiet' : undefined}>{part.text}</a>))}</p>
+          ))}
           <ul class="contacts fx-target" data-orbit-z="30" data-orbit-depth="6">
             {site.contacts.map((c) => (
               <li>
@@ -65,9 +67,6 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
               </li>
             ))}
           </ul>
-          <nav class="actions fx-target" aria-label="More" data-orbit-z="30" data-orbit-depth="6">
-            <a class="blog-cta" href="/blog"><span class="lead">Read my</span> blog</a>
-          </nav>
         </div>
 
         <figure class="specimen">
@@ -193,7 +192,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
     </script>
 
     <style>
-      :global(.fonts-pending) :is(.name, .lede, .contacts, .actions, .axis-end) {
+      :global(.fonts-pending) :is(.name, .lede, .contacts, .axis-end) {
         visibility: hidden;
       }
       :global(.fonts-pending) .draw :global(path) {
@@ -208,26 +207,6 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         flex: 1;
         display: flex;
         flex-direction: column;
-      }
-      /* A row for the site's buttons, centered under the contact list. */
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.75rem 2rem;
-        /* Matches the contact rows' padding, so the row sits like one more line of the list. */
-        padding-top: 0.7rem;
-        line-height: 1.2;
-      }
-      /* Caps from CSS, so screen readers say the word rather than spell it. */
-      .blog-cta {
-        font-size: 1.25rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-      }
-      .blog-cta .lead {
-        font-weight: 500;
       }
       .hero {
         flex: 1;
@@ -267,14 +246,17 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         text-align: justify;
         hyphens: auto;
       }
+      .lede:has(+ .lede) {
+        margin-bottom: 1em;
+      }
       /* Contact rows use the global link style without its underline. */
       .contacts a {
         display: grid;
         grid-template-columns: 2.5rem 1fr;
         align-items: center;
-        padding: 0.7rem 0;
+        padding: 0.45rem 0;
         color: var(--ink);
-        font-size: 1rem;
+        font-size: 0.875rem;
         text-decoration: none;
       }
       .contacts a:hover,
@@ -290,7 +272,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       }
       .contacts {
         list-style: none;
-        margin: 0;
+        margin: 1.5rem 0 0;
         padding: 0;
         border-top: 1px solid var(--rule);
       }
@@ -513,9 +495,6 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         }
         .contacts a {
           padding-block: clamp(0.35rem, 1.4svh, 0.7rem);
-        }
-        .actions {
-          padding-top: clamp(0.35rem, 1.4svh, 0.7rem);
         }
         .intro,
         .specimen {
