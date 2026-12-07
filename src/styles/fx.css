@@ -105,7 +105,8 @@ html.fx-dark {
   justify-content: center;
   width: 0;
 }
-/* 0.06 maps the S stroke (33.33 at wght 400) to 2 units in the 20-unit rune box. */
+/* 0.06 maps the S stroke (33.33 at wght 400) to 2 units in the 20-unit rune box. Only the
+   name and the S follow the slider; other runes match their text's fixed weight. */
 .fx-rune svg,
 .fx-rune-float svg {
   display: block;
@@ -121,6 +122,13 @@ html.fx-dark {
 .fx-rune svg {
   height: 0.7em;
   width: 0.42em;
+  stroke-width: 2;
+}
+.about-title .fx-rune svg {
+  stroke-width: 2.48;
+}
+.name .fx-rune svg {
+  stroke-width: calc(var(--stroke) * 0.06);
 }
 .fx-runes .fx-ch.on > .fx-l {
   -webkit-text-fill-color: currentColor;
