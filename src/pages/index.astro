@@ -60,7 +60,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
               <li>
                 <a href={c.href}>
                   <span class="contact-label"><ContactIcon name={c.icon} label={c.label} /></span>
-                  <span>{c.value}</span>
+                  <span class="contact-value">{c.value}</span>
                 </a>
               </li>
             ))}
