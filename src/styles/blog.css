@@ -664,8 +664,10 @@ html[data-turn-quick]::view-transition-new(feed) {
    <body>, so it carries the player's button styles itself. */
 .listen-sync {
   position: fixed;
-  right: max(var(--gutter), env(safe-area-inset-right));
-  bottom: max(var(--gutter), env(safe-area-inset-bottom));
+  /* Mirrors the search toggle's spot at the sidebar's foot: its hit area spills 0.75rem into
+     the gutter, and the sidebar's bottom padding plus the search underline sit below it. */
+  right: max(calc(var(--gutter) - 0.75rem), env(safe-area-inset-right));
+  bottom: max(calc(1.25rem + 1px), env(safe-area-inset-bottom));
   /* Over the feed, which phones raise to 3 and an open search to 4. */
   z-index: 5;
   display: grid;
@@ -886,6 +888,10 @@ html[data-turn-quick]::view-transition-new(feed) {
   }
   .masthead {
     padding-right: 2.75rem;
+  }
+  /* Lines up with the search toggle at the bar's right end. */
+  .listen-sync {
+    right: max(var(--gutter), env(safe-area-inset-right));
   }
   .searching .masthead {
     opacity: 0;
