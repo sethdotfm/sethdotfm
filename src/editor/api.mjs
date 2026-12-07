@@ -238,7 +238,9 @@ export function editorApi(getConfig) {
           void rm(input, { force: true });
         };
         child.on('error', (e) => finish(`Could not run python3: ${e.message}`));
-        child.on('close', (code) => finish(code === 0 ? undefined : job.log.trim().split('\n').slice(-3).join('\n') || `align.py exited with ${code}`));
+        // align.py's own errors are one line (setup hints included), and an uncaught one ends its
+        // traceback with one; that line is the message, not the frames above it.
+        child.on('close', (code) => finish(code === 0 ? undefined : job.log.trim().split(/[\r\n]+/).pop() || `align.py exited with ${code}`));
         return job;
       };
       const busy = (id) => jobs.get(id)?.state === 'running';
