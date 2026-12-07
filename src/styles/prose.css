@@ -1,8 +1,9 @@
 /* Rendered Markdown in blog posts. DESIGN.md: article text is Source Serif 4 at 400 in ink, about 65ch. */
 
 .prose {
-  /* 36rem of 18px serif is about 66 characters a line. Media share the same measure. */
-  max-width: 36rem;
+  /* --measure is set on the feed (blog/index.astro): 43rem of 18px serif is about 78 characters a
+     line. Media share the same measure. */
+  max-width: var(--measure, 36rem);
   font-family: var(--serif);
   font-size: 1.125rem;
   line-height: 1.7;

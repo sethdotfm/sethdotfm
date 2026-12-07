@@ -6,7 +6,7 @@ import '@fontsource-variable/source-serif-4/opsz-italic.css';
 import { render } from 'astro:content';
 import SMark from '../../components/SMark.astro';
 import { site } from '../../content/site';
-import { getPosts, isoDate, longDate, readingMinutes } from '../../lib/blog';
+import { getPosts, isoDate, longDate, readingMinutes, sentences } from '../../lib/blog';
 import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
 import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 
@@ -80,12 +80,14 @@ const title = `${blogName} · ${site.name}`;
                     {post.data.tags.map((tag) => <span>{tag}</span>)}
                   </span>
                 )}
+                <span class="card-quote" hidden></span>
                 <span class="card-progress" aria-hidden="true"></span>
               </a>
             </li>
           ))}
         </ol>
         <p class="empty" hidden>No posts match.</p>
+        <script is:inline type="application/json" id="post-text" set:html={JSON.stringify(Object.fromEntries(posts.map(({ post }) => [post.id, sentences(post.body)]))).replace(/</g, '\\u003c')} />
         <div class="search">
           <button class="search-toggle" type="button" aria-label="Search posts" aria-controls="q" aria-expanded="false">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -186,13 +188,14 @@ const title = `${blogName} · ${site.name}`;
         min-height: 100svh;
       }
       .blog {
-        --side: clamp(17rem, 26vw, 23rem);
+        --side: clamp(15rem, 19vw, 23rem);
         display: grid;
         grid-template-columns: var(--side) minmax(0, 1fr);
         gap: 0 var(--gutter);
-        max-width: calc(80rem + 2 * var(--gutter));
-        margin-inline: auto;
         padding-inline: var(--gutter);
+        /* The feed centers on the window: 100cqw is this box's content width, the window minus the
+           padding. */
+        container-type: inline-size;
       }
 
       .side {
@@ -406,6 +409,25 @@ const title = `${blogName} · ${site.name}`;
       .card[aria-current='true'] .card-title {
         color: var(--forest);
       }
+      /* The sentence that matched the search, under the row's facts. */
+      .card-quote {
+        grid-column: 1 / -1;
+        margin-top: 0.25rem;
+        color: var(--stone);
+        font-family: var(--serif);
+        font-size: 0.8125rem;
+        font-style: italic;
+        line-height: 1.4;
+      }
+      .card-quote[hidden] {
+        display: none;
+      }
+      .card-quote :global(mark) {
+        background: none;
+        color: var(--forest);
+        font-style: normal;
+        font-weight: 600;
+      }
       .card-title :global(mark) {
         background: none;
         color: var(--forest);
@@ -418,13 +440,18 @@ const title = `${blogName} · ${site.name}`;
       }
       /* One post at a time, each at least a screen tall, with the turn to the next at its foot. */
       .feed {
+        /* The text measure, shared by prose, dek and spec strip so they end on one edge. */
+        --measure: 43rem;
         --prev-h: 7.5rem;
         position: relative;
         display: flex;
         flex-direction: column;
         min-width: 0;
         min-height: 100svh;
-        max-width: 44rem;
+        /* Centered on the window when that clears the sidebar; otherwise it starts right of it. */
+        width: 100%;
+        max-width: var(--measure);
+        margin-left: max(0px, (100cqw - var(--measure)) / 2 - var(--side) - var(--gutter));
       }
       .post {
         flex: 1;
@@ -451,29 +478,65 @@ const title = `${blogName} · ${site.name}`;
       :global(html[data-turn='prev']) {
         --dir: -1;
       }
+      /* A cross-origin iframe in a post that was display: none must paint a fresh frame before the
+         snapshot can be taken, which stalls the turn about a second. Embeds sit out the turn. */
+      :global(html[data-turn] .prose iframe) {
+        visibility: hidden;
+      }
       :global(::view-transition-group(feed)) {
         animation: none;
       }
-      :global(::view-transition-old(feed)) {
-        animation: turn-out 420ms cubic-bezier(0.4, 0, 1, 1) both;
-      }
+      /* Both posts move one screen together on one curve, like a page scroll: no fade. The new
+         post is painted over the old on paper, so the old one's off-screen part can't show through. */
+      :global(::view-transition-old(feed)),
       :global(::view-transition-new(feed)) {
-        animation: turn-in 900ms var(--ease-out) 140ms both;
+        mix-blend-mode: normal;
+        animation-duration: 760ms;
+        animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+        animation-fill-mode: both;
+      }
+      /* A turn that interrupts another runs faster, so quick presses keep up. */
+      :global(html[data-turn-quick]::view-transition-old(feed)),
+      :global(html[data-turn-quick]::view-transition-new(feed)) {
+        animation-duration: 380ms;
+      }
+      :global(::view-transition-old(feed)) {
+        animation-name: turn-out;
+      }
+      /* The new post lands at its top, so only its first screen (and the previous turn above it)
+         travels; the rest would cover the old post on a turn toward newer posts. */
+      :global(::view-transition-new(feed)) {
+        animation-name: turn-in;
+        background: var(--paper);
+        clip-path: inset(-8rem 0 calc(100% - 100vh) 0);
+      }
+      /* The sidebar (the sticky bar on phones) stays above the moving feed and swaps its current row
+         in place. */
+      .side {
+        view-transition-name: side;
+      }
+      :global(::view-transition-group(side)) {
+        z-index: 1;
+        animation: none;
       }
       :global(::view-transition-old(root)),
-      :global(::view-transition-new(root)) {
+      :global(::view-transition-new(root)),
+      :global(::view-transition-old(side)),
+      :global(::view-transition-new(side)) {
         animation-duration: 320ms;
       }
+      /* --turn-from is the scroll offset when the turn began (blog.ts, go). */
       @keyframes turn-out {
+        from {
+          transform: translateY(calc(-1 * var(--turn-from, 0px)));
+        }
         to {
-          opacity: 0;
-          transform: translateY(calc(var(--dir, 1) * -4rem));
+          transform: translateY(calc(-1 * var(--turn-from, 0px) - var(--dir, 1) * 100vh));
         }
       }
       @keyframes turn-in {
         from {
-          opacity: 0;
-          transform: translateY(calc(var(--dir, 1) * 6rem));
+          transform: translateY(calc(var(--dir, 1) * 100vh));
         }
       }
       /* Pulling down at the top slides the previous post's turn in from above and the post with it. */
@@ -580,7 +643,7 @@ const title = `${blogName} · ${site.name}`;
         text-wrap: balance;
       }
       .post-dek {
-        max-width: 36rem;
+        max-width: var(--measure);
         margin: 1rem 0 0;
         font-family: var(--serif);
         font-size: 1.3125rem;
@@ -591,7 +654,7 @@ const title = `${blogName} · ${site.name}`;
         display: flex;
         flex-wrap: wrap;
         gap: 0.75rem 2.25rem;
-        max-width: 36rem;
+        max-width: var(--measure);
         margin: clamp(1.5rem, 3.5vh, 2.25rem) 0 0;
         padding: 0.7rem 0 0.8rem;
         border-block: 1px solid var(--rule);
@@ -646,9 +709,14 @@ const title = `${blogName} · ${site.name}`;
         .blog {
           display: block;
         }
+        /* The bar scrolls away with the page. Pulling for the previous post slides it up and out
+           while the turn takes its place at the top (--bar-h from blog.ts). */
         .side {
+          position: relative;
           z-index: 2;
           height: auto;
+          translate: 0 calc(var(--pull-up, 0) * -100%);
+          opacity: calc(1 - var(--pull-up, 0));
           overflow: visible;
           padding-block: 1rem 0;
           padding-right: 0;
@@ -715,6 +783,29 @@ const title = `${blogName} · ${site.name}`;
         }
         .feed {
           min-height: calc(100svh - 4rem);
+        }
+        /* The feed is its own stacking context (view-transition-name), so it, not the turn, must
+           sit above the bar. The bar comes back on top while its result list is open. */
+        .feed {
+          z-index: 3;
+        }
+        .side.open,
+        .side.searching {
+          z-index: 4;
+        }
+        .turn-prev {
+          top: calc(-1 * var(--bar-h, 0px));
+          background: var(--paper);
+        }
+        .post.is-shown {
+          translate: 0 calc(var(--pull-up, 0) * (var(--prev-h) - var(--bar-h, 0px)));
+        }
+        .feed:has(> .turn-prev:focus-visible) > .post.is-shown {
+          translate: 0 calc(var(--prev-h) - var(--bar-h, 0px));
+        }
+        .blog:has(.turn-prev:focus-visible) .side {
+          translate: 0 -100%;
+          opacity: 0;
         }
         /* Tags wrap to their own line on phones and start at the left like the other cells. */
         .spec-tags {

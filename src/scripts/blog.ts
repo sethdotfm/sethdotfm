@@ -1,4 +1,4 @@
-import { fuzzy } from './fuzzy';
+import { fuzzy, quote } from './fuzzy';
 
 /** Two presses of g within this many ms make the vim `gg`. */
 const CHORD_MS = 500;
@@ -10,6 +10,8 @@ const TOUCH_PULL = 160;
 const SETTLE_MS = 220;
 /** Inputs are ignored this long after a turn, so trackpad momentum can't start the next one. */
 const TURN_LOCK_MS = 1100;
+/** Length of the eased half-screen scroll on d and u. */
+const GLIDE_MS = 480;
 
 type Dir = 1 | -1;
 
@@ -17,10 +19,14 @@ export function initBlog() {
   const input = document.getElementById('q') as HTMLInputElement;
   const list = document.getElementById('cards') as HTMLOListElement;
   const side = document.querySelector<HTMLElement>('.side')!;
+  const blog = side.parentElement!;
+  // On phones the previous turn covers the top bar, so the layout needs the bar's height.
+  new ResizeObserver(() => blog.style.setProperty('--bar-h', `${side.offsetHeight}px`)).observe(side);
   const feed = document.querySelector<HTMLElement>('.feed')!;
   const empty = side.querySelector<HTMLElement>('.empty')!;
   const posts = [...feed.querySelectorAll<HTMLElement>('.post')];
   const items = [...list.children] as HTMLLIElement[];
+  const text: Record<string, string[]> = JSON.parse(document.getElementById('post-text')?.textContent || '{}');
   const turns = { 1: feed.querySelector<HTMLAnchorElement>('.turn-next')!, [-1]: feed.querySelector<HTMLAnchorElement>('.turn-prev')! };
   if (!posts.length) return;
 
@@ -71,26 +77,84 @@ export function initBlog() {
   // the page's CSS (::view-transition-*). Without view transitions, show() plays a plain rise-in.
   const go = (i: number, from?: Dir) => {
     i = Math.max(0, Math.min(posts.length - 1, i));
-    if (i === current) return void window.scrollTo({ top: 0, behavior: smooth() });
-    const dir = from ?? (i > current ? 1 : -1);
+    if (i === target) {
+      if (!transition) window.scrollTo({ top: 0, behavior: smooth() });
+      return;
+    }
+    const dir = from ?? (i > target ? 1 : -1);
+    target = i;
     lockUntil = performance.now() + TURN_LOCK_MS;
-    const swap = (rise?: Dir) => {
-      show(i, rise);
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      track();
-    };
-    if (still.matches || !document.startViewTransition) return swap(dir);
+    stopGlide();
+    if (still.matches || !document.startViewTransition) return swap(i, dir);
+    if (!transition) return turn(i, from, false);
+    // A turn is in flight: finish it at once and start the latest request from where it landed,
+    // faster. Presses in between only replace the request.
+    const waiting = queued !== undefined;
+    queued = { i, from };
+    if (waiting) return;
+    transition.skipTransition();
+    transition.updateCallbackDone.finally(() => {
+      const next = queued!;
+      queued = undefined;
+      turn(next.i, next.from, true);
+    });
+  };
+  // Where the feed is headed: the open post, or the one a turn in flight will open. Keys step from it.
+  let target = current;
+  let queued: { i: number; from?: Dir } | undefined;
+  const swap = (i: number, rise?: Dir) => {
+    show(i, rise);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    track();
+  };
+  const turn = (i: number, from: Dir | undefined, quick: boolean) => {
+    if (i === current) return;
     const root = document.documentElement;
-    root.dataset.turn = dir === 1 ? 'next' : 'prev';
-    transition?.skipTransition();
-    transition = document.startViewTransition(() => swap());
-    transition.finished.finally(() => {
+    root.dataset.turn = (from ?? (i > current ? 1 : -1)) === 1 ? 'next' : 'prev';
+    root.toggleAttribute('data-turn-quick', quick);
+    // The old snapshot is laid out from the feed's top, so it must start shifted up by the scroll.
+    root.style.setProperty('--turn-from', `${scrollY}px`);
+    const t = document.startViewTransition(() => swap(i));
+    transition = t;
+    // A skipped transition (hidden tab, a newer turn) rejects ready; the swap still happens.
+    t.ready.catch(() => {});
+    t.finished.finally(() => {
+      if (transition !== t) return;
       transition = undefined;
       delete root.dataset.turn;
+      root.removeAttribute('data-turn-quick');
+      root.style.removeProperty('--turn-from');
     });
   };
   let transition: ViewTransition | undefined;
   const smooth = (): ScrollBehavior => (still.matches ? 'instant' : 'smooth');
+
+  // d and u: native smooth scroll starts abruptly, so this eases in and out over the same ~half
+  // second. A press mid-glide extends to the new target; a wheel or touch takes over.
+  let glideTo = 0;
+  let glideFrame = 0;
+  const stopGlide = () => {
+    cancelAnimationFrame(glideFrame);
+    glideFrame = 0;
+  };
+  const glide = (dy: number) => glideTop((glideFrame ? glideTo : scrollY) + dy);
+  const glideTop = (top: number, ms = GLIDE_MS) => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    glideTo = Math.max(0, Math.min(max, top));
+    if (still.matches) return void window.scrollTo({ top: glideTo, behavior: 'instant' });
+    stopGlide();
+    const from = scrollY;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / ms);
+      const e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+      window.scrollTo({ top: from + (glideTo - from) * e, behavior: 'instant' });
+      glideFrame = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    glideFrame = requestAnimationFrame(step);
+  };
+  addEventListener('wheel', stopGlide, { passive: true });
+  addEventListener('touchstart', stopGlide, { passive: true });
 
   const keepInView = (li: HTMLLIElement) => {
     if (li.hidden || !list.offsetParent) return;
@@ -103,10 +167,10 @@ export function initBlog() {
   const step = (dir: Dir) => {
     const order = visible();
     if (!order.length) return;
-    const at = order.indexOf(current);
+    const at = order.indexOf(target);
     if (at !== -1) return go(order[Math.max(0, Math.min(order.length - 1, at + dir))]);
     const sorted = [...order].sort((a, b) => a - b);
-    go(dir === 1 ? (sorted.find((i) => i > current) ?? sorted.at(-1)!) : (sorted.findLast((i) => i < current) ?? sorted[0]));
+    go(dir === 1 ? (sorted.find((i) => i > target) ?? sorted.at(-1)!) : (sorted.findLast((i) => i < target) ?? sorted[0]));
   };
 
   // Reading progress of the shown post. Rows keep the furthest point reached.
@@ -140,7 +204,8 @@ export function initBlog() {
     pull = Math.max(0, Math.min(1, value));
     pullDir = dir;
     turns[dir].style.setProperty('--fill', String(pull));
-    feed.style.setProperty('--pull-up', String(dir === -1 ? pull : 0));
+    // On the shared parent: on phones the top bar moves aside as the previous turn comes in.
+    blog.style.setProperty('--pull-up', String(dir === -1 ? pull : 0));
   }
 
   const add = (amount: number, dir: Dir) => {
@@ -209,21 +274,29 @@ export function initBlog() {
         li.hidden = false;
         const card = li.querySelector<HTMLElement>('.card')!;
         card.querySelector('.card-title')!.textContent = card.dataset.title!;
+        card.querySelector<HTMLElement>('.card-quote')!.hidden = true;
         card.removeAttribute('data-cursor');
         list.append(li);
       }
       empty.hidden = true;
       return;
     }
+    // A title, tag or date match outranks a body-only one; a body match breaks ties.
     const hits = items
       .map((li) => {
         const card = li.querySelector<HTMLElement>('.card')!;
-        return { li, card, hit: fuzzy(q, card.dataset.hay!) };
+        const head = fuzzy(q, card.dataset.hay!);
+        const said = quote(q, text[card.dataset.id!] ?? []);
+        const hit = head || said ? { score: (head?.score ?? 0) + (said ? 0.5 : 0), hits: head?.hits ?? [] } : null;
+        return { li, card, hit, said };
       })
       .sort((a, b) => (b.hit?.score ?? -Infinity) - (a.hit?.score ?? -Infinity));
-    for (const { li, card, hit } of hits) {
+    for (const { li, card, hit, said } of hits) {
       li.hidden = !hit;
       highlight(card.querySelector('.card-title')!, card.dataset.title!, hit?.hits ?? []);
+      const line = card.querySelector<HTMLElement>('.card-quote')!;
+      line.hidden = !said;
+      if (said) highlight(line, said.text, said.hits);
       list.append(li);
     }
     empty.hidden = hits.some((h) => h.hit);
@@ -273,12 +346,26 @@ export function initBlog() {
   });
 
   feed.addEventListener('click', (e) => {
+    const jump = (e.target as Element).closest<HTMLAnchorElement>('.prose a[href^="#"]');
+    if (jump && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return footnote(e, jump);
     const tag = (e.target as Element).closest<HTMLElement>('[data-tag]')?.dataset.tag;
     if (!tag) return;
     input.value = tag;
     filter();
     input.focus();
   });
+
+  // Footnote refs and back-links glide to their target, landing a third of the way down so the
+  // eye has context, and take longer over longer distances. The URL keeps naming the post.
+  const footnote = (e: MouseEvent, a: HTMLAnchorElement) => {
+    const target = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    if (!target || !posts[current].contains(target)) return;
+    e.preventDefault();
+    const top = target.getBoundingClientRect().top + scrollY - innerHeight / 3;
+    glideTop(top, Math.min(900, Math.max(GLIDE_MS, 300 + Math.abs(top - scrollY) / 4)));
+    if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+  };
 
   // A link to another post, or to an id inside one, opens that post.
   addEventListener('hashchange', () => openHash(true));
@@ -323,9 +410,9 @@ export function initBlog() {
         return () => {};
       }
       case 'd':
-        return () => scrollBy({ top: innerHeight / 2, behavior: smooth() });
+        return () => glide(innerHeight / 2);
       case 'u':
-        return () => scrollBy({ top: -innerHeight / 2, behavior: smooth() });
+        return () => glide(-innerHeight / 2);
       // At an end of the post, the scrolling keys pull the turn button a third of the way per press.
       case 'ArrowDown':
       case 'PageDown':
@@ -348,8 +435,11 @@ export function initBlog() {
   };
 
   const searchKeys = (e: KeyboardEvent) => {
-    const down = e.key === 'ArrowDown' || (e.ctrlKey && (e.key === 'n' || e.key === 'j'));
-    const up = e.key === 'ArrowUp' || (e.ctrlKey && (e.key === 'p' || e.key === 'k'));
+    // Cmd or Ctrl with j/k (vim) or n/p (emacs). Cmd-N would open a window, so n/p stay Ctrl only.
+    const key = e.key.toLowerCase();
+    const mod = e.ctrlKey || e.metaKey;
+    const down = e.key === 'ArrowDown' || (mod && key === 'j') || (e.ctrlKey && key === 'n');
+    const up = e.key === 'ArrowUp' || (mod && key === 'k') || (e.ctrlKey && key === 'p');
     if (down || up) {
       e.preventDefault();
       const rows = ([...list.children] as HTMLLIElement[]).filter((li) => !li.hidden).map((li) => li.querySelector<HTMLElement>('.card')!);
