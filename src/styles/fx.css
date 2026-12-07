@@ -99,20 +99,33 @@ html.fx-dark {
   grid-area: 1 / 1;
   -webkit-text-fill-color: transparent;
 }
-.fx-runes .fx-ch[data-r]::after {
-  content: attr(data-r);
+.fx-rune {
   grid-area: 1 / 1;
   display: flex;
   justify-content: center;
   width: 0;
-  font-family: 'Noto Sans Runic', sans-serif;
-  font-weight: 400;
-  -webkit-text-fill-color: currentColor;
+}
+/* 0.06 maps the S stroke (33.33 at wght 400) to 2 units in the 20-unit rune box. */
+.fx-rune svg,
+.fx-rune-float svg {
+  display: block;
+  width: 0.6em;
+  height: 1em;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: calc(var(--stroke) * 0.06);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fx-rune svg {
+  height: 0.7em;
+  width: 0.42em;
 }
 .fx-runes .fx-ch.on > .fx-l {
   -webkit-text-fill-color: currentColor;
 }
-.fx-runes .fx-ch.on::after {
+.fx-runes .fx-ch.on > .fx-rune {
   visibility: hidden;
 }
 .fx-runes :is(.name, .lede, .about-title, .about) {
@@ -122,7 +135,6 @@ html.fx-dark {
   position: fixed;
   z-index: 5;
   pointer-events: none;
-  font-family: 'Noto Sans Runic', sans-serif;
   font-size: 1.25rem;
   color: var(--forest);
   animation: rune-rise 2.6s var(--ease-out) forwards;
