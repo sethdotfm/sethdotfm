@@ -499,9 +499,16 @@ export class OrbitScene {
   }
 
   // Degrees, in the page's sense: positive yaw turns the near side right, positive pitch tips it up.
+  // Content offset in its own (rotated) frame, so the orbit always pivots on the view's center.
+  pan = new THREE.Vector3();
+  // Screen px; one world unit is one px at the pivot's depth.
+  panBy(dx: number, dy: number) {
+    this.pan.add(new THREE.Vector3(dx, -dy, 0).applyQuaternion(this.pivot.quaternion.clone().invert()));
+  }
+
   render(yaw: number, pitch: number) {
     if (this.disposed) return;
-    this.content.position.set(-scrollX, scrollY, 0);
+    this.content.position.set(-scrollX, scrollY, 0).add(this.pan);
     this.pivot.rotation.set(THREE.MathUtils.degToRad(-pitch), THREE.MathUtils.degToRad(yaw), 0);
     this.renderer.render(this.scene, this.camera);
   }

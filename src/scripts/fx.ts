@@ -219,7 +219,6 @@ let yaw = 0;
 let pitch = 0;
 let vel = { yaw: 0, pitch: 0 };
 let dragging = false;
-let last = { x: 0, y: 0 };
 let spinFrame = 0;
 let rebuildFrame = 0;
 
@@ -247,19 +246,37 @@ const coast = () => {
   render();
   if (Math.abs(vel.yaw) + Math.abs(vel.pitch) > 0.02) spinFrame = requestAnimationFrame(coast);
 };
+// Left drag orbits; right or middle drag pans. Pointer lock lets a drag run past the screen
+// edge; where it's refused (touch, or Chrome's cooldown after Esc) capture still tracks it.
+let drag: 'orbit' | 'pan' | null = null;
 const onOrbitDown = (e: PointerEvent) => {
   if ((e.target as Element).closest('input, a, .axis, .fx')) return;
+  if (e.button > 2) return;
+  e.preventDefault();
+  drag = e.button === 0 ? 'orbit' : 'pan';
   dragging = true;
   cancelAnimationFrame(spinFrame);
-  last = { x: e.clientX, y: e.clientY };
   vel = { yaw: 0, pitch: 0 };
   root.classList.add('fx-orbit-dragging');
+  const target = e.target as Element;
+  target.setPointerCapture?.(e.pointerId);
+  if (e.pointerType === 'mouse') {
+    try {
+      Promise.resolve(document.documentElement.requestPointerLock()).catch(() => {});
+    } catch {
+      /* unsupported */
+    }
+  }
 };
 const onOrbitMove = (e: PointerEvent) => {
   if (!dragging) return;
-  const dx = e.clientX - last.x;
-  const dy = e.clientY - last.y;
-  last = { x: e.clientX, y: e.clientY };
+  const dx = e.movementX;
+  const dy = e.movementY;
+  if (drag === 'pan') {
+    stage?.panBy(dx, dy);
+    render();
+    return;
+  }
   yaw += dx * 0.25;
   pitch = Math.max(-60, Math.min(60, pitch - dy * 0.25));
   // Release speed in deg per frame, capped so a flick spins rather than blurs.
@@ -271,13 +288,27 @@ const onOrbitUp = () => {
   if (!dragging) return;
   dragging = false;
   root.classList.remove('fx-orbit-dragging');
-  if (!still) spinFrame = requestAnimationFrame(coast);
+  if (document.pointerLockElement) document.exitPointerLock();
+  if (drag === 'orbit' && !still) spinFrame = requestAnimationFrame(coast);
+  drag = null;
+};
+// Esc drops the lock without a pointerup.
+const onLockChange = () => {
+  if (!document.pointerLockElement) onOrbitUp();
+};
+// Windows and Linux start autoscroll from the middle button's mousedown.
+const onOrbitMouseDown = (e: MouseEvent) => {
+  if (e.button === 1 && !(e.target as Element).closest('input, a, .axis, .fx')) e.preventDefault();
+};
+const onOrbitMenu = (e: MouseEvent) => {
+  if (!(e.target as Element).closest('input, a, .axis, .fx')) e.preventDefault();
 };
 const onOrbitReset = (e: MouseEvent) => {
   if ((e.target as Element).closest('input, a, .axis, .fx')) return;
   cancelAnimationFrame(spinFrame);
   yaw = 0;
   pitch = 0;
+  stage?.pan.set(0, 0, 0);
   render();
 };
 
@@ -298,6 +329,9 @@ const orbit: Effect = {
     addEventListener('pointerup', onOrbitUp);
     addEventListener('pointercancel', onOrbitUp);
     addEventListener('dblclick', onOrbitReset);
+    addEventListener('contextmenu', onOrbitMenu);
+    addEventListener('mousedown', onOrbitMouseDown);
+    document.addEventListener('pointerlockchange', onLockChange);
     addEventListener('scroll', render, { passive: true });
     addEventListener('resize', rebuild);
     document.getElementById('weight')?.addEventListener('input', reweight);
@@ -311,6 +345,11 @@ const orbit: Effect = {
     removeEventListener('pointerup', onOrbitUp);
     removeEventListener('pointercancel', onOrbitUp);
     removeEventListener('dblclick', onOrbitReset);
+    removeEventListener('contextmenu', onOrbitMenu);
+    removeEventListener('mousedown', onOrbitMouseDown);
+    document.removeEventListener('pointerlockchange', onLockChange);
+    if (document.pointerLockElement) document.exitPointerLock();
+    drag = null;
     removeEventListener('scroll', render);
     removeEventListener('resize', rebuild);
     document.getElementById('weight')?.removeEventListener('input', reweight);
