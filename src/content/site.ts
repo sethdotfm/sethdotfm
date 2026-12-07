@@ -1,11 +1,11 @@
-/** A run of the intro: plain text, or a link. `quiet` is the secondary link style; a link
-    with no href keeps its look but goes nowhere (an <a> without href isn't a link). */
+/** One run of the intro: plain text or a link. `quiet` selects the secondary link style. A link with
+    no href looks the same but goes nowhere, because an <a> without href is not a link. */
 export type Part = string | { text: string; href?: string; quiet?: boolean };
 const link = (text: string, href?: string, opts: { quiet?: boolean } = {}): Part => ({ text, href, ...opts });
 
 export const site = {
   name: 'Seth Williams',
-  // PLACEHOLDER: the showtime post isn't written yet, so its link has no href.
+  // PLACEHOLDER: the showtime post does not exist yet, so its link has no href.
   intro: [
     'Broadcast Engineer at ',
     link('MeyerPro', 'https://meyerproinc.com'),
@@ -15,9 +15,9 @@ export const site = {
     link('making AI technology safe for showtime', undefined, { quiet: true }),
     '.',
   ] as Part[],
-  // `label` is the icon's accessible name; `icon` is one of ContactIcon's names.
+  // `label` is the accessible name of the icon.
   contacts: [
-    // Email stays first.
+    // Keep email first.
     { label: 'Email', icon: 'mail', value: 'me@seth.fm', href: 'mailto:me@seth.fm' },
     { label: 'GitHub', icon: 'github', value: 'github.com/sethdotfm', href: 'https://github.com/sethdotfm' },
     { label: 'LinkedIn', icon: 'linkedin', value: 'linkedin.com/in/sethdotfm', href: 'https://www.linkedin.com/in/sethdotfm' },

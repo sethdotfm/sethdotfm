@@ -1,5 +1,5 @@
-// Effects never touch the sliders, so the visitor can always slide back.
-// orbit.ts loads three.js with a dynamic import, so only the orbit stop pays for it.
+// Effects do not change the sliders, so the visitor can always move back.
+// orbit.ts loads three.js with a dynamic import, so only the orbit stop loads it.
 import type { Effect } from './effect';
 import { effects, type EffectKey } from './effect-list';
 import { EASE_OUT, still } from './motion';
@@ -17,8 +17,8 @@ const behaviors: Partial<Record<EffectKey, Effect>> = {
   orbit,
 };
 
-// Firefox refilters the pixel blocks on every frame of a color fade, so around pixel the old
-// background fades out on its own layer instead and the colors underneath switch at once.
+// Firefox filters the pixel blocks again on each frame of a color fade. Near the pixel stop, the old
+// background fades out on a separate layer, and the colors below it change immediately.
 const switchUnderLayer = (swap: () => void) => {
   const from = getComputedStyle(root).backgroundColor;
   root.classList.add('fx-snap');
@@ -36,7 +36,7 @@ const switchUnderLayer = (swap: () => void) => {
 export function initFx() {
   const fx = document.getElementById('fx') as HTMLInputElement | null;
   if (!fx) return;
-  // The page's inline script orders the stops, since 'none' lands somewhere new on each load.
+  // The inline script in the page sets the order of the stops, because 'none' moves on each load.
   const stops = (fx.dataset.stops ?? 'none').split(' ') as EffectKey[];
   let current: EffectKey = 'none';
   let active: AbortController | null = null;

@@ -2,10 +2,10 @@ import type { Effect } from './effect';
 import { restoreText, splitChars, textTargets } from './split-text';
 
 let chars: HTMLElement[] = [];
-// Resting centers in page coordinates. Measured with no transforms applied, so a letter's push
-// is figured from where it sits, not where it has been pushed to.
+// Resting centers in page coordinates. measure() clears the transforms first, so each push starts
+// from the resting position of the letter, not from its pushed position.
 let homes: { x: number; y: number }[] = [];
-// No pointer: far enough that nothing is in reach.
+// No pointer. The value is far enough away that no letter is in range.
 const AWAY = { x: -1e4, y: -1e4 };
 let pointer = AWAY;
 let frame = 0;
@@ -20,7 +20,7 @@ const measure = () => {
 
 const tick = () => {
   frame = 0;
-  // px: how far the pointer reaches, how far a letter flees, how far it may turn.
+  // Pointer range in px. A letter moves up to 34px and turns up to 25deg.
   const reach = 140;
   const px = pointer.x + scrollX;
   const py = pointer.y + scrollY;
@@ -46,7 +46,7 @@ export const scatter: Effect = {
       measure();
       queue();
     };
-    // The weight slider reflows the name, so its letters move too.
+    // The weight slider changes the layout of the name, so its letters move too.
     addEventListener('resize', remeasure, { signal });
     document.getElementById('weight')?.addEventListener('input', remeasure, { signal });
     addEventListener(

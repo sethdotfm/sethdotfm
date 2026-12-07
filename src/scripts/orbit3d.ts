@@ -1,12 +1,12 @@
-// Orbit's 3D scene. Every glyph, rule and the S are extruded solids placed where the page
-// draws them, so at rest the canvas matches the page and only the depth is new.
+// The 3D scene for the orbit effect. Every glyph, rule and the S is an extruded solid at its position
+// on the page. At rest the canvas looks the same as the page, and only the depth is new.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import opentype from 'opentype.js';
 import { union } from 'polygon-clipping';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 
-// opentype.js ships no types; this covers what the file uses.
+// opentype.js has no types. These types cover only what this file uses.
 type PathCommand =
   | { type: 'M' | 'L'; x: number; y: number }
   | { type: 'C'; x1: number; y1: number; x2: number; y2: number; x: number; y: number }
@@ -23,8 +23,8 @@ type Font = {
   };
 };
 
-// The page's variable fonts as TTF (see scripts/build-orbit-fonts.mjs), so 3D text gets the
-// exact weight and optical size the browser drew.
+// The page's variable fonts as TTF (scripts/build-orbit-fonts.mjs), so 3D text uses the same weight
+// and optical size that the browser used.
 import serifUrl from '../assets/orbit/source-serif-4.ttf?url';
 import sansUrl from '../assets/orbit/hanken-grotesk.ttf?url';
 
@@ -40,8 +40,8 @@ function loadFont(family: 'source-serif-4' | 'hanken-grotesk'): Promise<Font> {
   return p;
 }
 
-// Axis values the browser used: weight from the computed style, and with optical sizing on,
-// opsz from the font size in CSS px. Clamped to what the font offers.
+// The axis values that the browser used: weight from the computed style and, with optical sizing on,
+// opsz from the font size in CSS px. Each value is clamped to the range of the font.
 function axesFor(font: Font, cs: CSSStyleDeclaration, size: number) {
   const out: Record<string, number> = {};
   for (const a of font.tables.fvar?.axes ?? []) {
@@ -53,21 +53,19 @@ function axesFor(font: Font, cs: CSSStyleDeclaration, size: number) {
   return out;
 }
 
-/* ---------- geometry ---------- */
-
-// Extruded pieces split by face: caps (front and back) and sides, so the front can be flat
-// page color and the sides lit.
+// Extruded pieces, split by face: caps (front and back) and sides. The front can then use the flat
+// page color, and the sides can have lighting.
 type Pieces = { caps: THREE.BufferGeometry; sides: THREE.BufferGeometry };
 
-// Front face at z = 0, back at -depth, sides on the exact outline. The rounded edge insets
-// both faces by up to `rimXY` (shape units) and curves out to the outline over `rimZ` px.
-// The faces reuse the exact outline's triangulation with their corners moved, so nothing is
-// re-triangulated, and corner moves are capped so sharp serifs can't spike. Every move lives
-// in `rimOffset`, which the shader scales by the lift.
+// The front face is at z = 0, the back face at -depth, and the sides are on the exact outline. The
+// rounded edge moves both faces in by up to `rimXY` (shape units) and curves out to the outline over
+// `rimZ` px. The faces reuse the triangulation of the exact outline with the corners moved, so no new
+// triangulation occurs. A limit on corner moves stops spikes at sharp serifs. All moves are in
+// `rimOffset`, and the shader multiplies them by the lift.
 const RIM_STEPS = 3;
 const MITER_LIMIT = 2;
 
-// Per-vertex outward direction for a loop wound with the solid on its right.
+// The outward direction at each vertex, for a loop with the solid on its right.
 function loopNormals(loop: THREE.Vector2[]) {
   const n = loop.length;
   const edge = loop.map((p, i) => {
@@ -91,7 +89,7 @@ function loopNormals(loop: THREE.Vector2[]) {
 function solid(shapes: THREE.Shape[], curveSegments: number, depth: number, rimXY: number, rimZ: number): Pieces {
   const rim = rimZ >= 0.6;
   const inset = rim ? rimXY : 0;
-  // Profile from front to back: [inward inset, z, normal outward part, normal z part].
+  // Profile from front to back: [inset, z, outward normal part, normal z part].
   const profile: [number, number, number, number][] = [];
   if (rim) {
     for (let k = 0; k <= RIM_STEPS; k++) {
@@ -122,8 +120,8 @@ function solid(shapes: THREE.Shape[], curveSegments: number, depth: number, rimX
       if (out.length > 1 && out[0].distanceToSquared(out[out.length - 1]) < 1e-8) out.pop();
       return out;
     };
-    // Outer clockwise and holes counter-clockwise, as triangulateShape expects; then the
-    // solid lies to the right of travel on every loop and (-dy, dx) points out of it.
+    // The outer loop is clockwise and holes are counter-clockwise, as triangulateShape expects. Thus
+    // the solid is on the right of each loop, and (-dy, dx) points out of it.
     let outer = clean(rawOuter);
     if (outer.length < 3) continue;
     if (!THREE.ShapeUtils.isClockWise(outer)) outer = outer.reverse();
@@ -153,7 +151,7 @@ function solid(shapes: THREE.Shape[], curveSegments: number, depth: number, rimX
         for (let k = 0; k < profile.length - 1; k++) {
           const [o0, z0, s0, c0] = profile[k];
           const [o1, z1, s1, c1] = profile[k + 1];
-          // Wound so the face points out of the solid.
+          // This winding makes the face point out of the solid.
           tri(sides, [v(i, o0, z0), v(j, o0, z0), v(i, o1, z1)], [nn(s0, c0), nn(s0, c0), nn(s1, c1)]);
           tri(sides, [v(j, o0, z0), v(j, o1, z1), v(i, o1, z1)], [nn(s0, c0), nn(s1, c1), nn(s1, c1)]);
         }
@@ -169,13 +167,13 @@ function solid(shapes: THREE.Shape[], curveSegments: number, depth: number, rimX
   };
   return { caps: make(caps), sides: make(sides) };
 }
-// Fillet radius in px: subtle, and small enough that hairlines don't fold over.
+// Fillet radius in px. It is small, so hairlines do not fold over.
 const filletFor = (depth: number, size: number) => Math.min(depth * 0.06, size * 0.01);
 
 const unitSquare = solid([new THREE.Shape().moveTo(-0.5, -0.5).lineTo(0.5, -0.5).lineTo(0.5, 0.5).lineTo(-0.5, 0.5)], 1, 1, 0, 0);
 
-// Moves each vertex by its rim offset times the scene's lift, so at lift 0 the faces are
-// exactly the page's.
+// The shader moves each vertex by its rim offset times the lift of the scene. At lift 0, the faces
+// are the same as the page.
 export const liftUniform = { value: 1 };
 function withRim(material: THREE.Material) {
   material.onBeforeCompile = (shader) => {
@@ -201,12 +199,12 @@ const inside = ([x, y]: [number, number], poly: Ring) => {
   return hit;
 };
 
-// Which rings are solids is the one step the inputs disagree on. Variable-font contours
-// overlap (a W is two crossing Vs), so containment parity can call a solid a hole there and
-// glyphs classify by winding. Traced loops and icon paths don't overlap, so parity is right.
+// The inputs differ only in how they find solids. Variable-font contours overlap (a W is two Vs
+// that cross), so containment parity can find a hole where there is a solid. Thus glyphs use
+// winding. Traced loops and icon paths do not overlap, so parity is correct for them.
 type SolidRule = 'winding' | 'evenOdd';
 
-// Each solid with the rings it holds, every hole owned by the smallest solid around it.
+// Each solid with the rings it contains. Each hole goes to the smallest solid around it.
 function nestRings(rings: Ring[], rule: SolidRule): Ring[][] {
   if (!rings.length) return [];
   const areas = rings.map(signedArea);
@@ -223,8 +221,8 @@ function nestRings(rings: Ring[], rule: SolidRule): Ring[][] {
   return solids.map((s) => [s.r, ...s.holes]);
 }
 
-// `merge` unions overlapping polygons into clean outlines; polygon-clipping can throw on
-// degenerate input, and the unmerged outlines still draw.
+// `merge` joins overlapping polygons into clean outlines. polygon-clipping can throw on degenerate
+// input, and the outlines that are not joined still draw correctly.
 function polysToShapes(polys: Ring[][], merge: boolean): THREE.Shape[] {
   if (!polys.length) return [];
   let out = polys;
@@ -232,7 +230,7 @@ function polysToShapes(polys: Ring[][], merge: boolean): THREE.Shape[] {
     try {
       out = union(polys[0], ...polys.slice(1)) as Ring[][];
     } catch {
-      /* keep unmerged */
+      /* Use the outlines as they are. */
     }
   }
   return out.map(([outer, ...holes]) => {
@@ -250,11 +248,11 @@ function glyphShapes(sp: THREE.ShapePath): THREE.Shape[] {
 }
 
 const glyphCache = new WeakMap<Font, Map<string, Pieces | null>>();
-// x and y in font units (y up, origin at the pen on the baseline); z in px, front at 0.
+// x and y in font units (y up, origin at the pen position on the baseline). z in px, front at 0.
 function glyphPieces(font: Font, ch: string, size: number, depth: number, variation: Record<string, number>): Pieces | null {
   let byChar = glyphCache.get(font);
   if (!byChar) glyphCache.set(font, (byChar = new Map()));
-  // Sliding the weight makes a new outline per step; drop the lot now and then.
+  // Each weight step makes new outlines, so clear the cache when it gets large.
   if (byChar.size > 4000) byChar.clear();
   const key = `${ch} ${size.toFixed(2)} ${depth} ${JSON.stringify(variation)}`;
   if (byChar.has(key)) return byChar.get(key)!;
@@ -278,8 +276,6 @@ function glyphPieces(font: Font, ch: string, size: number, depth: number, variat
   return pieces;
 }
 
-/* ---------- reading the page ---------- */
-
 const swatch = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
 function cssColor(value: string) {
   swatch.clearRect(0, 0, 1, 1);
@@ -289,7 +285,7 @@ function cssColor(value: string) {
   return { color: new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace), visible: a > 0 };
 }
 
-// applyMatrix4 leaves custom attributes alone; the rim offset needs the same x/y transform.
+// applyMatrix4 does not change custom attributes. The rim offset needs the same x/y transform.
 function transformRim(geo: THREE.BufferGeometry, m: THREE.Matrix4) {
   const rim = geo.getAttribute('rimOffset') as THREE.BufferAttribute;
   const e = m.elements;
@@ -318,13 +314,13 @@ class LayerBuilder {
     b.caps.push(transformRim(pieces.caps.clone().applyMatrix4(m), m));
     b.sides.push(transformRim(pieces.sides.clone().applyMatrix4(m), m));
   }
-  // Client-space rectangle as a solid slab.
+  // A client-space rectangle as a solid slab.
   rect(left: number, top: number, w: number, h: number, colorCss: string) {
     if (w <= 0 || h <= 0) return;
     const [x, y] = this.toWorld(left + w / 2, top + h / 2);
     this.add(unitSquare, colorCss, this.place(x, y, w, h));
   }
-  // For pieces already at the layer's depth (glyphs): scales x and y only.
+  // For pieces that are already at the depth of the layer (glyphs).
   placeFlat(x: number, y: number, s: number) {
     return new THREE.Matrix4().makeTranslation(x, y, 0).multiply(new THREE.Matrix4().makeScale(s, s, 1));
   }
@@ -378,9 +374,9 @@ async function addText(el: Element, layer: LayerBuilder) {
       range.setEnd(node, i + 1);
       const r = range.getClientRects()[0];
       if (!r || r.width < 0.5) continue;
-      // The inline box spans ascender to descender, so the baseline sits at that ratio.
+      // The inline box goes from ascender to descender, so the baseline is at that ratio.
       const baseline = r.top + r.height * ascent;
-      // `hyphens: auto` draws its hyphen without putting one in the text.
+      // `hyphens: auto` draws a hyphen that is not in the text.
       if (prev && prev.i === i - 1 && r.top > prev.top + size / 2 && /\p{L}/u.test(ch) && /\p{L}/u.test(node.data[i - 1])) {
         const dash = glyphPieces(font, '-', size, layer.depth, variation);
         if (dash) {
@@ -419,7 +415,7 @@ function addBorders(el: Element, layer: LayerBuilder) {
   }
 }
 
-// Marching squares over an alpha raster: closed contours at `level`, in raster px.
+// Marching squares on an alpha raster. Returns closed contours at `level`, in raster px.
 function contours(alpha: Uint8ClampedArray, w: number, h: number, level: number): [number, number][][] {
   const at = (x: number, y: number) => alpha[(y * w + x) * 4 + 3];
   const hEdge = (x: number, y: number) => y * w + x;
@@ -480,19 +476,19 @@ function contours(alpha: Uint8ClampedArray, w: number, h: number, level: number)
   return out;
 }
 
-// Small filled SVGs (the contact icons), extruded like glyphs.
+// Small filled SVGs (the contact icons), extruded as glyphs are.
 function addIcons(el: Element, layer: LayerBuilder) {
   for (const svg of el.querySelectorAll('svg')) {
     const ctm = svg.getScreenCTM();
     if (!ctm) continue;
-    // Parse without the viewBox; getScreenCTM maps user units to the screen.
+    // Parse without the viewBox. getScreenCTM converts user units to screen units.
     const data = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg">${svg.innerHTML}</svg>`);
     const color = getComputedStyle(svg).color;
     const toScreen = (v: THREE.Vector2) => {
       const p = new DOMPoint(v.x, v.y).matrixTransform(ctm);
       return toV(layer.toWorld(p.x, p.y));
     };
-    // Nest per path, then union across paths, since the envelope's flap overlaps its frame.
+    // Nest the rings of each path, then join all paths, because the flap of the envelope overlaps its frame.
     const polys = data.paths.flatMap((path) =>
       nestRings(
         path.subPaths
@@ -509,8 +505,8 @@ function addIcons(el: Element, layer: LayerBuilder) {
   }
 }
 
-// The S, built the way the page draws it: stroke, blur, threshold (the #s-smooth filter, which
-// rounds the creases heavy strokes form), then the outline traced and extruded.
+// The S, made the same way as on the page: stroke, blur and threshold (the #s-smooth filter, which
+// rounds the creases of heavy strokes). This class then traces and extrudes the outline.
 class Stroke {
   group = new THREE.Group();
   private caps: THREE.Mesh;
@@ -535,12 +531,12 @@ class Stroke {
     const paths = [...this.svg.querySelectorAll('path')];
     const ctm = paths[0]?.getScreenCTM();
     if (!ctm) return;
-    // Chrome reports the var()-driven width as `calc(26.1px)`.
+    // Chrome gives the width from var() as `calc(26.1px)`.
     const width = parseFloat(getComputedStyle(paths[0]).strokeWidth.match(/[\d.]+/)?.[0] ?? '0');
-    // Keep in step with the page: the slider script sets this blur from the stroke.
+    // The slider script sets this blur from the stroke.
     const sigma = parseFloat(this.svg.querySelector('#s-smooth-blur')?.getAttribute('stdDeviation') ?? '0');
     const unit = Math.hypot(ctm.a, ctm.b);
-    // One raster px per CSS px is enough: the contour interpolates the blurred edge below a pixel.
+    // One raster px for each CSS px is sufficient, because the contour interpolates the blurred edge.
     const box = this.svg.getBoundingClientRect();
     const pad = (width / 2 + sigma * 3) * unit + 4;
     const left = box.left - pad;
@@ -560,7 +556,7 @@ class Stroke {
     const soft = this.soft.getContext('2d', { willReadFrequently: true })!;
     soft.filter = sigma ? `blur(${sigma * unit}px)` : 'none';
     soft.drawImage(this.ink, 0, 0);
-    // The filter's alpha ramp (slope 40, intercept -19.5) crosses one half at a = 0.4875.
+    // The alpha ramp of the filter (slope 40, intercept -19.5) crosses one half at a = 0.4875.
     const loops = contours(soft.getImageData(0, 0, w, h).data, w, h, 0.4875 * 255).map((loop) =>
       loop.map(([x, y]) => this.layer.toWorld(left + x, top + y)),
     );
@@ -573,7 +569,7 @@ class Stroke {
     this.sides.geometry = pieces.sides;
   }
 }
-// Each link's line boxes in layer coordinates, padded a little so thin text is easy to hit.
+// The line boxes of each link in layer coordinates. A small pad makes thin text easier to hit.
 type LinkBox = { a: HTMLAnchorElement; boxes: [number, number, number, number][] };
 function linkBoxes(el: Element, toWorld: (x: number, y: number) => [number, number]): LinkBox[] {
   const pad = 3;
@@ -588,8 +584,6 @@ function linkBoxes(el: Element, toWorld: (x: number, y: number) => [number, numb
   }));
 }
 
-/* ---------- scene ---------- */
-
 export type OrbitLayer = { el: Element; z: number; depth: number };
 
 export class OrbitScene {
@@ -602,7 +596,7 @@ export class OrbitScene {
   disposed = false;
   private building = 0;
 
-  // `perspective` is the camera distance in px, so z = 0 lands on the page's own pixels.
+  // `perspective` is the camera distance in px, so z = 0 is on the page's own pixels.
   constructor(
     private layers: OrbitLayer[],
     private perspective = 1400,
@@ -634,14 +628,14 @@ export class OrbitScene {
   private strokes: Stroke[] = [];
   private view = { w: 0, h: 0, sx: 0, sy: 0 };
 
-  // Rebuilds from the page's current layout, all layers or just `only`; overlapping calls
-  // keep only the latest.
+  // Builds again from the current page layout, for all layers or only `only`. If calls overlap, only
+  // the latest one completes.
   async rebuild(only?: Element[]) {
     const ticket = ++this.building;
     if (!only) this.view = { w: innerWidth, h: innerHeight, sx: scrollX, sy: scrollY };
     const { w, h, sx, sy } = this.view;
-    // World: document px, y up, offset so the viewport center is the origin at scroll 0.
-    // render() shifts the content by the live scroll.
+    // World units: document px, y up, with the viewport center at the origin at scroll 0.
+    // render() moves the content by the current scroll.
     const toWorld = (x: number, y: number): [number, number] => [x + sx - w / 2, -(y + sy) + h / 2];
     const fresh = new Map<Element, THREE.Group>();
     const strokes: Stroke[] = [];
@@ -678,7 +672,7 @@ export class OrbitScene {
     if (w !== this.renderer.domElement.clientWidth || h !== this.renderer.domElement.clientHeight) this.size(w, h);
   }
 
-  // The weight slider moves only the S's width and the name's glyphs.
+  // The weight slider changes only the width of the S and the glyphs of the name.
   async reweight() {
     for (const s of this.strokes) s.update();
     await this.rebuild(this.layers.filter(({ el }) => el.matches('.name')).map(({ el }) => el));
@@ -695,7 +689,7 @@ export class OrbitScene {
   }
 
   private ray = new THREE.Raycaster();
-  // The link under a client point: the nearest layer plane the ray crosses inside a link's box.
+  // The link at a client point: the nearest layer plane that the ray crosses in the box of a link.
   linkAt(x: number, y: number): HTMLAnchorElement | null {
     const canvas = this.renderer.domElement;
     this.ray.setFromCamera(new THREE.Vector2((x / canvas.clientWidth) * 2 - 1, 1 - (y / canvas.clientHeight) * 2), this.camera);
@@ -718,24 +712,24 @@ export class OrbitScene {
     return best;
   }
 
-  // Degrees, in the page's sense: positive yaw turns the near side right, positive pitch tips it up.
-  // Content offset in its own (rotated) frame, so the orbit always pivots on the view's center.
+  // Content offset in its own rotated frame, so the orbit always turns around the center of the view.
   pan = new THREE.Vector3();
-  // Screen px; one world unit is one px at the pivot's depth.
+  // In screen px. One world unit is one px at the depth of the pivot.
   panBy(dx: number, dy: number) {
     this.pan.add(new THREE.Vector3(dx, -dy, 0).applyQuaternion(this.pivot.quaternion.clone().invert()));
   }
 
-  // A layer shown as the flat page instead of in 3D, while keyboard focus is inside it.
+  // The layer that shows as the flat page, not in 3D, while it has keyboard focus.
   private flat: Element | null = null;
   showFlat(el: Element | null) {
     this.flat = el;
     for (const [layer, g] of this.built) g.visible = layer !== el;
   }
 
-  // 0 is the flat page (no depth, no thickness), 1 the full scene; eased in and out by orbit.ts.
+  // 0 is the flat page (no depth, no thickness) and 1 is the full scene. orbit.ts eases it in and out.
   lift = 1;
 
+  // Degrees, as on the page: positive yaw turns the near side right, and positive pitch tilts it up.
   render(yaw: number, pitch: number) {
     if (this.disposed) return;
     for (const g of this.content.children) {

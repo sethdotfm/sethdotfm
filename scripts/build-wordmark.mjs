@@ -1,12 +1,11 @@
-// Writes brand/ lockup SVGs with the name outlined, and the favicons in public/.
-// When to rerun: AGENTS.md.
+// AGENTS.md says when to run this script again.
 import { readFileSync, writeFileSync } from 'node:fs';
 import opentype from 'opentype.js';
 import sharp from 'sharp';
 import { S_PATHS, TIGHT_BOX } from '../src/brand/mark.mjs';
 
 const NAME = 'Seth Williams';
-// Hex of the OKLCH tokens in src/styles/global.css; keep in step.
+// sRGB hex of the OKLCH tokens in src/styles/global.css. Change these when the tokens change.
 const FOREST = '#264D35';
 const INK = '#1B1F1C';
 const PAPER = '#F0F2EF';
@@ -16,7 +15,7 @@ const fontFile = new URL('../node_modules/@fontsource/source-serif-4/files/sourc
 const buf = readFileSync(fontFile);
 const font = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
 
-// Same proportions as the site header: mark 2rem tall, name 1.25rem, gap 0.6rem.
+// The same ratios as the site header: the mark is 2rem tall, the name is 1.25rem and the gap is 0.6rem.
 const fontSize = 100;
 const markH = fontSize * 1.6;
 const gap = fontSize * 0.48;
@@ -39,7 +38,7 @@ writeFileSync('brand/wordmark.svg', lockup(FOREST, INK));
 writeFileSync('brand/wordmark-paper.svg', lockup(PAPER, PAPER));
 writeFileSync('brand/wordmark-ink.svg', lockup(INK, INK));
 
-// Favicon: heavier stroke so the mark survives 16px; paper tile so it reads on dark tab bars.
+// A thicker stroke keeps the mark legible at 16px. The paper tile keeps it visible on dark tab bars.
 const iconStroke = 52;
 const pad = 70;
 const side = MARK.h + pad * 2;
@@ -52,7 +51,7 @@ const png = (size) => sharp(Buffer.from(favicon)).resize(size, size).png().toBuf
 writeFileSync('public/apple-touch-icon.png', await png(180));
 writeFileSync('brand/s-mark-512.png', await png(512));
 
-// ICO container holding one 32px PNG.
+// An ICO file that contains one 32px PNG.
 const p32 = await png(32);
 const header = Buffer.alloc(22);
 header.writeUInt16LE(0, 0);

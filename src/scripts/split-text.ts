@@ -1,6 +1,4 @@
-// Shared by runes and scatter: per-letter spans, and the original markup back afterward.
-
-// Text-only targets; contacts stay real links in every effect.
+// Text only. The contact links stay real links in all effects.
 export const textTargets = () => [...document.querySelectorAll<HTMLElement>('.name, .lede')];
 
 const textNodes = (el: HTMLElement) => {
@@ -12,7 +10,7 @@ const textNodes = (el: HTMLElement) => {
 
 const originals = new Map<HTMLElement, string>();
 
-// Words stay unbreakable spans so line wrapping and justification still work.
+// Each word is one span that does not break, so line wrapping and justification continue to work.
 export const splitChars = (el: HTMLElement) => {
   const out: HTMLElement[] = [];
   originals.set(el, el.innerHTML);

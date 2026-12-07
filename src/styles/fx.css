@@ -1,4 +1,4 @@
-/* States for the unlabeled effects slider; src/scripts/fx.ts toggles `fx-<name>` on <html>. */
+/* States for the effects slider, which has no label. src/scripts/fx.ts adds `fx-<name>` to <html>. */
 
 @media (prefers-reduced-motion: no-preference) {
   .fx-target {
@@ -9,15 +9,15 @@ html {
   transition: background-color 500ms var(--ease-out), color 500ms var(--ease-out);
 }
 
-/* Pixels. Firefox draws SVG filters on the CPU: stacked on the S's own smoothing filter the
-   first frame stalls for hundreds of ms. The cells hide the rounded cusps anyway. */
+/* Firefox draws SVG filters on the CPU. With the S's smoothing filter below it, the first frame
+   stops for hundreds of ms. The pixel cells hide the rounded cusps, so the S drops its filter. */
 .fx-pixel .fx-target {
   filter: url(#fx-pixel);
 }
 .fx-pixel .specimen-mark g {
   filter: none;
 }
-/* Switches into and out of pixel snap the colors and fade the old background instead (fx.ts). */
+/* Changes into and out of pixel set the colors immediately and fade out the old background (fx.ts). */
 html.fx-snap {
   transition: none;
 }
@@ -28,7 +28,7 @@ html.fx-snap {
   pointer-events: none;
 }
 
-/* Dark: forest lifts to a pale sage so the mark and links hold contrast on near-black. */
+/* Forest becomes a pale sage, so the mark and links keep their contrast on near-black. */
 html.fx-dark {
   --paper: oklch(0.185 0.006 155);
   --forest: oklch(0.76 0.075 155);
@@ -38,12 +38,11 @@ html.fx-dark {
   color-scheme: dark;
 }
 
-/* Mirror */
 .fx-mirror .fx-target {
   transform: scaleX(-1);
 }
 
-/* Split: red and cyan plates that drift and now and then slip */
+/* Red and cyan plates that move slowly and sometimes jump. */
 @property --sx {
   syntax: '<length>';
   inherits: true;
@@ -83,7 +82,7 @@ html.fx-dark {
     --sx: 3px;
     --sy: -1px;
   }
-  /* The slip: a two-frame jump. */
+  /* The jump takes two frames. */
   50% {
     --sx: 11px;
     --sy: 2px;
@@ -102,8 +101,8 @@ html.fx-dark {
   }
 }
 
-/* Runes: letter and rune share one grid cell on a common baseline. The letter (hidden)
-   sets the width; the zero-width rune centers over it, so nothing reflows on hover. */
+/* The letter and the rune share one grid cell on one baseline. The hidden letter sets the width.
+   The rune has zero width and is centered on the letter, so the layout does not change on hover. */
 .fx-runes .fx-ch[data-r] {
   display: inline-grid;
   align-items: baseline;
@@ -119,8 +118,8 @@ html.fx-dark {
   justify-content: center;
   width: 0;
 }
-/* 0.06 maps the S stroke (33.33 at wght 400) to 2 units in the 20-unit rune box. Only the
-   name and the S follow the slider; other runes match their text's fixed weight. */
+/* 0.06 converts the S stroke (33.33 at wght 400) to 2 units in the 20-unit rune box. Only the name
+   and the S follow the slider. Other runes use the fixed weight of their text. */
 .fx-rune svg,
 .fx-rune-float svg {
   display: block;
@@ -172,7 +171,6 @@ html.fx-dark {
   }
 }
 
-/* Scatter */
 .fx-word {
   white-space: nowrap;
 }
@@ -186,17 +184,17 @@ html.fx-dark {
   }
 }
 
-/* Orbit: a WebGL copy of the page (see orbit3d.ts) stands in for the layers once it has drawn.
-   The sliders stay real so they keep working. */
+/* A WebGL copy of the page (orbit3d.ts) replaces the layers after it draws. The sliders stay real,
+   so they continue to work. */
 .fx-orbit-canvas {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
 }
-/* Transparent, not hidden, so the real links stay in the tab order; a keyboard-focused one
-   shows its flat layer in place of its 3D copy (orbit.ts). Pointers go to the scene, which
-   forwards link clicks. */
+/* Transparent, not hidden, so the real links stay in the tab order. A link with keyboard focus shows
+   its flat layer in place of its 3D copy (orbit.ts). The scene gets the pointer events and sends
+   link clicks to the real links. */
 .fx-orbit-ready [data-orbit-z] {
   opacity: 0;
   pointer-events: none;

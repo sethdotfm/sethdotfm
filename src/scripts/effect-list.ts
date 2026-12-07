@@ -1,5 +1,5 @@
-// Slider stops in order. No DOM access: index.astro imports this at build time.
-// 'none' has no behavior; the page script moves it to a random stop on each load.
+// The slider stops, in order. index.astro imports this file at build time, so it has no DOM access.
+// 'none' has no behavior. The page script moves it to a random stop on each load.
 export const effects = [
   { key: 'none', label: 'Normal' },
   { key: 'pixel', label: 'Pixels' },

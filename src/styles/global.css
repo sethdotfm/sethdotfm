@@ -17,9 +17,9 @@
   --serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
   --sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
 
-  /* wght units; the slider runs 200-800 and the script keeps this in step with it. */
+  /* In wght units. The slider range is 200-800, and the slider script sets this value. */
   --w: 400;
-  /* Mark viewBox units (see AGENTS.md). Registered so scripts read back a plain number. */
+  /* In mark viewBox units (AGENTS.md). It is a registered property, so scripts read it as a plain number. */
   --stroke: calc(1 + var(--w) * 0.0808);
 
   --gutter: clamp(1.25rem, 4vw, 3.5rem);
@@ -55,7 +55,7 @@ body {
   color: var(--paper);
 }
 
-/* Primary link. The underline is drawn transparent at rest and fades in by color, since a line can't animate on. */
+/* Primary link. The underline is transparent at rest and its color fades in, because CSS cannot draw a line on. */
 a {
   color: var(--forest);
   font-weight: 600;
@@ -72,11 +72,11 @@ a:hover {
   text-decoration-color: currentColor;
 }
 
-/* Secondary link: worth following, not worth shouting. Used inside running text. */
+/* Secondary link, for use in running text. It is quieter than the primary link. */
 .quiet {
   color: inherit;
   font-weight: inherit;
-  /* It may wrap between words, never inside one. */
+  /* It can wrap between words, but not in a word. */
   white-space: normal;
   hyphens: manual;
   text-decoration-style: dotted;

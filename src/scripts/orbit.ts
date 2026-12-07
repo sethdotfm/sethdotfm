@@ -5,9 +5,8 @@ import type { OrbitLayer, OrbitScene } from './orbit3d';
 
 const root = document.documentElement;
 
-// Layers declare their depth in markup (data-orbit-z, data-orbit-depth) and CSS hides them by
-// the same attribute. Depth is px, positive toward the viewer; `depth` is how thick the solids
-// are. The sliders are not layers, so they stay flat and usable.
+// Depth is in px, positive toward the viewer. `depth` is the thickness of the solids. CSS hides the
+// layers by data-orbit-z. The sliders are not layers, so they stay flat and usable.
 const pageLayers = (): OrbitLayer[] =>
   [...document.querySelectorAll<HTMLElement>('[data-orbit-z]')].map((el) => ({
     el,
@@ -24,7 +23,7 @@ let rebuildFrame = 0;
 
 const render = () => stage?.render(view.yaw, view.pitch);
 
-// Overlapping rebuilds collapse into the latest one.
+// If rebuilds overlap, only the latest one completes.
 const queueRebuild = (build: (scene: OrbitScene) => Promise<void>) => {
   cancelAnimationFrame(rebuildFrame);
   rebuildFrame = requestAnimationFrame(async () => {
@@ -57,7 +56,7 @@ export const orbit: Effect = {
     await scene.rebuild();
     if (scene.disposed || stage !== scene) return;
     render();
-    // Swap the page for the canvas only once the canvas can stand in for it.
+    // Show the canvas in place of the page only after the canvas has drawn.
     root.classList.add('fx-orbit-ready');
     stopLift = tween(800, (k) => {
       scene.lift = k;
@@ -67,7 +66,7 @@ export const orbit: Effect = {
     addEventListener('scroll', render, { passive: true, signal });
     addEventListener('resize', rebuild, { signal });
     document.getElementById('weight')?.addEventListener('input', reweight, { signal });
-    // A keyboard-focused link shows its flat layer (fx.css), so its 3D copy steps aside.
+    // A link with keyboard focus shows its flat layer (fx.css), so the scene hides its 3D copy.
     const focusFlat = () => {
       const el = document.activeElement;
       scene.showFlat(el?.matches(':focus-visible') ? el.closest('[data-orbit-z]') : null);

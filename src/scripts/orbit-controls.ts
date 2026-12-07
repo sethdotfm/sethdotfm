@@ -1,19 +1,19 @@
-// Pointer lock lets a drag run past the screen edge; where it's refused (touch, or Chrome's
-// cooldown after Esc) capture still tracks it.
+// Pointer lock lets a drag continue past the screen edge. If the browser refuses the lock (touch,
+// or Chrome just after Esc), pointer capture continues to track the drag.
 import type { OrbitScene } from './orbit3d';
 import { still, tween } from './motion';
 
 const root = document.documentElement;
-// The sliders and real links keep their own pointer behavior.
+// The sliders and the real links keep their own pointer behavior.
 const skipped = (e: Event) => !!(e.target as Element).closest('input, a, .axis, .fx');
 
-// Camera angles in degrees, shared with the entry and exit animations in orbit.ts.
+// Camera angles in degrees. orbit.ts also uses them for the entry and exit animations.
 export const view = { yaw: 0, pitch: 0 };
 
-// Spins of many turns unwind by the short way.
+// After many turns, the yaw goes back the short way.
 const normalizeYaw = (yaw: number) => ((((yaw + 180) % 360) + 360) % 360) - 180;
 
-// k runs 0 to 1; captures where the camera is now.
+// k goes from 0 to 1. The start angle is the camera angle at the time of the call.
 export const towardHome = (scene: OrbitScene) => {
   const from = { yaw: normalizeYaw(view.yaw), pitch: view.pitch, pan: scene.pan.clone() };
   return (k: number) => {
@@ -25,7 +25,7 @@ export const towardHome = (scene: OrbitScene) => {
 
 type Gesture =
   | { kind: 'idle' }
-  // A left press on a drawn link follows it on release, unless it moves far enough to be a drag.
+  // A left press on a link in the scene opens the link on release. If the pointer moves far, it is a drag.
   | { kind: 'press'; a: HTMLAnchorElement; x: number; y: number }
   | { kind: 'drag'; mode: 'orbit' | 'pan' };
 
@@ -57,18 +57,18 @@ export function bindOrbitControls(signal: AbortSignal, scene: OrbitScene, render
     try {
       (e.target as Element).setPointerCapture(e.pointerId);
     } catch {
-      /* pointer already gone */
+      /* The pointer is already gone. */
     }
     if (e.pointerType === 'mouse') {
       try {
         Promise.resolve(root.requestPointerLock()).catch(() => {});
       } catch {
-        /* unsupported */
+        /* No pointer lock in this browser. */
       }
     }
   };
 
-  // Ends any gesture without following a link. Also the Esc path: the lock drops without a pointerup.
+  // Does not open a link. Esc also uses this path, because the lock ends without a pointerup.
   const endGesture = () => {
     const g = gesture;
     gesture = { kind: 'idle' };
@@ -86,7 +86,7 @@ export function bindOrbitControls(signal: AbortSignal, scene: OrbitScene, render
     else startDrag(e);
   };
 
-  // Extra buttons on an active pointer arrive as moves with new `buttons`, not as pointerdowns.
+  // Extra buttons on an active pointer come as moves with new `buttons`, not as pointerdowns.
   const onMove = (e: PointerEvent) => {
     if (gesture.kind === 'press') {
       if (Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) < 5) return;
@@ -108,7 +108,7 @@ export function bindOrbitControls(signal: AbortSignal, scene: OrbitScene, render
     }
     view.yaw += dx * 0.25;
     view.pitch = clampPitch(view.pitch - dy * 0.25);
-    // Release speed in deg per frame, capped so a flick spins rather than blurs.
+    // Release speed in degrees per frame. The cap makes a fast flick spin, not blur.
     const cap = (v: number) => Math.max(-1.5, Math.min(1.5, v));
     vel = { yaw: cap(dx * 0.25), pitch: cap(-dy * 0.25) };
     render();
@@ -118,7 +118,7 @@ export function bindOrbitControls(signal: AbortSignal, scene: OrbitScene, render
     if (gesture.kind === 'press') {
       const { a } = gesture;
       gesture = { kind: 'idle' };
-      // Synthetic click on the real (hidden) anchor keeps modifier keys, target and rel.
+      // A synthetic click on the real, hidden anchor keeps the modifier keys, target and rel.
       a.dispatchEvent(
         new MouseEvent('click', {
           bubbles: true,
@@ -151,7 +151,7 @@ export function bindOrbitControls(signal: AbortSignal, scene: OrbitScene, render
   addEventListener('pointercancel', endGesture, { signal });
   addEventListener('dblclick', onReset, { signal });
   document.addEventListener('pointerlockchange', () => document.pointerLockElement || endGesture(), { signal });
-  // Windows and Linux start autoscroll from the middle button's mousedown.
+  // On Windows and Linux, a middle-button mousedown starts autoscroll.
   addEventListener('mousedown', (e) => e.button === 1 && !skipped(e) && e.preventDefault(), { signal });
   addEventListener('contextmenu', (e) => !skipped(e) && e.preventDefault(), { signal });
 

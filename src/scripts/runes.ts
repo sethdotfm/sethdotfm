@@ -2,8 +2,8 @@ import type { Effect } from './effect';
 import { still } from './motion';
 import { restoreText, splitChars, textTargets } from './split-text';
 
-// Elder Futhark as line paths in a 12x20 box, baseline at y=20, so the stroke can follow the
-// weight axis like the S does (see .fx-rune in fx.css).
+// Elder Futhark as line paths in a 12x20 box, with the baseline at y=20. Line paths let the stroke
+// follow the weight axis, as the S does (.fx-rune in fx.css).
 const runePaths: Record<string, string> = {
   fehu: 'M3 1V19M3 8L10 2M3 13L10 7',
   uruz: 'M3 19V1L9 7V19',
@@ -52,14 +52,14 @@ const setRune = (c: HTMLElement, name: string) => {
   c.querySelector('path')?.setAttribute('d', runePaths[name]);
 };
 
-// The Latin letters stay in place (transparent) and the rune is an overlay, so the
-// layout never moves while text deciphers.
+// The Latin letters stay in position (transparent) and the rune is an overlay, so the layout does
+// not move while the text changes.
 const runeChars = new Map<HTMLElement, HTMLElement[]>();
 let runeTimer = 0;
 const decodeFrames = new Map<HTMLElement, number>();
 
-// Progress runs 0 (all runes) to 1 (all letters) and moves from wherever it is, so a
-// reversal mid-way turns around instead of snapping to the other end.
+// Progress goes from 0 (all runes) to 1 (all letters) and starts from its current value. A reversal
+// in the middle turns back and does not jump to the other end.
 const progress = new Map<HTMLElement, number>();
 const decipher = (el: HTMLElement, reveal: boolean) => {
   cancelAnimationFrame(decodeFrames.get(el) ?? 0);
@@ -88,8 +88,8 @@ const decipher = (el: HTMLElement, reveal: boolean) => {
   decodeFrames.set(el, requestAnimationFrame(frame));
 };
 
-// A mouse deciphers on hover. Touch and pen toggle on tap instead: a tap also fires
-// enter and leave, which would decipher and immediately undo it.
+// A mouse shows the letters on hover. Touch and pen toggle on tap, because a tap also fires enter
+// and leave, which would show the letters and then hide them immediately.
 const revealed = new Set<HTMLElement>();
 let lastPointer = 'mouse';
 const onRuneDown = (e: PointerEvent) => {
@@ -132,7 +132,7 @@ export const runes: Effect = {
       for (const c of letters) {
         const name = futhark[c.textContent!.toLowerCase()];
         c.dataset.r = name;
-        // The letter gets its own box so it and the rune can share one grid cell and baseline.
+        // The letter gets its own box, so the letter and the rune can share one grid cell and baseline.
         const l = document.createElement('span');
         l.className = 'fx-l';
         l.textContent = c.textContent;
