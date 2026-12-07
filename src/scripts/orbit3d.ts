@@ -6,7 +6,22 @@ import opentype from 'opentype.js';
 import { union } from 'polygon-clipping';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 
-type Font = any;
+// opentype.js ships no types; this covers what the file uses.
+type PathCommand =
+  | { type: 'M' | 'L'; x: number; y: number }
+  | { type: 'C'; x1: number; y1: number; x2: number; y2: number; x: number; y: number }
+  | { type: 'Q'; x1: number; y1: number; x: number; y: number }
+  | { type: 'Z' };
+type Font = {
+  unitsPerEm: number;
+  ascender: number;
+  descender: number;
+  tables: { fvar?: { axes: { tag: string; defaultValue: number; minValue: number; maxValue: number }[] } };
+  charToGlyph(ch: string): {
+    index: number;
+    getPath(x: number, y: number, size: number, options: { variation: Record<string, number> }, font: Font): { commands: PathCommand[] };
+  };
+};
 
 // The page's variable fonts as TTF (see scripts/build-orbit-fonts.mjs), so 3D text gets the
 // exact weight and optical size the browser drew.
@@ -173,34 +188,65 @@ function withRim(material: THREE.Material) {
 }
 
 type Ring = [number, number][];
-// Variable fonts keep overlapping contours (a W is two crossing Vs), which triangulation
-// can't take. Contours wound like the largest are solids, the rest holes in the smallest
-// solid around them; the union of those polygons is the clean outline.
-function glyphShapes(sp: THREE.ShapePath): THREE.Shape[] {
-  const rings: Ring[] = sp.subPaths.map((p) => p.getPoints(6).map((v) => [v.x, v.y] as [number, number])).filter((r) => r.length >= 3);
+const toV = ([x, y]: [number, number]) => new THREE.Vector2(x, y);
+const signedArea = (r: Ring) => THREE.ShapeUtils.area(r.map(toV));
+
+const inside = ([x, y]: [number, number], poly: Ring) => {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+};
+
+// Which rings are solids is the one step the inputs disagree on. Variable-font contours
+// overlap (a W is two crossing Vs), so containment parity can call a solid a hole there and
+// glyphs classify by winding. Traced loops and icon paths don't overlap, so parity is right.
+type SolidRule = 'winding' | 'evenOdd';
+
+// Each solid with the rings it holds, every hole owned by the smallest solid around it.
+function nestRings(rings: Ring[], rule: SolidRule): Ring[][] {
   if (!rings.length) return [];
-  const areas = rings.map((r) => THREE.ShapeUtils.area(r.map(toV)));
+  const areas = rings.map(signedArea);
   const outerSign = Math.sign(areas.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a)));
+  const solid = rings.map((r, i) =>
+    rule === 'winding' ? Math.sign(areas[i]) === outerSign : rings.filter((o, j) => j !== i && inside(r[0], o)).length % 2 === 0,
+  );
   const solids = rings
-    .map((r, i) => ({ r, area: Math.abs(areas[i]), holes: [] as Ring[] }))
-    .filter((_, i) => Math.sign(areas[i]) === outerSign)
+    .flatMap((r, i) => (solid[i] ? [{ r, area: Math.abs(areas[i]), holes: [] as Ring[] }] : []))
     .sort((a, b) => a.area - b.area);
   rings.forEach((r, i) => {
-    if (Math.sign(areas[i]) === outerSign) return;
-    solids.find((s) => inside(r[0], s.r))?.holes.push(r);
+    if (!solid[i]) solids.find((s) => inside(r[0], s.r))?.holes.push(r);
   });
-  const polys = solids.map((s) => [s.r, ...s.holes]);
-  let merged: Ring[][];
-  try {
-    merged = union(polys[0], ...polys.slice(1)) as Ring[][];
-  } catch {
-    merged = polys;
+  return solids.map((s) => [s.r, ...s.holes]);
+}
+
+// `merge` unions overlapping polygons into clean outlines; polygon-clipping can throw on
+// degenerate input, and the unmerged outlines still draw.
+function polysToShapes(polys: Ring[][], merge: boolean): THREE.Shape[] {
+  if (!polys.length) return [];
+  let out = polys;
+  if (merge) {
+    try {
+      out = union(polys[0], ...polys.slice(1)) as Ring[][];
+    } catch {
+      /* keep unmerged */
+    }
   }
-  return merged.map(([outer, ...holes]) => {
+  return out.map(([outer, ...holes]) => {
     const shape = new THREE.Shape(outer.map(toV));
     shape.holes = holes.map((h) => new THREE.Path(h.map(toV)));
     return shape;
   });
+}
+
+const ringsToShapes = (rings: Ring[], { rule, merge }: { rule: SolidRule; merge: boolean }) => polysToShapes(nestRings(rings, rule), merge);
+
+function glyphShapes(sp: THREE.ShapePath): THREE.Shape[] {
+  const rings: Ring[] = sp.subPaths.map((p) => p.getPoints(6).map((v) => [v.x, v.y] as [number, number])).filter((r) => r.length >= 3);
+  return ringsToShapes(rings, { rule: 'winding', merge: true });
 }
 
 const glyphCache = new WeakMap<Font, Map<string, Pieces | null>>();
@@ -302,9 +348,7 @@ class LayerBuilder {
   }
 }
 
-// A soft hyphen only has a box where the line broke, and there it draws a hyphen.
 const textCase = (ch: string, t: string) =>
-  ch === '\u00AD' ? '-' :
   t === 'uppercase' ? ch.toUpperCase() : t === 'lowercase' ? ch.toLowerCase() : ch;
 
 async function addText(el: Element, layer: LayerBuilder) {
@@ -332,13 +376,7 @@ async function addText(el: Element, layer: LayerBuilder) {
       if (/\s/.test(ch)) continue;
       range.setStart(node, i);
       range.setEnd(node, i + 1);
-      let r = range.getClientRects()[0];
-      if (ch === '\u00AD') {
-        // Drawn only where the line broke: the next syllable starts on a lower line.
-        const next = (node.nextSibling as Element | null)?.getClientRects?.()[0];
-        if (!r || !next || next.top < r.top + size / 2) continue;
-        r = new DOMRect(r.left, r.top, size / 3, r.height);
-      }
+      const r = range.getClientRects()[0];
       if (!r || r.width < 0.5) continue;
       // The inline box spans ascender to descender, so the baseline sits at that ratio.
       const baseline = r.top + r.height * ascent;
@@ -442,16 +480,6 @@ function contours(alpha: Uint8ClampedArray, w: number, h: number, level: number)
   return out;
 }
 
-const inside = ([x, y]: [number, number], poly: [number, number][]) => {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i];
-    const [xj, yj] = poly[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
-  }
-  return hit;
-};
-
 // Small filled SVGs (the contact icons), extruded like glyphs.
 function addIcons(el: Element, layer: LayerBuilder) {
   for (const svg of el.querySelectorAll('svg')) {
@@ -464,33 +492,17 @@ function addIcons(el: Element, layer: LayerBuilder) {
       const p = new DOMPoint(v.x, v.y).matrixTransform(ctm);
       return toV(layer.toWorld(p.x, p.y));
     };
-    // Even-odd nesting per path (a ring inside an odd number of others is a hole), then
-    // the union across paths, since the envelope's flap overlaps its frame.
-    const polys: Ring[][] = [];
-    for (const path of data.paths) {
-      const rings: Ring[] = path.subPaths
-        .map((sp) => sp.getPoints(8).map((v) => toScreen(v)).map((v) => [v.x, v.y] as [number, number]))
-        .filter((r) => r.length >= 3);
-      const depth = rings.map((r, i) => rings.filter((o, j) => j !== i && inside(r[0], o)).length);
-      rings.forEach((r, i) => {
-        if (depth[i] % 2 === 0) polys.push([r]);
-      });
-      rings.forEach((r, i) => {
-        if (depth[i] % 2 === 0) return;
-        // The smallest even ring around it owns it.
-        const owner = polys
-          .filter((poly) => inside(r[0], poly[0]))
-          .sort((x, y) => Math.abs(THREE.ShapeUtils.area(x[0].map(toV))) - Math.abs(THREE.ShapeUtils.area(y[0].map(toV))))[0];
-        owner?.push(r);
-      });
-    }
-    if (!polys.length) continue;
-    const merged = union(polys[0], ...polys.slice(1)) as Ring[][];
-    const shapes = merged.map(([outer, ...holes]) => {
-      const shape = new THREE.Shape(outer.map(toV));
-      shape.holes = holes.map((h) => new THREE.Path(h.map(toV)));
-      return shape;
-    });
+    // Nest per path, then union across paths, since the envelope's flap overlaps its frame.
+    const polys = data.paths.flatMap((path) =>
+      nestRings(
+        path.subPaths
+          .map((sp) => sp.getPoints(8).map((v) => toScreen(v)).map((v) => [v.x, v.y] as [number, number]))
+          .filter((r) => r.length >= 3),
+        'evenOdd',
+      ),
+    );
+    const shapes = polysToShapes(polys, true);
+    if (!shapes.length) continue;
     const size = svg.getBoundingClientRect().height;
     const fillet = filletFor(layer.depth, size);
     layer.add(solid(shapes, 1, layer.depth, fillet, fillet), color, new THREE.Matrix4());
@@ -552,22 +564,7 @@ class Stroke {
     const loops = contours(soft.getImageData(0, 0, w, h).data, w, h, 0.4875 * 255).map((loop) =>
       loop.map(([x, y]) => this.layer.toWorld(left + x / k, top + y / k)),
     );
-    // Even nesting depth is solid, odd is a hole.
-    const shapes: THREE.Shape[] = [];
-    const sorted = loops.sort((a, b) => Math.abs(THREE.ShapeUtils.area(b.map(toV))) - Math.abs(THREE.ShapeUtils.area(a.map(toV))));
-    const owners: (THREE.Shape | null)[] = [];
-    sorted.forEach((loop, i) => {
-      const parents = sorted.slice(0, i).map((o, j) => [o, j] as const).filter(([o]) => inside(loop[0], o));
-      if (parents.length % 2 === 0) {
-        const shape = new THREE.Shape(loop.map(toV));
-        shapes.push(shape);
-        owners.push(shape);
-      } else {
-        const host = owners[parents[parents.length - 1][1]];
-        host?.holes.push(new THREE.Path(loop.map(toV)));
-        owners.push(null);
-      }
-    });
+    const shapes = ringsToShapes(loops, { rule: 'evenOdd', merge: false });
     const fillet = Math.min(3, this.layer.depth * 0.08);
     const pieces = solid(shapes, 1, this.layer.depth, fillet, fillet);
     this.caps.geometry.dispose();
@@ -576,8 +573,6 @@ class Stroke {
     this.sides.geometry = pieces.sides;
   }
 }
-const toV = ([x, y]: [number, number]) => new THREE.Vector2(x, y);
-
 // Each link's line boxes in layer coordinates, padded a little so thin text is easy to hit.
 type LinkBox = { a: HTMLAnchorElement; boxes: [number, number, number, number][] };
 function linkBoxes(el: Element, toWorld: (x: number, y: number) => [number, number]): LinkBox[] {
