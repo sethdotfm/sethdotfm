@@ -19,4 +19,30 @@ const blog = defineCollection({
   }),
 });
 
-export const collections = { blog };
+// One project Seth can talk about per file; the file name is the id and URL hash on /credits.
+const credits = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/credits' }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      role: z.string(),
+      // Who it was for or where it ran.
+      org: z.string().optional(),
+      // Sorts the page, newest first; the page shows only the year.
+      date: z.coerce.date(),
+      // The src is a file next to the entry. Without one the page draws a labeled stand-in.
+      image: z.object({ src: image().optional(), alt: z.string(), caption: z.string().optional() }).optional(),
+      // A YouTube video id. Without one the page draws a labeled stand-in.
+      youtube: z.object({ id: z.string().optional(), title: z.string() }).optional(),
+      // Seth's own aside, shown in the notes column.
+      note: z.string().optional(),
+      quote: z.object({ text: z.string(), who: z.string() }).optional(),
+      links: z
+        .array(z.object({ kind: z.enum(['linkedin', 'post', 'video', 'web']), label: z.string(), href: z.string().optional() }))
+        .default([]),
+      // Drafts build in dev only.
+      draft: z.boolean().default(false),
+    }),
+});
+
+export const collections = { blog, credits };

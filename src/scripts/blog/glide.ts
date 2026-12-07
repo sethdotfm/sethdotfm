@@ -29,9 +29,10 @@ export function createGlide(still: MediaQueryList) {
     };
     frame = requestAnimationFrame(step);
   };
-  // Lands the element a third of the way down so the eye has context. Longer travel takes longer.
-  const toElement = (el: Element) => {
-    const top = el.getBoundingClientRect().top + scrollY - innerHeight / 3;
+  // Lands the element a third of the way down by default so the eye has context; `offset` puts it
+  // that many px from the top instead. Longer travel takes longer.
+  const toElement = (el: Element, offset = innerHeight / 3) => {
+    const top = el.getBoundingClientRect().top + scrollY - offset;
     const travel = Math.abs(top - scrollY);
     to(top, Math.min(FOOTNOTE_MAX_MS, Math.max(GLIDE_MS, FOOTNOTE_BASE_MS + travel / FOOTNOTE_PX_PER_MS)));
     return travel;

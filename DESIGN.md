@@ -274,6 +274,18 @@ Components are plain elements with rules and type, not boxes.
 - **Without JavaScript** every post shows, one after another, separated by a hairline.
 - **Unlisted posts** (`unlisted: true`) get a page of their own at `/blog/<id>`: the same layout with that post alone in the feed, no number in its spec strip, no turns, and the sidebar listing the published posts. With no published posts, `/blog` says "No posts yet." in stone.
 
+## Credits
+
+`/credits` is the portfolio: one entry per project, newest first, grouped by year. Entries are Markdown in `src/content/credits` (AGENTS.md has the fields).
+
+- **Index.** A sticky, full-height rail at the window's left edge behind a 1px rule, like the blog's sidebar. The lockup sits at its top and links home. Under it each year is a folder: the year (sans 600, 0.75rem, stone, ink while one of its entries is being read), then its projects (sans 0.9375rem, ink, forest on hover and while being read) hanging off a 1px rule spine, indented 0.9rem.
+- **Reading progress.** Each project's stretch of the spine fills top to bottom with a 2px line as its entry's top passes a third of the way down the window. The entry being read is forest; finished ones stay stone. The page's end fills them all.
+- **Jumps.** Clicking a year or project glides there with the blog's eased scroll (`src/scripts/blog/glide.ts`: ease in and out, 480 to 900ms by distance) and lands it 24px from the top. Reduced motion jumps.
+- **CV.** At the foot of the rail above a hairline: "Curriculum vitae" (readout, stone), "View CV" (primary link), "Download PDF" (quiet link), and an optional "Updated" date. The values live in `site.ts`.
+- **Entries.** Each year opens with its number (serif, clamp(2.25rem, 4vw, 3.5rem)) over a hairline. An entry is two columns. The main column has the title (serif, clamp(1.75rem, 3vw, 2.5rem)), a byline with the role (sans 700 caps, 0.08em tracking) and the org in stone, the Markdown write-up as body prose (no lede), then the image or YouTube embed at the column's width. The notes column starts level with the title behind a 1px rule the entry's height: Seth's note (serif 1rem), the quote (italic, hanging off a 1px forest line, attribution in caption stone), then references as hairline rows with a stone kind label (LinkedIn, Blog post, Video, Link) and a quiet link.
+- **Stand-ins.** An image or video without a file draws a 16:9 box in the prose image placeholder tint, labeled in stone.
+- **Phones (960px and below).** The rail becomes a bar with the lockup and the CV links over a hairline; the index hides. The notes fold under the main column behind a top hairline.
+
 ## Do's and Don'ts
 
 ### Do:

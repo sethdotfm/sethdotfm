@@ -1,0 +1,357 @@
+/* The credits page (src/pages/credits.astro). Like blog.css: plain CSS keyed to the page's classes,
+   and links need `.credits` to beat the global `a:hover` color. */
+
+.credits {
+  --rail: clamp(14rem, 17vw, 19rem);
+  --gap: clamp(1.25rem, 3vw, 2.75rem);
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  gap: 0 var(--gutter);
+  padding-inline: var(--gutter);
+}
+
+/* The index: sticky and full height at the window's left edge, behind a full-height rule, like the
+   blog's sidebar. */
+.rail {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding-block: clamp(1.5rem, 4vh, 2.5rem) 1.5rem;
+  padding-right: var(--gutter);
+  border-right: 1px solid var(--rule);
+}
+/* The lockup: mark 1.6x the name size, gap 0.48x (DESIGN.md, Shapes). */
+.credits a.rail-lockup {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.6rem;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.rail-lockup .s-mark {
+  height: 2rem;
+  width: auto;
+  color: var(--forest);
+}
+
+/* Years are folders; their projects hang off a spine that doubles as the reading progress. */
+.tree {
+  flex: 1;
+  min-height: 0;
+  margin-top: 2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  font-size: 0.9375rem;
+}
+.tree ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tree-folder + .tree-folder {
+  margin-top: 1.25rem;
+}
+.credits a.tree-year {
+  display: block;
+  padding-block: 0.2rem;
+  color: var(--stone);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+.credits a.tree-year:hover,
+.credits a.tree-year.is-current {
+  color: var(--ink);
+}
+.tree-folder > ol {
+  margin-top: 0.3rem;
+}
+.credits a.tree-item {
+  position: relative;
+  display: block;
+  padding: 0.35rem 0 0.35rem 0.9rem;
+  border-left: 1px solid var(--rule);
+  color: var(--ink);
+  font-weight: 400;
+  line-height: 1.35;
+  white-space: normal;
+  text-decoration: none;
+  transition: color 340ms var(--ease-out);
+}
+.credits a.tree-item:hover,
+.credits a.tree-item[aria-current] {
+  color: var(--forest);
+}
+.tree-item:focus-visible {
+  outline-offset: 0;
+}
+/* script/credits.ts sets --p from 0 to 1 as the entry is read. Read entries keep a stone line;
+   the one being read is forest. */
+.tree-progress {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  background: var(--stone);
+  transform: scaleY(var(--p, 0));
+  transform-origin: top;
+}
+.tree-item[aria-current] .tree-progress {
+  background: var(--forest);
+}
+
+/* The CV waits at the foot of the index, out of the way of the list. */
+.cv {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.9375rem;
+}
+.cv-label,
+.cv-updated {
+  margin: 0;
+  color: var(--stone);
+  font-size: 0.75rem;
+}
+.cv-label {
+  margin-bottom: 0.2rem;
+}
+.cv-updated {
+  margin-top: 0.3rem;
+}
+
+.flow {
+  min-width: 0;
+  max-width: 72rem;
+  padding-block: clamp(1.5rem, 4vh, 2.5rem) clamp(4rem, 12vh, 8rem);
+}
+.flow-head {
+  margin-bottom: clamp(3rem, 8vh, 5rem);
+}
+.flow-head h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(3rem, 7.2vw, 6rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+.flow-dek {
+  max-width: 36rem;
+  margin: 1rem 0 0;
+  font-family: var(--serif);
+  font-size: 1.3125rem;
+  line-height: 1.45;
+}
+.empty {
+  color: var(--stone);
+}
+
+.year + .year {
+  margin-top: clamp(3rem, 8vw, 6rem);
+}
+.year-label {
+  margin: 0 0 clamp(1.5rem, 4vw, 2.5rem);
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--serif);
+  font-size: clamp(2.25rem, 4vw, 3.5rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+/* Jumps focus their target for assistive tech; the eased scroll already shows where it went. */
+.year:focus,
+.entry:focus {
+  outline: none;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  column-gap: var(--gap);
+}
+.entry + .entry {
+  margin-top: clamp(3rem, 7vw, 5rem);
+}
+.entry-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.entry-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin: 0.6rem 0 0;
+  font-size: 0.875rem;
+}
+.entry-role {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.entry-org {
+  color: var(--stone);
+}
+.entry-prose {
+  --measure: 100%;
+  margin-top: 1rem;
+}
+/* The write-up is short; the first paragraph stays body text, not prose.css's lede. */
+.prose.entry-prose > p:first-child {
+  font-size: inherit;
+  line-height: inherit;
+}
+.prose.entry-prose > p:first-child + * {
+  margin-top: 1.1em;
+}
+.entry-prose p {
+  max-width: 40rem;
+}
+.entry-prose > figure:first-child {
+  margin-top: 0;
+}
+/* A labeled box in the media's place until the entry names a file or video. */
+.stand-in {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  background: color-mix(in oklch, var(--rule) 40%, var(--paper));
+  color: var(--stone);
+  font-family: var(--sans);
+  font-size: 0.75rem;
+}
+.stand-in svg {
+  width: 2.5rem;
+  height: 2.5rem;
+  fill: currentColor;
+}
+
+/* Seth's notes, quotes and references, level with the title behind a rule the height of the entry. */
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  padding: 0.55rem 0 0 var(--gap);
+  border-left: 1px solid var(--rule);
+}
+.notes-label {
+  margin: 0 0 0.4rem;
+  color: var(--stone);
+  font-size: 0.75rem;
+}
+.note {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.notes-quote {
+  margin: 0;
+  padding-left: 1.1em;
+  border-left: 1px solid var(--forest);
+  font-family: var(--serif);
+  font-style: italic;
+  line-height: 1.55;
+}
+.notes-quote p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.notes-quote footer {
+  margin-top: 0.6rem;
+  color: var(--stone);
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  font-style: normal;
+}
+.refs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+  font-size: 0.875rem;
+}
+.refs li {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  align-items: baseline;
+  padding-block: 0.55rem;
+  border-bottom: 1px solid var(--rule);
+}
+.ref-kind {
+  color: var(--stone);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 1200px) {
+  .entry {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+
+/* Phones and narrow windows: the index folds away and the CV sits in a bar under the lockup,
+   like the blog's top bar. */
+@media (max-width: 960px) {
+  .credits {
+    display: block;
+  }
+  .rail {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 0 0.9rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .tree {
+    display: none;
+  }
+  .cv {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .cv-label,
+  .cv-updated {
+    display: none;
+  }
+  .entry {
+    display: block;
+  }
+  .notes {
+    margin-top: 1.75rem;
+    padding: 1.25rem 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+}
