@@ -1,16 +1,22 @@
+import { req } from './dom';
+
 export interface Row {
   id: string;
   li: HTMLLIElement;
   card: HTMLElement;
-  /** Index into the feed's posts, or -1 for a card whose post isn't in the feed (an unlisted post's own page). */
-  post: number;
+  /** Index into the feed's posts. Absent for a card whose post isn't in the feed (an unlisted post's own page). */
+  post?: number;
 }
+
+export type Listed = Row & { post: number };
+export const isListed = (r: Row): r is Listed => r.post !== undefined;
 
 export function buildRows(list: HTMLOListElement, posts: HTMLElement[]) {
   const index = new Map(posts.map((p, i) => [p.id, i]));
   const all = [...list.querySelectorAll<HTMLLIElement>(':scope > li')].map((li): Row => {
-    const card = li.querySelector<HTMLElement>('.card')!;
-    return { id: card.dataset.id!, li, card, post: index.get(card.dataset.id!) ?? -1 };
+    const card = req<HTMLElement>(li, '.card');
+    const id = card.dataset.id ?? '';
+    return { id, li, card, post: index.get(id) };
   });
   const byId = new Map(all.map((r) => [r.id, r]));
   const byLi = new Map<Element, Row>(all.map((r) => [r.li, r]));
@@ -18,11 +24,11 @@ export function buildRows(list: HTMLOListElement, posts: HTMLElement[]) {
     all,
     byId,
     /** Rows that have a post in the feed. */
-    listed: all.filter((r) => r.post >= 0),
+    listed: all.filter(isListed),
     /** Undefined for a post with no row of its own. */
     ofPost: (i: number) => byId.get(posts[i].id),
     /** In list order, which is rank order while a search is active. */
-    shown: () => [...list.children].map((li) => byLi.get(li)!).filter((r) => !r.li.hidden),
+    shown: () => [...list.children].flatMap((li) => byLi.get(li) ?? []).filter((r) => !r.li.hidden),
     reveal({ li }: Row) {
       if (li.hidden || !list.offsetParent) return;
       const top = li.offsetTop - list.offsetTop;

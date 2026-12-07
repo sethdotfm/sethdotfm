@@ -11,10 +11,14 @@ const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
     markers dropped, link and image syntax reduced to its text. `codeWords` counts fenced code. */
 function plainText(body: string) {
   let codeWords = 0;
+  // Inline code is parked behind private-use placeholders so no later strip touches its text.
+  const spans: string[] = [];
   const blocks = body
     .replace(/```[\s\S]*?```/g, (block) => ((codeWords += words(block)), '\n\n'))
+    .replace(/`([^`\n]+)`/g, (_, code) => `\uE000${spans.push(code) - 1}\uE001`)
     .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<[^>]+>/g, ' ')
+    // Only real tags: `a < b > c` has a space after `<`, so it stays.
+    .replace(/<\/?[A-Za-z][^>]*>|<![^>]*>/g, ' ')
     .split(/\n\s*\n/)
     .filter((block) => !/^\s*\|/.test(block))
     .map((block) =>
@@ -23,7 +27,10 @@ function plainText(body: string) {
         .replace(/\[\^[^\]]+\]/g, '')
         .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
         .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+(\[[ x]\]\s+)?/gm, '')
-        .replace(/[*_`~]/g, '')
+        .replace(/[*~]/g, '')
+        // Underscores only at word edges, so snake_case survives.
+        .replace(/(?<![A-Za-z0-9])_+(?=\S)|(?<=\S)_+(?![A-Za-z0-9])/g, '')
+        .replace(/\uE000(\d+)\uE001/g, (_, i) => spans[+i])
         .replace(/\s+/g, ' ')
         .trim(),
     )

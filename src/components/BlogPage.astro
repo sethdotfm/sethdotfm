@@ -19,16 +19,19 @@ interface Props {
   listed: Post[];
 }
 const { feed, listed } = Astro.props;
-const minutes = new Map([...new Set([...listed, ...feed])].map((post) => [post, readingMinutes(post.body)]));
+const minutes = new Map([...listed, ...feed].map((post) => [post.id, readingMinutes(post.body)]));
 const posts = await Promise.all(
-  feed.map(async (post) => ({
-    post,
-    Content: (await render(post)).Content,
-    minutes: minutes.get(post)!,
-    number: listed.includes(post) ? listed.length - listed.indexOf(post) : undefined,
-  })),
+  feed.map(async (post) => {
+    const listedAt = listed.findIndex((p) => p.id === post.id);
+    return {
+      post,
+      Content: (await render(post)).Content,
+      minutes: minutes.get(post.id)!,
+      number: listedAt >= 0 ? listed.length - listedAt : undefined,
+    };
+  }),
 );
-const cards = listed.map((post) => ({ post, minutes: minutes.get(post)! }));
+const cards = listed.map((post) => ({ post, minutes: minutes.get(post.id)! }));
 const unlisted = feed.some((post) => post.data.unlisted);
 const blogName = 'Frequency Modulation';
 const title = `${blogName} · ${site.name}`;
@@ -170,7 +173,10 @@ const title = `${blogName} · ${site.name}`;
           (() => {
             const posts = document.querySelectorAll('.feed .post');
             if (!posts.length) return;
-            const id = decodeURIComponent(location.hash.slice(1));
+            let id = '';
+            try {
+              id = decodeURIComponent(location.hash.slice(1));
+            } catch {} // malformed escape: no target, show the newest
             const target = id && document.getElementById(id);
             const shown = [...posts].find((p) => target && p.contains(target)) ?? posts[0];
             shown.classList.add('is-shown');

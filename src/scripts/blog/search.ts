@@ -1,4 +1,5 @@
 import { fuzzy, quote, type FuzzyHit, type Quote } from '../fuzzy';
+import { closestTo, req } from './dom';
 import type { Row, Rows } from './rows';
 
 /** Closing waits this long, so a tap on a result in the open list lands before the list hides. */
@@ -31,7 +32,7 @@ function highlight(el: Element, text: string, hits: number[]) {
 }
 
 export function createSearch({ side, input, list, empty, rows, text, current, go }: Options) {
-  const toggle = side.querySelector<HTMLButtonElement>('.search-toggle')!;
+  const toggle = req<HTMLButtonElement>(side, '.search-toggle');
   // The row Enter opens. Arrows move it and open each post on the way.
   let cursor: Row | undefined;
   const setCursor = (row?: Row) => {
@@ -55,7 +56,7 @@ export function createSearch({ side, input, list, empty, rows, text, current, go
 
   // An empty query matches every row with score 0, so the list returns to its original order.
   const match = (q: string, row: Row) => {
-    const head: FuzzyHit | null = q ? fuzzy(q, row.card.dataset.hay!) : { score: 0, hits: [] };
+    const head: FuzzyHit | null = q ? fuzzy(q, row.card.dataset.hay ?? '') : { score: 0, hits: [] };
     const said: Quote | null = q ? quote(q, text[row.id] ?? []) : null;
     const hit = head || said ? { score: (head?.score ?? 0) + (said ? BODY_BONUS : 0), hits: head?.hits ?? [] } : null;
     return { row, hit, said };
@@ -67,14 +68,19 @@ export function createSearch({ side, input, list, empty, rows, text, current, go
     const ranked = rows.all.map((row) => match(q, row)).sort((a, b) => (b.hit?.score ?? -Infinity) - (a.hit?.score ?? -Infinity));
     for (const { row, hit, said } of ranked) {
       row.li.hidden = !hit;
-      highlight(row.card.querySelector('.card-title')!, row.card.dataset.title!, hit?.hits ?? []);
-      const line = row.card.querySelector<HTMLElement>('.card-quote')!;
+      highlight(req(row.card, '.card-title'), row.card.dataset.title ?? '', hit?.hits ?? []);
+      const line = req<HTMLElement>(row.card, '.card-quote');
       line.hidden = !said;
       if (said) highlight(line, said.text, said.hits);
       list.append(row.li);
     }
     empty.hidden = ranked.some((r) => r.hit);
-    list.scrollTop = 0;
+    // A cleared query keeps the current post's row in view rather than jumping to the top.
+    if (q) list.scrollTop = 0;
+    else {
+      const row = rows.ofPost(current());
+      if (row) rows.reveal(row);
+    }
     setCursor(q ? ranked.find((r) => r.hit)?.row : undefined);
   };
 
@@ -99,10 +105,9 @@ export function createSearch({ side, input, list, empty, rows, text, current, go
   );
 
   list.addEventListener('click', (e) => {
-    const card = (e.target as Element).closest<HTMLElement>('.card');
-    const row = card && rows.byId.get(card.dataset.id!);
+    const row = rows.byId.get(closestTo<HTMLElement>(e, '.card')?.dataset.id ?? '');
     // A row outside the feed is a plain link to its post's own page.
-    if (!row || e.metaKey || e.ctrlKey || e.shiftKey || row.post < 0) return;
+    if (!row || e.metaKey || e.ctrlKey || e.shiftKey || row.post === undefined) return;
     e.preventDefault();
     go(row.post);
     input.blur();
@@ -122,12 +127,14 @@ export function createSearch({ side, input, list, empty, rows, text, current, go
       const at = cursor ? shown.indexOf(cursor) : shown.findIndex((r) => r.post === current());
       const next = shown[Math.max(0, Math.min(shown.length - 1, at + (down ? 1 : -1)))];
       setCursor(next);
-      if (next.post >= 0) go(next.post);
+      if (next.post !== undefined) go(next.post);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       // The list click handler leaves a row outside the feed alone, so the browser follows its link.
-      if (cursor && cursor.post < 0) return cursor.card.click();
-      if (cursor) go(cursor.post);
+      if (cursor) {
+        if (cursor.post === undefined) return cursor.card.click();
+        go(cursor.post);
+      }
       input.blur();
     } else if (e.key === 'Escape') {
       e.preventDefault();

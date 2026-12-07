@@ -1,25 +1,28 @@
-import type { Dir } from './dir';
+export type Dir = 1 | -1;
+export const DIRS: Dir[] = [1, -1];
 
 interface Options {
   count: number;
   current: () => number;
   still: MediaQueryList;
   swap: (i: number, rise?: Dir) => void;
-  /** Runs when a request starts a turn, before it is queued or run. */
-  onGo: () => void;
 }
 
 // A turn to an older post slides the old one up and out and the new one up into place; a turn
 // to a newer post runs the other way, so the eye can follow the direction. The keyframes live in
 // the page's CSS (::view-transition-*). Without view transitions, swap() plays a plain rise-in.
-export function createTurns({ count, current, still, swap, onGo }: Options) {
+export function createTurns({ count, current, still, swap }: Options) {
   // Where the feed is headed: the open post, or the one a turn in flight will open. Keys step from it.
   let target = current();
-  let queued: { i: number; dir: Dir } | undefined;
+  let queued: { i: number; from?: Dir } | undefined;
   let transition: ViewTransition | undefined;
 
-  const turn = (i: number, dir: Dir, quick: boolean) => {
+  // The direction is resolved here, against the page that is actually open, because a skipped
+  // turn lands on an older target than the one go() last saw.
+  const turn = (i: number, from: Dir | undefined, quick: boolean) => {
     if (i === current()) return;
+    const dir: Dir = from ?? (i > current() ? 1 : -1);
+    if (still.matches || !document.startViewTransition) return swap(i, dir);
     const root = document.documentElement;
     root.dataset.turn = dir === 1 ? 'next' : 'prev';
     root.toggleAttribute('data-turn-quick', quick);
@@ -38,28 +41,30 @@ export function createTurns({ count, current, still, swap, onGo }: Options) {
     });
   };
 
+  /** Returns true when the request starts or queues a turn. */
   const go = (to: number, from?: Dir) => {
     const i = Math.max(0, Math.min(count - 1, to));
     if (i === target) {
       if (!transition) window.scrollTo({ top: 0, behavior: still.matches ? 'instant' : 'smooth' });
-      return;
+      return false;
     }
-    const dir: Dir = from ?? (i > target ? 1 : -1);
     target = i;
-    onGo();
-    if (still.matches || !document.startViewTransition) return swap(i, dir);
-    if (!transition) return turn(i, dir, false);
+    if (!transition) {
+      turn(i, from, false);
+      return true;
+    }
     // A turn is in flight: finish it at once and start the latest request from where it landed,
     // faster. Presses in between only replace the request.
     const waiting = queued !== undefined;
-    queued = { i, dir };
-    if (waiting) return;
+    queued = { i, from };
+    if (waiting) return true;
     transition.skipTransition();
     transition.updateCallbackDone.finally(() => {
-      const next = queued!;
+      const next = queued;
       queued = undefined;
-      turn(next.i, next.dir, true);
+      if (next) turn(next.i, next.from, true);
     });
+    return true;
   };
 
   return { go, target: () => target };

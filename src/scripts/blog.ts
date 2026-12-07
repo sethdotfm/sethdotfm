@@ -1,36 +1,40 @@
-import { DIRS, type Dir } from './blog/dir';
-import { createGlide, GLIDE_MS } from './blog/glide';
+import { closestTo, decode, parentOf, req } from './blog/dom';
+import { createGlide } from './blog/glide';
+import { initKeys } from './blog/keys';
 import { createPull } from './blog/pull';
-import { buildRows } from './blog/rows';
+import { buildRows, isListed } from './blog/rows';
 import { createSearch } from './blog/search';
-import { createTurns } from './blog/turns';
+import { createTurns, DIRS, type Dir } from './blog/turns';
 
-/** Two presses of g within this many ms make the vim `gg`. */
-const CHORD_MS = 500;
 /** Length of the rise-in a turn plays when view transitions are unavailable. */
 const RISE_MS = 860;
 /** Distance, in rem, the rise-in starts below its resting place. */
 const RISE_REM = 3;
-/** Turn-button fill added per scrolling key press, so three presses turn the page. */
-const KEY_PULL = 0.34;
-/** A footnote jump takes at least GLIDE_MS, adds this much per px of travel, and stops at the cap. */
-const FOOTNOTE_BASE_MS = 300;
-const FOOTNOTE_PX_PER_MS = 4;
-const FOOTNOTE_MAX_MS = 900;
+
+// The server inlines every post's plain text for body search.
+function readPostText(): Record<string, string[]> {
+  try {
+    const data: unknown = JSON.parse(document.getElementById('post-text')?.textContent || '{}');
+    if (!data || typeof data !== 'object') return {};
+    return Object.fromEntries(Object.entries(data).filter((e): e is [string, string[]] => Array.isArray(e[1]) && e[1].every((t) => typeof t === 'string')));
+  } catch {
+    return {};
+  }
+}
 
 export function initBlog() {
-  const input = document.getElementById('q') as HTMLInputElement;
-  const list = document.getElementById('cards') as HTMLOListElement;
-  const side = document.querySelector<HTMLElement>('.side')!;
-  const blog = side.parentElement!;
+  const input = req<HTMLInputElement>(document, '#q');
+  const list = req<HTMLOListElement>(document, '#cards');
+  const side = req<HTMLElement>(document, '.side');
+  const blog = parentOf(side);
   // On phones the previous turn covers the top bar, so the layout needs the bar's height.
   new ResizeObserver(() => blog.style.setProperty('--bar-h', `${side.offsetHeight}px`)).observe(side);
-  const feed = document.querySelector<HTMLElement>('.feed')!;
+  const feed = req<HTMLElement>(document, '.feed');
   const posts = [...feed.querySelectorAll<HTMLElement>('.post')];
   if (!posts.length) return;
 
-  const text: Record<string, string[]> = JSON.parse(document.getElementById('post-text')?.textContent || '{}');
-  const buttons = { 1: feed.querySelector<HTMLAnchorElement>('.turn-next')!, [-1]: feed.querySelector<HTMLAnchorElement>('.turn-prev')! };
+  const text = readPostText();
+  const buttons: Record<Dir, HTMLAnchorElement> = { 1: req(feed, '.turn-next'), [-1]: req(feed, '.turn-prev') };
   const rows = buildRows(list, posts);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const read = posts.map(() => 0);
@@ -43,9 +47,10 @@ export function initBlog() {
     blog,
     hasPost: (dir) => !!posts[current + dir],
     blocked: () => side.classList.contains('open'),
+    onFull: (dir) => go(current + dir, dir),
   });
 
-  const visible = () => rows.shown().filter((r) => r.post >= 0).map((r) => r.post);
+  const visible = () => rows.shown().filter(isListed).map((r) => r.post);
 
   const show = (i: number, rise?: Dir) => {
     const prev = current;
@@ -57,16 +62,18 @@ export function initBlog() {
       buttons[dir].hidden = !next;
       if (!next) continue;
       buttons[dir].href = `#${next.id}`;
-      for (const t of buttons[dir].querySelectorAll('.turn-title')) t.textContent = next.dataset.title!;
+      for (const t of buttons[dir].querySelectorAll('.turn-title')) t.textContent = next.dataset.title ?? '';
     }
     pull.reset();
     const row = rows.ofPost(i);
     if (row) {
       rows.reveal(row);
-      // The hash names a listed post; an unlisted post's own path already names it.
-      history.replaceState(null, '', `#${posts[i].id}`);
+      // The hash names a listed post; an unlisted post's own path already names it. A hash already
+      // inside the post stays, since the browser scrolls to it once more after load.
+      const here = document.getElementById(decode(location.hash.slice(1)));
+      if (!here || !posts[i].contains(here)) history.replaceState(null, '', `#${posts[i].id}`);
     }
-    document.title = `${posts[i].dataset.title} · ${baseTitle}`;
+    document.title = `${posts[i].dataset.title ?? ''} · ${baseTitle}`;
     if (prev !== i && rise && !still.matches) {
       posts[i].animate(
         [
@@ -99,10 +106,14 @@ export function initBlog() {
       window.scrollTo({ top: 0, behavior: 'instant' });
       track();
     },
-    onGo: () => (pull.lock(), glide.stop()),
   });
-  const go = turns.go;
-  pull.listen((dir) => go(current + dir, dir));
+  // Every way of changing post comes through here. A started turn locks the pull so trackpad
+  // momentum can't start the next one, and cancels a glide in progress.
+  function go(i: number, from?: Dir) {
+    if (!turns.go(i, from)) return;
+    pull.lock();
+    glide.stop();
+  }
   for (const dir of DIRS) {
     buttons[dir].addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -111,124 +122,50 @@ export function initBlog() {
     });
   }
 
-  // Next or previous among the posts the search leaves visible, in list order.
-  const step = (dir: Dir) => {
-    const order = visible();
-    if (!order.length) return;
-    const target = turns.target();
-    const at = order.indexOf(target);
-    if (at !== -1) return go(order[Math.max(0, Math.min(order.length - 1, at + dir))]);
-    const sorted = [...order].sort((a, b) => a - b);
-    go(dir === 1 ? (sorted.find((i) => i > target) ?? sorted.at(-1)!) : (sorted.findLast((i) => i < target) ?? sorted[0]));
-  };
-
   const search = createSearch({
     side,
     input,
     list,
-    empty: side.querySelector<HTMLElement>('.empty')!,
+    empty: req<HTMLElement>(side, '.empty'),
     rows,
     text,
     current: () => current,
     go,
   });
 
-  // Footnote refs and back-links land a third of the way down so the eye has context, and take
-  // longer over longer distances. The URL keeps naming the post.
+  // The URL keeps naming the post.
   const footnote = (e: MouseEvent, a: HTMLAnchorElement) => {
-    const target = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    const target = document.getElementById(decode(a.hash.slice(1)));
     if (!target || !posts[current].contains(target)) return;
     e.preventDefault();
-    const top = target.getBoundingClientRect().top + scrollY - innerHeight / 3;
-    glide.to(top, Math.min(FOOTNOTE_MAX_MS, Math.max(GLIDE_MS, FOOTNOTE_BASE_MS + Math.abs(top - scrollY) / FOOTNOTE_PX_PER_MS)));
+    glide.toElement(target);
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
     target.focus({ preventScroll: true });
   };
 
   feed.addEventListener('click', (e) => {
-    const jump = (e.target as Element).closest<HTMLAnchorElement>('.prose a[href^="#"]');
+    const jump = closestTo<HTMLAnchorElement>(e, '.prose a[href^="#"]');
     if (jump && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return footnote(e, jump);
-    const tag = (e.target as Element).closest<HTMLElement>('[data-tag]')?.dataset.tag;
+    const tag = closestTo<HTMLElement>(e, '[data-tag]')?.dataset.tag;
     if (tag) search.set(tag);
   });
 
   // A link to another post, or to an id inside one, opens that post.
-  const openHash = (hash = location.hash) => {
-    const id = decodeURIComponent(hash.slice(1));
+  const openHash = () => {
+    const id = decode(location.hash.slice(1));
     if (!id) return;
     const target = document.getElementById(id);
     const i = target ? posts.findIndex((p) => p.contains(target)) : -1;
     if (i < 0) return;
     if (i !== current) go(i);
-    if (target !== posts[i]) target!.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (target && target !== posts[i]) target.scrollIntoView({ block: 'start', behavior: 'instant' });
   };
-  addEventListener('hashchange', () => openHash());
+  addEventListener('hashchange', openHash);
 
-  let lastG = 0;
-  const keyAction = (e: KeyboardEvent): (() => void) | undefined => {
-    switch (e.key) {
-      case 'j':
-      case 'ArrowRight':
-        return () => step(1);
-      case 'k':
-      case 'ArrowLeft':
-        return () => step(-1);
-      case 'G':
-        return () => {
-          const order = visible();
-          go(order.length ? Math.max(...order) : posts.length - 1);
-        };
-      case 'g': {
-        const now = e.timeStamp;
-        if (now - lastG >= CHORD_MS) {
-          lastG = now;
-          return () => {};
-        }
-        return () => {
-          lastG = 0;
-          const order = visible();
-          go(order.length ? Math.min(...order) : 0);
-        };
-      }
-      case 'd':
-        return () => glide.by(innerHeight / 2);
-      case 'u':
-        return () => glide.by(-innerHeight / 2);
-      // At an end of the post, the scrolling keys pull the turn button a few presses' worth.
-      case 'ArrowDown':
-      case 'PageDown':
-      case ' ':
-        return pull.atEdge(1) && !e.shiftKey ? () => pull.nudge(KEY_PULL, 1) : undefined;
-      case 'ArrowUp':
-      case 'PageUp':
-        return pull.atEdge(-1) ? () => pull.nudge(KEY_PULL, -1) : undefined;
-      case '/':
-        return search.focus;
-      case 'Escape':
-        return input.value ? search.clear : undefined;
-    }
-  };
+  initKeys({ input, search, glide, pull, go, count: posts.length, target: turns.target, visible });
 
-  document.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && document.activeElement !== input) {
-      e.preventDefault();
-      return search.focus();
-    }
-    if (e.target === input) return search.keys(e);
-    if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
-    const act = keyAction(e);
-    if (!act) return;
-    e.preventDefault();
-    act();
-  });
-
-  // show() rewrites the hash to the post's id, so a deep link to a footnote is read first.
-  const landing = location.hash;
   document.documentElement.classList.add('paged');
   show(current);
-  openHash(landing);
+  openHash();
   track();
 }
-
-const isTyping = (t: EventTarget | null) =>
-  t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
