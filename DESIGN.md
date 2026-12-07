@@ -200,7 +200,7 @@ Components are plain elements with rules and type, not boxes.
 - 2px forest outline, 4px offset, 2px radius. The weight slider uses a 2px offset and contact rows 0, so the ring sits between the hairlines. A focused contact row also turns forest, like hover. Do not remove the ring.
 
 ### Motion
-- **Write-on.** On load the S draws along its path: 1100ms, delay 150ms, ease-out `cubic-bezier(0.16, 1, 0.3, 1)`. The top serif stroke draws after, 520ms starting at 1000ms, eased in and out (`cubic-bezier(0.4, 0, 0.2, 1)`) because the short stroke would otherwise land in one frame. Only the large specimen mark does this.
+- **Write-on.** On load the S draws along its path: 1100ms, delay 150ms, ease-out `cubic-bezier(0.16, 1, 0.3, 1)`. The top serif stroke draws after, 520ms starting at 1000ms, eased in and out (`cubic-bezier(0.4, 0, 0.2, 1)`) because the short stroke would otherwise land in one frame. It crosses the main stroke, which hides more of it at heavy weights, so `src/scripts/serif-stroke.ts` retimes it at the current weight to hurry through the hidden part. Only the large specimen mark does this.
 - **Reduced motion.** The animation lives inside `prefers-reduced-motion: no-preference`. With reduced motion the mark shows fully drawn and nothing animates.
 - **Font gate.** The name, intro, contacts and slider labels stay hidden until both fonts load (at most 1.5s), so fallback fonts never flash. The S is not gated.
 - **Weight intro.** The weight eases from 200 to the random start over 500ms.

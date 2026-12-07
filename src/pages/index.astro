@@ -38,7 +38,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#F2F2EE" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#141815" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#111311" media="(prefers-color-scheme: dark)" />
   </head>
   <body>
     <svg class="fx-defs" aria-hidden="true" width="0" height="0">
@@ -133,6 +133,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
     <script>
       import { initFx } from '../scripts/fx';
       import { easings, tween } from '../scripts/motion';
+      import { retimeSerif } from '../scripts/serif-stroke';
 
       const input = document.getElementById('weight') as HTMLInputElement;
       const blur = document.getElementById('s-smooth-blur');
@@ -147,6 +148,8 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       };
       let stopIntro = () => {};
       initFx();
+      const mark = document.querySelector<SVGSVGElement>('.specimen-mark');
+      if (mark) retimeSerif(mark);
 
       input.addEventListener('pointerdown', () => stopIntro());
       input.addEventListener('keydown', () => stopIntro());
@@ -332,7 +335,8 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
           stroke-dasharray: 1 1;
           animation: write 1100ms var(--ease-out) 150ms both;
         }
-        /* The serif is short: the page's ease-out would land most of it in the first frame. */
+        /* The serif is short: the page's ease-out would land most of it in the first frame.
+           serif-stroke.ts retimes it once it starts, around the part the main stroke hides. */
         .draw :global(path + path) {
           animation-duration: 520ms;
           animation-delay: 1000ms;
