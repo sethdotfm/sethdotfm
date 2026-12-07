@@ -15,6 +15,7 @@ export const site = {
     link('make AI technology safe for showtime', undefined, { quiet: true }),
     '.',
   ] as Part[],
+  pages: [{ text: 'Blog', href: '/blog' }] as { text: string; href: string }[],
   // `label` is the accessible name of the icon.
   contacts: [
     // Keep email first.
