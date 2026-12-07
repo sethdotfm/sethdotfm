@@ -23,7 +23,7 @@ typography:
     letterSpacing: "-0.01em"
   body:
     fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, system-ui, sans-serif"
-    fontSize: "clamp(1.125rem, 1.4vw, 1.3rem)"
+    fontSize: "clamp(0.9375rem, 100cqi / 27.2, 1.3rem)"
     fontWeight: 400
     lineHeight: 1.45
   label:
@@ -121,7 +121,7 @@ Above a stroke of about 45 the inner side of the lower bend folds into a sharp c
 
 ## Layout
 
-A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem), also the side padding). The hero fills the viewport (min-height 100svh minus 5rem). There is no header; the h1 is the first thing on the page. The footer is one centered line, items centered vertically. The intro takes columns 1 to 6 (max 36rem). The specimen takes columns 7 to 12, at most 74svh tall and 46rem.
+A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem), also the side padding). The page is one screen: body is a 100svh flex column and the hero takes whatever the footer leaves, so nothing scrolls unless the content is taller than the viewport (phones). There is no header; the h1 is the first thing on the page. The footer is one centered line, items centered vertically. The intro takes columns 1 to 6 (max 36rem). The specimen takes columns 7 to 12, at most 74svh tall and 46rem.
 
 At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), anchored top right and running off the right edge. The slider turns horizontal and follows the contacts.
 
