@@ -5,3 +5,4 @@ dist/
 .impeccable/config.local.json
 .impeccable/reference/
 .claude/worktrees/
+__pycache__/
