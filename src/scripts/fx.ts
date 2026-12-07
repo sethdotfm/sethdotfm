@@ -268,11 +268,16 @@ const onOrbitDown = (e: PointerEvent) => {
     }
   }
 };
+// Pressing right or middle during a left drag pauses the orbit and pans until it's released.
+// Extra buttons on an active pointer arrive as moves with new `buttons`, not as pointerdowns.
 const onOrbitMove = (e: PointerEvent) => {
   if (!dragging) return;
+  if (e.buttons & 6) drag = 'pan';
+  else if (e.buttons & 1) drag = 'orbit';
   const dx = e.movementX;
   const dy = e.movementY;
   if (drag === 'pan') {
+    vel = { yaw: 0, pitch: 0 };
     stage?.panBy(dx, dy);
     render();
     return;
@@ -289,7 +294,7 @@ const onOrbitUp = () => {
   dragging = false;
   root.classList.remove('fx-orbit-dragging');
   if (document.pointerLockElement) document.exitPointerLock();
-  if (drag === 'orbit' && !still) spinFrame = requestAnimationFrame(coast);
+  if (drag === 'orbit' && !still && (vel.yaw || vel.pitch)) spinFrame = requestAnimationFrame(coast);
   drag = null;
 };
 // Esc drops the lock without a pointerup.
