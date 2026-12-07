@@ -232,8 +232,13 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         text-decoration: none;
         white-space: normal;
       }
-      .contacts a:hover {
+      .contacts a:hover,
+      .contacts a:focus-visible {
         color: var(--forest);
+      }
+      /* Flush with the row so the ring sits between the hairlines, not across them. */
+      .contacts a:focus-visible {
+        outline-offset: 0;
       }
       .contacts a:hover .contact-label {
         color: inherit;

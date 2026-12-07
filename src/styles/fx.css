@@ -30,7 +30,6 @@ html.fx-snap {
 html.fx-dark {
   --paper: oklch(0.185 0.006 155);
   --forest: oklch(0.76 0.075 155);
-  --forest-deep: oklch(0.84 0.06 155);
   --ink: oklch(0.93 0.004 125);
   --stone: oklch(0.7 0.01 150);
   --rule: oklch(0.33 0.008 150);

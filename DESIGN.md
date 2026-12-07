@@ -5,7 +5,6 @@ colors:
   paper: "#F2F2EE"
   ink: "#1C211E"
   forest: "#2D4B39"
-  forest-deep: "#163824"
   stone: "#636963"
   rule: "#CFD2CE"
 typography:
@@ -41,7 +40,7 @@ components:
   link:
     textColor: "{colors.forest}"
   link-hover:
-    textColor: "{colors.forest-deep}"
+    textColor: "{colors.ink}"
   contact-row:
     textColor: "{colors.ink}"
     padding: "0.7rem 0"
@@ -49,7 +48,7 @@ components:
     textColor: "{colors.stone}"
     size: 1.125rem
   contact-link:
-    textColor: "{colors.forest}"
+    textColor: "{colors.ink}"
   lockup-mark:
     textColor: "{colors.forest}"
     height: "2rem"
@@ -80,13 +79,12 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 
 ### Primary
 - **Forest** (#2D4B39, oklch(0.385 0.062 155)): the S mark, the slider track and thumb, links, text selection background, focus ring, `accent-color`.
-- **Forest deep** (#163824, oklch(0.31 0.055 155)): no current use; links hover to ink.
 
 ### Neutral
 - **Paper** (#F2F2EE, oklch(0.958 0.004 125)): page ground, `theme-color`, favicon tile, slider thumb border.
 - **Ink** (#1C211E, oklch(0.235 0.008 155)): body text, the lockup name.
 - **Stone** (#636963, oklch(0.5 0.012 150)): labels, captions, section titles. Never for body copy.
-- **Rule** (#CFD2CE, oklch(0.86 0.006 140)): every hairline, and the resting underline on contact links.
+- **Rule** (#CFD2CE, oklch(0.86 0.006 140)): every hairline and the effects slider track.
 
 ### Named rules
 **The Green Is Rare Rule.** Forest appears on the mark, the slider and links. Do not use it for headings, backgrounds, buttons or decoration.
@@ -110,7 +108,7 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 ### The shared weight axis
 One custom property, `--w`, holds a wght value from 200 to 800, inside Source Serif 4's 200-900 axis. Each page load picks a random value and eases there from 200 over 500ms (CSS `ease`); reduced motion jumps straight to it, and touching the slider stops the run. The h1 uses it as `font-weight`. The mark uses it through `--stroke`.
 
-**Stroke = 1 + wght × 0.0808**, in mark viewBox units. 400 gives 33.4, close to the drawn 33.33. 200 gives 17, 800 gives 66. The formula lives in `global.css` and the slider script in `index.astro`; keep them in step.
+**Stroke = 1 + wght × 0.0808**, in mark viewBox units. 400 gives 33.4, close to the drawn 33.33. 200 gives 17, 800 gives 66. The formula lives only in `global.css`; scripts read the computed `--stroke`.
 
 Above a stroke of about 45 the inner side of the lower bend folds into a sharp cusp. The large mark runs through a blur-and-threshold filter (`smooth` on `SMark`) that rounds it: blur stdDeviation is stroke × 0.07, then a steep alpha ramp. The path data stays untouched.
 
@@ -123,7 +121,7 @@ Above a stroke of about 45 the inner side of the lower bend folds into a sharp c
 
 A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem), also the side padding). The page is one screen: body is a 100svh flex column and the hero fills the viewport and centers its content, so nothing scrolls unless the content is taller than the viewport (phones). There is no header; the h1 is the first thing on the page. The intro takes columns 1 to 6 (max 36rem). The specimen takes columns 7 to 12, at most 74svh tall and 46rem.
 
-At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), anchored top right and running off the right edge. The slider turns horizontal and follows the contacts.
+At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), centered across the column. The slider turns horizontal and follows the contacts. The gaps, the name and the intro size shrink with viewport height so phones down to 548px tall fit on one screen.
 
 The landing page has no header mark: the large S already carries the identity. Pages without the large mark use the full lockup in a header.
 
