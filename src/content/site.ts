@@ -15,17 +15,12 @@ export const site = {
     link('make AI technology safe for showtime', undefined, { quiet: true }),
     '.',
   ] as Part[],
-  // PLACEHOLDER: dummy text to try the layout. The credits and projects pages do not exist yet, so
-  // those links have no href.
-  more: [
-    'Now and then I write about live production and the tools behind it on ',
-    link('my blog', '/blog'),
-    '. The shows and events I have engineered are on the ',
-    link('credits page'),
-    ', and the ',
-    link('side projects'),
-    ' I tinker with between them get their own pages.',
-  ] as Part[],
+  // PLACEHOLDER: the credits and projects pages do not exist yet, so those links have no href.
+  pages: [
+    { text: 'Blog', href: '/blog' },
+    { text: 'Credits' },
+    { text: 'Projects' },
+  ] as { text: string; href?: string }[],
   // `label` is the accessible name of the icon.
   contacts: [
     // Keep email first.

@@ -54,9 +54,10 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       <section class="hero" aria-labelledby="name">
         <div class="intro">
           <h1 id="name" class="name fx-target" data-orbit-z="160" data-orbit-depth="28">{site.name.split(' ').map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}</h1>
-          {[site.intro, site.more].map((parts) => (
-            <p class="lede fx-target" data-orbit-z="90" data-orbit-depth="8">{parts.map((part) => (typeof part === 'string' ? part : <a href={part.href} class={part.quiet ? 'quiet' : undefined}>{part.text}</a>))}</p>
-          ))}
+          <p class="lede fx-target" data-orbit-z="90" data-orbit-depth="8">{site.intro.map((part) => (typeof part === 'string' ? part : <a href={part.href} class={part.quiet ? 'quiet' : undefined}>{part.text}</a>))}</p>
+          <nav class="pages fx-target" aria-label="Pages" data-orbit-z="60" data-orbit-depth="6">
+            {site.pages.map((p) => <a href={p.href}>{p.text}</a>)}
+          </nav>
           <ul class="contacts fx-target" data-orbit-z="30" data-orbit-depth="6">
             {site.contacts.map((c) => (
               <li>
@@ -192,7 +193,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
     </script>
 
     <style>
-      :global(.fonts-pending) :is(.name, .lede, .contacts, .axis-end) {
+      :global(.fonts-pending) :is(.name, .lede, .pages, .contacts, .axis-end) {
         visibility: hidden;
       }
       :global(.fonts-pending) .draw :global(path) {
@@ -246,8 +247,15 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         text-align: justify;
         hyphens: auto;
       }
-      .lede:has(+ .lede) {
-        margin-bottom: 1em;
+      .lede:has(+ .pages) {
+        margin-bottom: 1.25rem;
+      }
+      .pages {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 2rem;
+        font-size: 1.125rem;
+        line-height: 1.2;
       }
       /* Contact rows use the global link style without its underline. */
       .contacts a {
