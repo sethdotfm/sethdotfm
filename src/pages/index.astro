@@ -4,12 +4,18 @@ import '../styles/fx.css';
 import ContactIcon from '../components/ContactIcon.astro';
 import SMark from '../components/SMark.astro';
 import { site } from '../content/site';
-import hyphen from 'hyphen/en-us/index.js';
 import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
 
-// Syllable spans joined by soft hyphens: the browser breaks only there, so every justified
-// line starts at a span that optical-edge.ts can nudge without changing the layout.
-const aboutWords = site.about.split(/\s+/).map((w) => hyphen.hyphenateSync(w).split('\u00AD'));
+// Copy in site.ts may hold <a href="…">…</a>.
+const splitLinks = (s: string) =>
+  s.split(/(<a [^>]*>.*?<\/a>)/).map((seg) => {
+    const a = seg.match(/^<a ([^>]*)>(.*)<\/a>$/);
+    if (!a) return { text: seg };
+    const attr = (name: string) => a[1].match(new RegExp(`${name}="([^"]*)"`))?.[1];
+    return { href: attr('href'), class: attr('class'), text: a[2] };
+  });
+const intro = splitLinks(site.intro);
+const introText = intro.map((seg) => seg.text).join('');
 
 const year = new Date().getFullYear();
 ---
@@ -21,7 +27,7 @@ const year = new Date().getFullYear();
     <title>{site.name}</title>
     <!-- The name starts at wght 200; the fallback serif has no thin weight and flashes heavy. -->
     <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
-    <meta name="description" content={site.intro} />
+    <meta name="description" content={introText} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -44,12 +50,14 @@ const year = new Date().getFullYear();
       <section class="hero" aria-labelledby="name">
         <div class="intro">
           <h1 id="name" class="name fx-target">{site.name.split(' ').map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}</h1>
-          <p class="lede fx-target" data-placeholder>{site.intro}</p>
+          <p class="lede fx-target">{intro.map((seg) => (seg.href ? <a href={seg.href} class={seg.class}>{seg.text}</a> : seg.text))}</p>
           <ul class="contacts fx-target">
-            {site.contacts.map((c, i) => (
-              <li class:list={[{ primary: i === 0 }]}>
-                <span class="contact-label"><ContactIcon name={c.icon} label={c.label} /></span>
-                <a href={c.href} data-placeholder>{c.value}</a>
+            {site.contacts.map((c) => (
+              <li>
+                <a href={c.href}>
+                  <span class="contact-label"><ContactIcon name={c.icon} label={c.label} /></span>
+                  <span>{c.value}</span>
+                </a>
               </li>
             ))}
           </ul>
@@ -115,12 +123,6 @@ const year = new Date().getFullYear();
         </figure>
       </section>
 
-      <section class="about-section fx-target" aria-labelledby="about-title">
-        <div class="about-inner">
-          <h2 id="about-title" class="about-title" data-placeholder>{site.aboutTitle}</h2>
-          <p class="about" data-placeholder>{aboutWords.map((parts, i) => <>{i > 0 && ' '}<span class="w">{parts.map((part, j) => <>{j > 0 && '\u00AD'}<span class="syl">{part}</span></>)}</span></>)}</p>
-        </div>
-      </section>
     </main>
 
     <footer class="colophon">
@@ -129,9 +131,6 @@ const year = new Date().getFullYear();
 
     <script>
       import { initFx } from '../scripts/fx';
-      import { alignLineStarts } from '../scripts/optical-edge';
-
-      alignLineStarts(document.querySelector<HTMLElement>('.about'));
 
       const input = document.getElementById('weight') as HTMLInputElement;
       const blur = document.getElementById('s-smooth-blur');
@@ -186,17 +185,30 @@ const year = new Date().getFullYear();
     </script>
 
     <style>
+      /* The page is one screen: the hero takes whatever the footer leaves. */
+      :global(body) {
+        display: flex;
+        flex-direction: column;
+        min-height: 100svh;
+      }
+      main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
       .hero {
+        flex: 1;
         display: grid;
         grid-template-columns: repeat(12, minmax(0, 1fr));
         gap: 0 var(--gutter);
         align-items: center;
-        min-height: calc(100svh - 5rem);
         padding: 0 var(--gutter) clamp(2rem, 5vh, 4rem);
+        container-type: inline-size;
       }
       .intro {
         grid-column: 1 / span 6;
         max-width: 36rem;
+        container-type: inline-size;
       }
       .name {
         margin: 0 0 1.5rem;
@@ -209,9 +221,61 @@ const year = new Date().getFullYear();
       }
       .lede {
         margin: 0 0 2.5rem;
-        max-width: 30ch;
-        font-size: clamp(1.125rem, 1.4vw, 1.3rem);
+        /* Justified lines stretch least at 48ch with the links kept whole. Line breaks in ch don't
+           move as the font scales, so the size follows the column (48ch is 26.9em) and every
+           width gets the same breaks. Measured for the current intro; re-measure if it changes. */
+        max-width: 48ch;
+        font-size: clamp(0.9375rem, 100cqi / 27.2, 1.3rem);
         line-height: 1.45;
+        text-align: justify;
+        hyphens: auto;
+      }
+      .lede a {
+        white-space: nowrap;
+      }
+      :is(.lede, .contacts) a,
+      .contact-label {
+        transition:
+          color 340ms var(--ease-out),
+          text-decoration-color 340ms var(--ease-out);
+      }
+      :is(.lede, .contacts) a {
+        font-weight: 600;
+        text-decoration: none;
+      }
+      /* The underline is always there and fades in by color; a line can't animate on. */
+      .lede a {
+        text-decoration: underline 1px transparent;
+      }
+      .lede a:hover {
+        color: var(--ink);
+        text-decoration-color: currentColor;
+      }
+      .contacts a {
+        display: grid;
+        grid-template-columns: 2.5rem 1fr;
+        align-items: center;
+        padding: 0.7rem 0;
+        color: var(--ink);
+        font-size: 1rem;
+      }
+      .contacts a:hover {
+        color: var(--forest);
+      }
+      .contacts a:hover .contact-label {
+        color: inherit;
+      }
+      /* Secondary links: worth following, not worth shouting. */
+      .lede a.quiet {
+        color: inherit;
+        font-weight: inherit;
+        white-space: normal;
+        text-decoration: underline dotted 1px;
+        text-decoration-color: var(--stone);
+      }
+      .lede a.quiet:hover {
+        color: var(--forest);
+        text-decoration-color: currentColor;
       }
       .contacts {
         list-style: none;
@@ -220,55 +284,10 @@ const year = new Date().getFullYear();
         border-top: 1px solid var(--rule);
       }
       .contacts li {
-        display: grid;
-        grid-template-columns: 2.5rem 1fr;
-        align-items: center;
-        padding: 0.7rem 0;
         border-bottom: 1px solid var(--rule);
-      }
-      .about-section {
-        /* Positioned so it paints above the hero's layer, where the phone layout's background S lives. */
-        position: relative;
-        margin: 0 var(--gutter);
-        padding: clamp(2.5rem, 6vw, 4.5rem) 0 0;
-        border-top: 1px solid var(--rule);
-      }
-      .about-inner {
-        max-width: 38rem;
-        margin: 0 auto;
-      }
-      .about-title {
-        margin: 0 0 1.25rem;
-        font-family: var(--serif);
-        font-size: clamp(1.75rem, 2.6vw, 2.25rem);
-        font-weight: 500;
-        line-height: 1.15;
-        letter-spacing: -0.015em;
-        text-wrap: balance;
-      }
-      .about {
-        margin: 0;
-        text-align: justify;
-        hyphens: manual;
-        font-family: var(--serif);
-        font-size: clamp(1.25rem, 1.7vw, 1.5rem);
-        line-height: 1.45;
-        letter-spacing: -0.005em;
       }
       .contact-label {
         color: var(--stone);
-      }
-      .contacts a {
-        font-size: 1rem;
-        text-decoration-color: var(--stone);
-      }
-      .contacts a:hover {
-        text-decoration-color: currentColor;
-      }
-      .contacts .primary a {
-        font-size: 1.125rem;
-        font-weight: 600;
-        text-decoration: underline;
       }
 
       .specimen {
@@ -361,7 +380,7 @@ const year = new Date().getFullYear();
       }
 
       .colophon {
-        padding: clamp(2rem, 5vw, 4rem) var(--gutter) 2rem;
+        padding: 1.5rem var(--gutter) 2rem;
         text-align: center;
         font-size: 0.875rem;
         color: var(--stone);
@@ -444,8 +463,7 @@ const year = new Date().getFullYear();
           isolation: isolate;
           overflow-x: clip;
           grid-template-columns: minmax(0, 1fr);
-          min-height: auto;
-          padding-top: 2.5rem;
+          padding-top: 2rem;
           gap: 0;
         }
         .intro,
@@ -458,14 +476,22 @@ const year = new Date().getFullYear();
         .name span {
           display: block;
         }
+        /* Phones: 30ch (16.8em) is the narrow measure with the least stretching. */
+        .colophon {
+          padding-top: 1rem;
+        }
         .lede {
           margin-bottom: 2rem;
+          max-width: 30ch;
+          font-size: clamp(1rem, 100cqi / 17, 1.25rem);
         }
         .specimen :global(.specimen-mark) {
           position: absolute;
           z-index: -1;
           top: 0.5rem;
-          right: -18vw;
+          left: 50%;
+          /* translate, not transform: the mirror effect owns transform. */
+          translate: -50% 0;
           height: min(78svh, 40rem);
           width: auto;
           color: color-mix(in oklch, var(--forest) 13%, var(--paper));
@@ -481,10 +507,6 @@ const year = new Date().getFullYear();
           grid-column: auto;
           width: 100%;
           margin-top: 1.5rem;
-        }
-        /* Justified text at phone width needs more words per line to avoid rivers. */
-        .about {
-          font-size: 1.125rem;
         }
         .axis-input {
           writing-mode: horizontal-tb;

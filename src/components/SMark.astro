@@ -43,6 +43,7 @@ const style = stroke ? `--stroke:${stroke}` : undefined;
     overflow: visible;
   }
   .s-mark g {
-    stroke-width: var(--stroke, 33.33);
+    /* Firefox rejects a unitless calc() here; px equals viewBox units. */
+    stroke-width: calc(var(--stroke, 33.33) * 1px);
   }
 </style>

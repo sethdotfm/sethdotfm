@@ -20,7 +20,7 @@ const names: Record<string, string> = {
 
 // Text-only targets; contacts stay real links in every effect.
 const textTargets = () =>
-  [...document.querySelectorAll<HTMLElement>('.name, .lede, .about-title, .about')];
+  [...document.querySelectorAll<HTMLElement>('.name, .lede')];
 
 const textNodes = (el: HTMLElement) => {
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -291,7 +291,6 @@ const orbitLayers: OrbitLayer[] = [
   { sel: '.lede', z: 90, depth: 8 },
   { sel: '.contacts', z: 30, depth: 6 },
   { sel: '.specimen-mark', z: -120, depth: 48 },
-  { sel: '.about-section', z: -200, depth: 6 },
   { sel: '.colophon', z: -260, depth: 4 },
 ];
 let stage: OrbitScene | null = null;
@@ -329,11 +328,21 @@ const coast = () => {
 // Left drag orbits; right or middle drag pans. Pointer lock lets a drag run past the screen
 // edge; where it's refused (touch, or Chrome's cooldown after Esc) capture still tracks it.
 let drag: 'orbit' | 'pan' | null = null;
+// A left press on a drawn link follows it on release, unless it moves far enough to be a drag.
+let pressed: { a: HTMLAnchorElement; x: number; y: number } | null = null;
 const onOrbitDown = (e: PointerEvent) => {
   if ((e.target as Element).closest('input, a, .axis, .fx')) return;
   if (e.button > 2) return;
   e.preventDefault();
-  drag = e.button === 0 ? 'orbit' : 'pan';
+  const a = e.button === 0 ? stage?.linkAt(e.clientX, e.clientY) : null;
+  if (a) {
+    pressed = { a, x: e.clientX, y: e.clientY };
+    return;
+  }
+  startDrag(e);
+};
+const startDrag = (e: PointerEvent) => {
+  drag = e.button === 0 || e.buttons & 1 ? 'orbit' : 'pan';
   stopReset();
   dragging = true;
   cancelAnimationFrame(spinFrame);
@@ -356,7 +365,15 @@ const onOrbitDown = (e: PointerEvent) => {
 // Pressing right or middle during a left drag pauses the orbit and pans until it's released.
 // Extra buttons on an active pointer arrive as moves with new `buttons`, not as pointerdowns.
 const onOrbitMove = (e: PointerEvent) => {
-  if (!dragging) return;
+  if (pressed) {
+    if (Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 5) return;
+    pressed = null;
+    startDrag(e);
+  }
+  if (!dragging) {
+    if (e.pointerType === 'mouse') root.classList.toggle('fx-orbit-link', !!stage?.linkAt(e.clientX, e.clientY));
+    return;
+  }
   if (e.buttons & 6) drag = 'pan';
   else if (e.buttons & 1) drag = 'orbit';
   const dx = e.movementX;
@@ -374,7 +391,15 @@ const onOrbitMove = (e: PointerEvent) => {
   vel = { yaw: cap(dx * 0.25), pitch: cap(-dy * 0.25) };
   render();
 };
-const onOrbitUp = () => {
+const onOrbitUp = (e: PointerEvent) => {
+  if (pressed && e.type === 'pointerup') {
+    const { a } = pressed;
+    pressed = null;
+    // Synthetic click on the real (hidden) anchor keeps modifier keys, target and rel.
+    a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey }));
+    return;
+  }
+  pressed = null;
   if (!dragging) return;
   dragging = false;
   root.classList.remove('fx-orbit-dragging');
@@ -384,7 +409,7 @@ const onOrbitUp = () => {
 };
 // Esc drops the lock without a pointerup.
 const onLockChange = () => {
-  if (!document.pointerLockElement) onOrbitUp();
+  if (!document.pointerLockElement) onOrbitUp(new PointerEvent('pointercancel'));
 };
 // Windows and Linux start autoscroll from the middle button's mousedown.
 const onOrbitMouseDown = (e: MouseEvent) => {
@@ -475,6 +500,8 @@ const orbit: Effect = {
     cancelAnimationFrame(spinFrame);
     cancelAnimationFrame(rebuildFrame);
     dragging = false;
+    pressed = null;
+    root.classList.remove('fx-orbit-link');
     removeEventListener('pointerdown', onOrbitDown);
     removeEventListener('pointermove', onOrbitMove);
     removeEventListener('pointerup', onOrbitUp);
@@ -526,6 +553,24 @@ const orbit: Effect = {
 
 const behaviors: Record<string, Effect> = { runes, scatter, orbit };
 
+// Firefox refilters the pixel blocks on every frame of a color fade, so around pixel the old
+// background fades out on its own layer instead and the colors underneath switch at once.
+const switchUnderLayer = (swap: () => void) => {
+  const from = getComputedStyle(root).backgroundColor;
+  root.classList.add('fx-snap');
+  swap();
+  const to = getComputedStyle(root).backgroundColor;
+  root.classList.remove('fx-snap');
+  if (from === to) return;
+  const layer = document.createElement('div');
+  layer.className = 'fx-fade';
+  layer.style.backgroundColor = from;
+  document.body.append(layer);
+  layer.animate({ opacity: [1, 0] }, { duration: 500, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }).finished.then(() =>
+    layer.remove(),
+  );
+};
+
 export function initFx() {
   const fx = document.getElementById('fx') as HTMLInputElement | null;
   if (!fx) return;
@@ -535,9 +580,13 @@ export function initFx() {
     const next = stops[Number(fx.value)] ?? 'none';
     if (next === current) return;
     behaviors[current]?.leave?.();
-    root.classList.remove(`fx-${current}`);
+    const swap = () => {
+      root.classList.remove(`fx-${current}`);
+      if (next !== 'none') root.classList.add(`fx-${next}`);
+    };
+    if (!still && (current === 'pixel' || next === 'pixel')) switchUnderLayer(swap);
+    else swap();
     current = next;
-    if (next !== 'none') root.classList.add(`fx-${next}`);
     behaviors[next]?.enter?.();
     fx.setAttribute('aria-valuetext', names[next] ?? next);
   };

@@ -578,6 +578,21 @@ class Stroke {
 }
 const toV = ([x, y]: [number, number]) => new THREE.Vector2(x, y);
 
+// Each link's line boxes in layer coordinates, padded a little so thin text is easy to hit.
+type LinkBox = { a: HTMLAnchorElement; boxes: [number, number, number, number][] };
+function linkBoxes(el: Element, toWorld: (x: number, y: number) => [number, number]): LinkBox[] {
+  const pad = 3;
+  const anchors = [...(el.matches('a[href]') ? [el] : []), ...el.querySelectorAll('a[href]')] as HTMLAnchorElement[];
+  return anchors.map((a) => ({
+    a,
+    boxes: [...a.getClientRects()].map((r) => {
+      const [x0, y1] = toWorld(r.left - pad, r.top - pad);
+      const [x1, y0] = toWorld(r.right + pad, r.bottom + pad);
+      return [x0, y0, x1, y1] as [number, number, number, number];
+    }),
+  }));
+}
+
 /* ---------- scene ---------- */
 
 export type OrbitLayer = { sel: string; z: number; depth: number };
@@ -651,6 +666,7 @@ export class OrbitScene {
           addIcons(el, layer);
           if (ticket !== this.building || this.disposed) return;
           g = layer.build((c) => this.mats(c));
+          g.userData.links = linkBoxes(el, toWorld);
         }
         g.userData.z = z;
         groups.push(g);
@@ -683,6 +699,30 @@ export class OrbitScene {
     this.camera.far = this.perspective * 4;
     this.camera.position.set(0, 0, this.perspective);
     this.camera.updateProjectionMatrix();
+  }
+
+  private ray = new THREE.Raycaster();
+  // The link under a client point: the nearest layer plane the ray crosses inside a link's box.
+  linkAt(x: number, y: number): HTMLAnchorElement | null {
+    const canvas = this.renderer.domElement;
+    this.ray.setFromCamera(new THREE.Vector2((x / canvas.clientWidth) * 2 - 1, 1 - (y / canvas.clientHeight) * 2), this.camera);
+    this.scene.updateMatrixWorld();
+    let best: HTMLAnchorElement | null = null;
+    let bestDist = Infinity;
+    for (const g of this.content.children) {
+      const links: LinkBox[] | undefined = g.userData.links;
+      if (!links?.length) continue;
+      const local = this.ray.ray.clone().applyMatrix4(g.matrixWorld.clone().invert());
+      if (Math.abs(local.direction.z) < 1e-6) continue;
+      const t = -local.origin.z / local.direction.z;
+      if (t < 0) continue;
+      const p = local.at(t, new THREE.Vector3());
+      const hit = links.find(({ boxes }) => boxes.some(([x0, y0, x1, y1]) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1));
+      if (!hit) continue;
+      const dist = p.applyMatrix4(g.matrixWorld).distanceTo(this.camera.position);
+      if (dist < bestDist) [best, bestDist] = [hit.a, dist];
+    }
+    return best;
   }
 
   // Degrees, in the page's sense: positive yaw turns the near side right, positive pitch tips it up.
