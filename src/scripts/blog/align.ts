@@ -23,7 +23,6 @@ export const norm = (w: string) => w.toLowerCase().replace(/[’']/g, '');
 export function splitTimed(timed: TimedWord[]): TimedWord[] {
   return timed.flatMap(([text, start, end]) => {
     const parts = words(text).map((p) => p.word);
-    if (parts.length <= 1) return parts.length ? [[parts[0], start, end] as TimedWord] : [];
     const total = parts.reduce((n, p) => n + p.length, 0);
     let at = start;
     return parts.map((p) => {
