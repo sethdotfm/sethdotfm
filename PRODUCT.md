@@ -16,13 +16,13 @@ People who look Seth Williams up: someone who saw his name on a tool, a repo or 
 
 ## Product Purpose
 
-A personal site for Seth Williams. Phase one is a single landing page with his wordmark, a one-line intro and contact links. Phase two adds a portfolio and a blog.
+A personal site for Seth Williams. Phase one is a single landing page with his wordmark, a short intro and contact links. Phase two adds a portfolio and a blog.
 
 ## Capabilities and Constraints
 
 - Phase one is one page. Keep it very simple.
 - Portfolio and blog are planned, not built. Don't link to sections that don't exist yet.
-- Intro text and contact links are placeholders until Seth writes his own. Each placeholder in code carries a note saying so.
+- The About heading, About paragraph and contact links are placeholders until Seth writes his own. Each placeholder in code carries a note saying so.
 
 ## Brand Commitments
 

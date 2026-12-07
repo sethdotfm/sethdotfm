@@ -9,22 +9,28 @@ import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-
 
 // Syllable spans joined by soft hyphens: the browser breaks only there, so every justified
 // line starts at a span that optical-edge.ts can nudge without changing the layout.
-// `about` may hold <a href="…">…</a>; a link's words render inside one anchor, and the space
-// before it stays outside so the underline doesn't start early.
+// Copy in site.ts may hold <a href="…">…</a>.
+const splitLinks = (s: string) =>
+  s.split(/(<a href="[^"]*">.*?<\/a>)/).map((seg) => {
+    const a = seg.match(/^<a href="([^"]*)">(.*)<\/a>$/);
+    return a ? { href: a[1], text: a[2] } : { text: seg };
+  });
+const intro = splitLinks(site.intro);
+const introText = intro.map((seg) => seg.text).join('');
+
+// A link's words render inside one anchor; the space before it stays outside so the
+// underline doesn't start early.
 type Word = { parts: string[]; space: boolean; link?: number };
+const about = splitLinks(site.about);
 const aboutWords: Word[] = [];
-const aboutHrefs: string[] = [];
 let space = false;
-for (const seg of site.about.split(/(<a href="[^"]*">.*?<\/a>)/)) {
-  const a = seg.match(/^<a href="([^"]*)">(.*)<\/a>$/);
-  const link = a ? aboutHrefs.push(a[1]) - 1 : undefined;
-  const text = a ? a[2] : seg;
+about.forEach(({ href, text }, k) => {
   for (const [, ws, w] of text.matchAll(/(\s*)(\S+)/g)) {
-    aboutWords.push({ parts: hyphen.hyphenateSync(w).split('\u00AD'), space: space || ws.length > 0, link });
+    aboutWords.push({ parts: hyphen.hyphenateSync(w).split('\u00AD'), space: space || ws.length > 0, link: href ? k : undefined });
     space = false;
   }
   if (text) space = /\s$/.test(text);
-}
+});
 const aboutRuns: { link?: number; words: Word[] }[] = [];
 for (const w of aboutWords) {
   const last = aboutRuns.at(-1);
@@ -42,7 +48,7 @@ const year = new Date().getFullYear();
     <title>{site.name}</title>
     <!-- The name starts at wght 200; the fallback serif has no thin weight and flashes heavy. -->
     <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
-    <meta name="description" content={site.intro} />
+    <meta name="description" content={introText} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -65,7 +71,7 @@ const year = new Date().getFullYear();
       <section class="hero" aria-labelledby="name">
         <div class="intro">
           <h1 id="name" class="name fx-target">{site.name.split(' ').map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}</h1>
-          <p class="lede fx-target" data-placeholder>{site.intro}</p>
+          <p class="lede fx-target">{intro.map((seg) => (seg.href ? <a href={seg.href}>{seg.text}</a> : seg.text))}</p>
           <ul class="contacts fx-target">
             {site.contacts.map((c, i) => (
               <li class:list={[{ primary: i === 0 }]}>
@@ -139,12 +145,12 @@ const year = new Date().getFullYear();
       <section class="about-section fx-target" aria-labelledby="about-title">
         <div class="about-inner">
           <h2 id="about-title" class="about-title" data-placeholder>{site.aboutTitle}</h2>
-          <p class="about">
+          <p class="about" data-placeholder>
             {aboutRuns.map((run) => {
               const words = run.words.map((w, i) => (
                 <>{i > 0 && w.space && ' '}<span class="w">{w.parts.map((part, j) => <>{j > 0 && '\u00AD'}<span class="syl">{part}</span></>)}</span></>
               ));
-              return <>{run.words[0].space && ' '}{run.link === undefined ? words : <a href={aboutHrefs[run.link]}>{words}</a>}</>;
+              return <>{run.words[0].space && ' '}{run.link === undefined ? words : <a href={about[run.link].href}>{words}</a>}</>;
             })}
           </p>
         </div>
@@ -237,7 +243,7 @@ const year = new Date().getFullYear();
       }
       .lede {
         margin: 0 0 2.5rem;
-        max-width: 30ch;
+        max-width: 42ch;
         font-size: clamp(1.125rem, 1.4vw, 1.3rem);
         line-height: 1.45;
       }

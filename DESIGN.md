@@ -103,7 +103,7 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 ### Hierarchy
 - **Display** (serif, wght from `--w`, default 400, clamp(3rem, 7.2vw, 6rem), line-height 0.98, tracking -0.025em): the h1 "Seth Williams". Balanced wrapping.
 - **Wordmark** (serif, 500): the lockup name in `brand/wordmark.svg`. Fixed at 500, it does not follow the slider.
-- **Body** (sans, 400, clamp(1.125rem, 1.4vw, 1.3rem), 1.45): the intro line, capped at 30ch.
+- **Body** (sans, 400, clamp(1.125rem, 1.4vw, 1.3rem), 1.45): the intro, capped at 42ch.
 - **About** (serif, 400, clamp(1.25rem, 1.7vw, 1.5rem), 1.125rem on phones, ink, line-height 1.45, justified, hyphenated at build time with soft hyphens (`hyphens: manual`) and each line's first letter nudged so its ink sits on the left edge, max 38rem, centered on wide screens): the paragraph in its own section below a full-width hairline under the hero. Serif so it reads as the page's second voice after the name.
 - **Section title** (serif, 500, clamp(1.75rem, 2.6vw, 2.25rem), ink, tracking -0.015em): heads the about section, left-aligned over the paragraph.
 - **Label** (sans, 400, 0.875rem, stone): section titles at weight 600, footer.
