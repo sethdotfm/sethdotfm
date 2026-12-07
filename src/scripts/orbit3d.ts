@@ -62,15 +62,34 @@ function split(geo: THREE.BufferGeometry): Pieces {
 const extrude = (shapes: THREE.Shape[], curveSegments: number) =>
   split(new THREE.ExtrudeGeometry(shapes, { depth: 1, bevelEnabled: false, curveSegments }));
 
+// Front face at z = 0, back at -depth. The rounded bevel is inset by `bevelXY` (shape units) so
+// the silhouette still matches the page; too small to see and it's skipped.
+function solid(shapes: THREE.Shape[], curveSegments: number, depth: number, bevelXY: number, bevelZ: number) {
+  const bevel = bevelZ >= 0.6;
+  const geo = new THREE.ExtrudeGeometry(shapes, {
+    curveSegments,
+    depth: bevel ? depth - bevelZ * 2 : depth,
+    bevelEnabled: bevel,
+    bevelThickness: bevelZ,
+    bevelSize: bevelXY,
+    bevelOffset: -bevelXY,
+    bevelSegments: 3,
+  });
+  geo.translate(0, 0, bevel ? bevelZ - depth : -depth);
+  return split(geo);
+}
+// Fillet radius in px: subtle, and small enough that hairlines don't fold over.
+const filletFor = (depth: number, size: number) => Math.min(depth * 0.08, size * 0.015);
+
 const unitSquare = extrude([new THREE.Shape().moveTo(-0.5, -0.5).lineTo(0.5, -0.5).lineTo(0.5, 0.5).lineTo(-0.5, 0.5)], 1);
-const unitDisc = extrude([new THREE.Shape().absarc(0, 0, 1, 0, Math.PI * 2, false)], 24);
 
 const glyphCache = new WeakMap<Font, Map<string, Pieces | null>>();
-// Font units, y up, origin on the baseline at the glyph's pen position.
-function glyphPieces(font: Font, ch: string): Pieces | null {
+// x and y in font units (y up, origin at the pen on the baseline); z in px, front at 0.
+function glyphPieces(font: Font, ch: string, size: number, depth: number): Pieces | null {
   let byChar = glyphCache.get(font);
   if (!byChar) glyphCache.set(font, (byChar = new Map()));
-  if (byChar.has(ch)) return byChar.get(ch)!;
+  const key = `${ch} ${size.toFixed(2)} ${depth}`;
+  if (byChar.has(key)) return byChar.get(key)!;
   const glyph = font.charToGlyph(ch);
   let pieces: Pieces | null = null;
   if (glyph && glyph.index !== 0) {
@@ -85,10 +104,11 @@ function glyphPieces(font: Font, ch: string): Pieces | null {
       // TrueType and CFF wind outers opposite ways; the largest contour is always an outer.
       const areas = sp.subPaths.map((p) => THREE.ShapeUtils.area(p.getPoints()));
       const biggest = areas.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a));
-      pieces = extrude(sp.toShapes(biggest > 0), 6);
+      const fillet = filletFor(depth, size);
+      pieces = solid(sp.toShapes(biggest > 0), 6, depth, (fillet * font.unitsPerEm) / size, fillet);
     }
   }
-  byChar.set(ch, pieces);
+  byChar.set(key, pieces);
   return pieces;
 }
 
@@ -125,6 +145,10 @@ class LayerBuilder {
     if (w <= 0 || h <= 0) return;
     const [x, y] = this.toWorld(left + w / 2, top + h / 2);
     this.add(unitSquare, colorCss, this.place(x, y, w, h));
+  }
+  // For pieces already at the layer's depth (glyphs): scales x and y only.
+  placeFlat(x: number, y: number, s: number) {
+    return new THREE.Matrix4().makeTranslation(x, y, 0).multiply(new THREE.Matrix4().makeScale(s, s, 1));
   }
   place(x: number, y: number, sx: number, sy: number, angle = 0) {
     return new THREE.Matrix4()
@@ -179,17 +203,17 @@ async function addText(el: Element, layer: LayerBuilder) {
       const baseline = r.top + r.height * ascent;
       // `hyphens: auto` draws its hyphen without putting one in the text.
       if (prev && prev.i === i - 1 && r.top > prev.top + size / 2 && /\p{L}/u.test(ch) && /\p{L}/u.test(node.data[i - 1])) {
-        const dash = glyphPieces(font, '-');
+        const dash = glyphPieces(font, '-', size, layer.depth);
         if (dash) {
           const [x, y] = layer.toWorld(prev.right, prev.baseline);
-          layer.add(dash, cs.color, layer.place(x, y, scale, scale));
+          layer.add(dash, cs.color, layer.placeFlat(x, y, scale));
         }
       }
       prev = { i, top: r.top, right: r.right, baseline };
-      const pieces = glyphPieces(font, textCase(ch, cs.textTransform));
+      const pieces = glyphPieces(font, textCase(ch, cs.textTransform), size, layer.depth);
       if (pieces) {
         const [x, y] = layer.toWorld(r.left, baseline);
-        layer.add(pieces, cs.color, layer.place(x, y, scale, scale));
+        layer.add(pieces, cs.color, layer.placeFlat(x, y, scale));
       }
       if (underline) {
         const uy = baseline + size * 0.22;
@@ -358,12 +382,12 @@ class Stroke {
         owners.push(null);
       }
     });
-    const pieces = extrude(shapes, 1);
-    const m = this.layer.place(0, 0, 1, 1);
+    const fillet = Math.min(3, this.layer.depth * 0.08);
+    const pieces = solid(shapes, 1, this.layer.depth, fillet, fillet);
     this.caps.geometry.dispose();
     this.sides.geometry.dispose();
-    this.caps.geometry = pieces.caps.applyMatrix4(m);
-    this.sides.geometry = pieces.sides.applyMatrix4(m);
+    this.caps.geometry = pieces.caps;
+    this.sides.geometry = pieces.sides;
   }
 }
 const toV = ([x, y]: [number, number]) => new THREE.Vector2(x, y);
