@@ -5,9 +5,9 @@ export const site = {
   intro: 'I make small, careful tools and put this mark on the ones I finish.',
   // PLACEHOLDER title for the paragraph section.
   aboutTitle: 'Small tools, finished',
-  // PLACEHOLDER paragraph.
+  // Links are written as <a href="…">…</a>; index.astro splits them out.
   about:
-    'Most of what I build is for my own hands first: small utilities, scripts and objects that do one job well. When something earns a place in daily use, it gets the S. I would rather finish one useful thing than start five clever ones, and I keep the ones that last. The mark on this page is the same one drawn on those tools, set at whatever weight you like. A portfolio and a few notes on how these things get made are on the way.',
+    'I\'m a Seattle-based event technician at <a href="https://meyerproinc.com">MeyerPro</a>, where I\'m Engineer in Charge of XBOX Studio, an XR-capable broadcast and cinema space. You can see <a href="/portfolio#xbox">some of the events we\'ve run there</a>. I also lead MeyerPro\'s R&D at <a href="https://github.com/belaylab">Belay Lab</a>.',
   // PLACEHOLDER: the domain is assumed from the project folder name.
   url: 'https://seth.fm',
   // `label` is the icon's accessible name; `icon` is one of ContactIcon's names.

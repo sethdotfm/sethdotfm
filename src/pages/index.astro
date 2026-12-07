@@ -9,7 +9,28 @@ import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-
 
 // Syllable spans joined by soft hyphens: the browser breaks only there, so every justified
 // line starts at a span that optical-edge.ts can nudge without changing the layout.
-const aboutWords = site.about.split(/\s+/).map((w) => hyphen.hyphenateSync(w).split('\u00AD'));
+// `about` may hold <a href="…">…</a>; a link's words render inside one anchor, and the space
+// before it stays outside so the underline doesn't start early.
+type Word = { parts: string[]; space: boolean; link?: number };
+const aboutWords: Word[] = [];
+const aboutHrefs: string[] = [];
+let space = false;
+for (const seg of site.about.split(/(<a href="[^"]*">.*?<\/a>)/)) {
+  const a = seg.match(/^<a href="([^"]*)">(.*)<\/a>$/);
+  const link = a ? aboutHrefs.push(a[1]) - 1 : undefined;
+  const text = a ? a[2] : seg;
+  for (const [, ws, w] of text.matchAll(/(\s*)(\S+)/g)) {
+    aboutWords.push({ parts: hyphen.hyphenateSync(w).split('\u00AD'), space: space || ws.length > 0, link });
+    space = false;
+  }
+  if (text) space = /\s$/.test(text);
+}
+const aboutRuns: { link?: number; words: Word[] }[] = [];
+for (const w of aboutWords) {
+  const last = aboutRuns.at(-1);
+  if (last && last.link === w.link) last.words.push(w);
+  else aboutRuns.push({ link: w.link, words: [w] });
+}
 
 const year = new Date().getFullYear();
 ---
@@ -118,7 +139,14 @@ const year = new Date().getFullYear();
       <section class="about-section fx-target" aria-labelledby="about-title">
         <div class="about-inner">
           <h2 id="about-title" class="about-title" data-placeholder>{site.aboutTitle}</h2>
-          <p class="about" data-placeholder>{aboutWords.map((parts, i) => <>{i > 0 && ' '}<span class="w">{parts.map((part, j) => <>{j > 0 && '\u00AD'}<span class="syl">{part}</span></>)}</span></>)}</p>
+          <p class="about">
+            {aboutRuns.map((run) => {
+              const words = run.words.map((w, i) => (
+                <>{i > 0 && w.space && ' '}<span class="w">{w.parts.map((part, j) => <>{j > 0 && '\u00AD'}<span class="syl">{part}</span></>)}</span></>
+              ));
+              return <>{run.words[0].space && ' '}{run.link === undefined ? words : <a href={aboutHrefs[run.link]}>{words}</a>}</>;
+            })}
+          </p>
         </div>
       </section>
     </main>
