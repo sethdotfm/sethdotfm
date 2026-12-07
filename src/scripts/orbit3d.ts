@@ -62,21 +62,101 @@ function split(geo: THREE.BufferGeometry): Pieces {
 const extrude = (shapes: THREE.Shape[], curveSegments: number) =>
   split(new THREE.ExtrudeGeometry(shapes, { depth: 1, bevelEnabled: false, curveSegments }));
 
-// Front face at z = 0, back at -depth. The rounded bevel is inset by `bevelXY` (shape units) so
-// the silhouette still matches the page; too small to see and it's skipped.
-function solid(shapes: THREE.Shape[], curveSegments: number, depth: number, bevelXY: number, bevelZ: number) {
-  const bevel = bevelZ >= 0.6;
-  const geo = new THREE.ExtrudeGeometry(shapes, {
-    curveSegments,
-    depth: bevel ? depth - bevelZ * 2 : depth,
-    bevelEnabled: bevel,
-    bevelThickness: bevelZ,
-    bevelSize: bevelXY,
-    bevelOffset: -bevelXY,
-    bevelSegments: 3,
-  });
-  geo.translate(0, 0, bevel ? bevelZ - depth : -depth);
-  return split(geo);
+// Front face at z = 0, back at -depth. Both faces keep the exact outline, so triangulation never
+// sees a modified contour. The rounded edge is a rim that grows outward by up to `rimXY` (shape
+// units) over `rimZ` px of depth. Corner offsets are capped so sharp serifs can't spike.
+const RIM_STEPS = 3;
+const MITER_LIMIT = 2;
+function solid(shapes: THREE.Shape[], curveSegments: number, depth: number, rimXY: number, rimZ: number): Pieces {
+  const rim = rimZ >= 0.6;
+  // Profile from front to back: [outward offset, z, normal outward part, normal z part].
+  const profile: [number, number, number, number][] = [];
+  if (rim) {
+    for (let k = 0; k <= RIM_STEPS; k++) {
+      const a = (k / RIM_STEPS) * (Math.PI / 2);
+      profile.push([rimXY * Math.sin(a), -rimZ * (1 - Math.cos(a)), Math.sin(a), Math.cos(a)]);
+    }
+    for (let k = 0; k <= RIM_STEPS; k++) {
+      const a = Math.PI / 2 + (k / RIM_STEPS) * (Math.PI / 2);
+      profile.push([rimXY * Math.sin(a), -depth + rimZ * (1 + Math.cos(a)), Math.sin(a), Math.cos(a)]);
+    }
+  } else {
+    profile.push([0, 0, 1, 0], [0, -depth, 1, 0]);
+  }
+  const capP: number[] = [];
+  const capN: number[] = [];
+  const sideP: number[] = [];
+  const sideN: number[] = [];
+  const tri = (P: number[], N: number[], v: number[][], n: number[][]) => {
+    for (let i = 0; i < 3; i++) {
+      P.push(...v[i]);
+      N.push(...n[i]);
+    }
+  };
+  for (const shape of shapes) {
+    const { shape: rawOuter, holes: rawHoles } = shape.extractPoints(curveSegments);
+    const clean = (pts: THREE.Vector2[]) => {
+      const out = pts.filter((p, i) => i === 0 || p.distanceToSquared(pts[i - 1]) > 1e-8);
+      if (out.length > 1 && out[0].distanceToSquared(out[out.length - 1]) < 1e-8) out.pop();
+      return out;
+    };
+    // Outer clockwise and holes counter-clockwise, as triangulateShape expects; then the
+    // solid lies to the right of travel on every loop and (-dy, dx) points out of it.
+    let outer = clean(rawOuter);
+    if (outer.length < 3) continue;
+    if (!THREE.ShapeUtils.isClockWise(outer)) outer = outer.reverse();
+    const holes = rawHoles.map(clean).filter((h) => h.length >= 3).map((h) => (THREE.ShapeUtils.isClockWise(h) ? h.reverse() : h));
+    const all = [outer, ...holes].flat();
+    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(outer, holes)) {
+      const [pa, pb, pc] = [all[a], all[b], all[c]];
+      const ccw = (pb.x - pa.x) * (pc.y - pa.y) - (pb.y - pa.y) * (pc.x - pa.x) > 0;
+      const [f1, f2] = ccw ? [pb, pc] : [pc, pb];
+      tri(capP, capN, [[pa.x, pa.y, 0], [f1.x, f1.y, 0], [f2.x, f2.y, 0]], [[0, 0, 1], [0, 0, 1], [0, 0, 1]]);
+      tri(capP, capN, [[pa.x, pa.y, -depth], [f2.x, f2.y, -depth], [f1.x, f1.y, -depth]], [[0, 0, -1], [0, 0, -1], [0, 0, -1]]);
+    }
+    for (const loop of [outer, ...holes]) {
+      const n = loop.length;
+      const edgeN = loop.map((p, i) => {
+        const q = loop[(i + 1) % n];
+        const dx = q.x - p.x;
+        const dy = q.y - p.y;
+        const len = Math.hypot(dx, dy) || 1;
+        return [-dy / len, dx / len];
+      });
+      const miter = loop.map((_, i) => {
+        const [ax, ay] = edgeN[(i - 1 + n) % n];
+        const [bx, by] = edgeN[i];
+        let mx = ax + bx;
+        let my = ay + by;
+        const len = Math.hypot(mx, my);
+        if (len < 1e-6) return [bx, by];
+        mx /= len;
+        my /= len;
+        const scale = Math.min(MITER_LIMIT, 1 / Math.max(1e-3, mx * bx + my * by));
+        return [mx * scale, my * scale];
+      });
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const [ex, ey] = edgeN[i];
+        for (let k = 0; k < profile.length - 1; k++) {
+          const [o0, z0, s0, c0] = profile[k];
+          const [o1, z1, s1, c1] = profile[k + 1];
+          const v = (idx: number, o: number, z: number) => [loop[idx].x + miter[idx][0] * o, loop[idx].y + miter[idx][1] * o, z];
+          const nn = (sn: number, cz: number) => [ex * sn, ey * sn, cz];
+          // Wound so the face points out of the solid.
+          tri(sideP, sideN, [v(i, o0, z0), v(j, o0, z0), v(i, o1, z1)], [nn(s0, c0), nn(s0, c0), nn(s1, c1)]);
+          tri(sideP, sideN, [v(j, o0, z0), v(j, o1, z1), v(i, o1, z1)], [nn(s0, c0), nn(s1, c1), nn(s1, c1)]);
+        }
+      }
+    }
+  }
+  const make = (P: number[], N: number[]) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    return g;
+  };
+  return { caps: make(capP, capN), sides: make(sideP, sideN) };
 }
 // Fillet radius in px: subtle, and small enough that hairlines don't fold over.
 const filletFor = (depth: number, size: number) => Math.min(depth * 0.08, size * 0.015);
