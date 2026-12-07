@@ -80,30 +80,57 @@ const runeChars = new Map<HTMLElement, HTMLElement[]>();
 let runeTimer = 0;
 const decodeTimers = new Map<HTMLElement, number>();
 
+// Progress runs 0 (all runes) to 1 (all letters) and moves from wherever it is, so a
+// reversal mid-way turns around instead of snapping to the other end.
+const progress = new Map<HTMLElement, number>();
 const decipher = (el: HTMLElement, reveal: boolean) => {
   cancelAnimationFrame(decodeTimers.get(el) ?? 0);
   const list = runeChars.get(el) ?? [];
-  const start = performance.now();
   const duration = still ? 0 : Math.min(700, 220 + list.length * 4);
+  const target = reveal ? 1 : 0;
+  let last = performance.now();
   const frame = (now: number) => {
-    const t = duration ? Math.min(1, (now - start) / duration) : 1;
-    const shown = Math.round((reveal ? t : 1 - t) * list.length);
+    const step = duration ? (now - last) / duration : 1;
+    last = now;
+    const from = progress.get(el) ?? 0;
+    const p = target > from ? Math.min(target, from + step) : Math.max(target, from - step);
+    progress.set(el, p);
+    const shown = Math.round(p * list.length);
     list.forEach((c, i) => {
       const plain = c.textContent ?? '';
       if (i < shown) {
         c.classList.add('on');
       } else {
         c.classList.remove('on');
-        c.dataset.r = i < shown + 3 ? randomRune() : futhark[plain.toLowerCase()];
+        c.dataset.r = i < shown + 3 && p !== target ? randomRune() : futhark[plain.toLowerCase()];
       }
     });
-    if (t < 1) decodeTimers.set(el, requestAnimationFrame(frame));
+    if (p !== target) decodeTimers.set(el, requestAnimationFrame(frame));
   };
   decodeTimers.set(el, requestAnimationFrame(frame));
 };
 
-const onRuneOver = (e: Event) => decipher(e.currentTarget as HTMLElement, true);
-const onRuneOut = (e: Event) => decipher(e.currentTarget as HTMLElement, false);
+// A mouse deciphers on hover. Touch and pen toggle on tap instead: a tap also fires
+// enter and leave, which would decipher and immediately undo it.
+const revealed = new Set<HTMLElement>();
+let lastPointer = 'mouse';
+const onRuneDown = (e: PointerEvent) => {
+  lastPointer = e.pointerType;
+};
+const onRuneOver = (e: PointerEvent) => {
+  if (e.pointerType === 'mouse') decipher(e.currentTarget as HTMLElement, true);
+};
+const onRuneOut = (e: PointerEvent) => {
+  if (e.pointerType === 'mouse') decipher(e.currentTarget as HTMLElement, false);
+};
+const onRuneTap = (e: MouseEvent) => {
+  if (lastPointer === 'mouse') return;
+  const el = e.currentTarget as HTMLElement;
+  const show = !revealed.has(el);
+  if (show) revealed.add(el);
+  else revealed.delete(el);
+  decipher(el, show);
+};
 
 // Runes drift up off the mark like sparks off a reading desk.
 const floatRune = () => {
@@ -136,7 +163,9 @@ const runes: Effect = {
       runeChars.set(el, letters);
       el.addEventListener('pointerenter', onRuneOver);
       el.addEventListener('pointerleave', onRuneOut);
+      el.addEventListener('click', onRuneTap);
     }
+    addEventListener('pointerdown', onRuneDown, true);
     if (!still) runeTimer = window.setInterval(floatRune, 260);
   },
   leave() {
@@ -146,8 +175,12 @@ const runes: Effect = {
     for (const el of runeChars.keys()) {
       el.removeEventListener('pointerenter', onRuneOver);
       el.removeEventListener('pointerleave', onRuneOut);
+      el.removeEventListener('click', onRuneTap);
     }
+    removeEventListener('pointerdown', onRuneDown, true);
     runeChars.clear();
+    progress.clear();
+    revealed.clear();
     restoreText();
     document.querySelectorAll('.fx-rune-float').forEach((g) => g.remove());
   },
