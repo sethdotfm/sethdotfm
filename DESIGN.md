@@ -32,7 +32,7 @@ typography:
     lineHeight: 1.45
   contact:
     fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, system-ui, sans-serif"
-    fontSize: "1rem"
+    fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: 1.5
   label:
@@ -105,7 +105,7 @@ components:
     textColor: "{colors.ink}"
   contact-row:
     textColor: "{colors.ink}"
-    padding: "0.7rem 0"
+    padding: "0.45rem 0"
   contact-icon:
     textColor: "{colors.stone}"
     size: 1.375rem
@@ -177,8 +177,8 @@ The dark effect stop (and a dark system setting on load) swaps the same five rol
 ### Hierarchy
 - **Display** (serif, wght from `--w`, default 400, clamp(3rem, 7.2vw, 6rem), line-height 0.98, tracking -0.025em): the h1 "Seth Williams". Balanced wrapping.
 - **Wordmark** (serif, 500): the lockup name in `brand/wordmark.svg`. Fixed at 500, it does not follow the slider.
-- **Body** (sans, 400, 1.45): the intro, justified with auto hyphens. It is 48ch wide on desktop and 30ch on phones, where justified lines stretch least, and its size follows the column (container units) so the breaks stay the same at every width. Re-measure both if the intro changes.
-- **Contact** (sans, 600, 1rem, ink): the contact rows.
+- **Body** (sans, 400, 1.45): the intro, two paragraphs 1em apart, justified with auto hyphens. It is 48ch wide on desktop and 30ch on phones, where justified lines stretch least, and its size follows the column (container units) so the breaks stay the same at every width. Re-measure both if the intro changes.
+- **Contact** (sans, 600, 0.875rem, ink): the contact rows, a step below the intro so its links lead.
 - **Label** (sans, 400, 0.875rem, stone): reserved for metadata on future pages; the landing page has none.
 - **Readout** (sans, 400, 0.75rem, tabular figures, stone): the 200 and 800 slider end labels.
 
@@ -196,15 +196,15 @@ Above a stroke of about 45 the inner side of the lower bend folds into a sharp c
 
 ## Layout
 
-A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem), also the side padding). The grid is at most 80rem wide plus the gutters, and centered, so on large monitors the two columns stay close together. The page is one screen: body is a 100svh flex column and the hero fills the viewport and centers its content, so nothing scrolls unless the content is taller than the viewport (phones). There is no header; the h1 is the first thing on the page. The intro takes columns 1 to 6 (max 36rem). The specimen takes columns 7 to 12, at most 74svh tall and 46rem.
+A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem), also the side padding). The grid is at most 80rem wide plus the gutters, and centered, so on large monitors the two columns stay close together. The page is one screen: body is a 100svh flex column and the hero fills the viewport and centers its content, so nothing scrolls unless the content is taller than the viewport. Phones scroll. There is no header; the h1 is the first thing on the page. The intro takes columns 1 to 6 (max 36rem). The specimen takes columns 7 to 12, at most 74svh tall and 46rem.
 
-At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), centered across the column. The slider turns horizontal and follows the contacts. The gaps, the name and the intro size shrink with viewport height so phones down to 548px tall fit on one screen. Short landscape screens (520px tall or less) keep the side-by-side layout with tighter type and gaps, since stacked they can't fit one screen.
+At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), centered across the column. The slider turns horizontal and follows the contacts. The gaps, the name and the intro size shrink with viewport height. Phones may scroll: with two intro paragraphs the contacts can start below the fold. Short landscape screens (520px tall or less) keep the side-by-side layout with tighter type and gaps, since stacked they can't fit one screen.
 
-A footer under the hero holds one primary link, "Blog", set in caps from CSS at 700 with 0.08em tracking at 1.0625rem (line-height 1.2), on the hero's left edge. Its bottom padding shrinks with height like the hero's, so phones still fit on one screen.
+There is no footer. The intro's second paragraph links the blog and the other pages in its text (the `more` parts in site.ts), and the contact list sits 1.5rem under it.
 
 The landing page has no header mark: the large S already carries the identity. Pages without the large mark use the full lockup in a header.
 
-Spacing is loose and vertical. Contact rows pad 0.7rem top and bottom. Sections are separated by clamp(3rem, 8vw, 6rem).
+Spacing is loose and vertical. Contact rows pad 0.45rem top and bottom. Sections are separated by clamp(3rem, 8vw, 6rem).
 
 ## Elevation & depth
 

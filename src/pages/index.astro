@@ -485,7 +485,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
           isolation: isolate;
           overflow-x: clip;
           grid-template-columns: minmax(0, 1fr);
-          /* The gaps and the intro size decrease with height, so short phones fit on one screen. */
+          /* The gaps and the intro size decrease with height, so short phones scroll less. */
           padding-block: clamp(1rem, 3svh, 2rem) clamp(0.5rem, 2svh, 2rem);
           gap: 0;
         }
