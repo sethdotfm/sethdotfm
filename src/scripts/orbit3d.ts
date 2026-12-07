@@ -42,38 +42,60 @@ function axesFor(font: Font, cs: CSSStyleDeclaration, size: number) {
 // page color and the sides lit.
 type Pieces = { caps: THREE.BufferGeometry; sides: THREE.BufferGeometry };
 
-// Front face at z = 0, back at -depth. Both faces keep the exact outline, so triangulation never
-// sees a modified contour. The rounded edge is a rim that grows outward by up to `rimXY` (shape
-// units) over `rimZ` px of depth. Corner offsets are capped so sharp serifs can't spike.
+// Front face at z = 0, back at -depth, sides on the exact outline. The rounded edge insets
+// both faces by up to `rimXY` (shape units) and curves out to the outline over `rimZ` px.
+// The faces reuse the exact outline's triangulation with their corners moved, so nothing is
+// re-triangulated, and corner moves are capped so sharp serifs can't spike. Every move lives
+// in `rimOffset`, which the shader scales by the lift.
 const RIM_STEPS = 3;
 const MITER_LIMIT = 2;
+
+// Per-vertex outward direction for a loop wound with the solid on its right.
+function loopNormals(loop: THREE.Vector2[]) {
+  const n = loop.length;
+  const edge = loop.map((p, i) => {
+    const q = loop[(i + 1) % n];
+    const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+    return [-(q.y - p.y) / len, (q.x - p.x) / len];
+  });
+  const miter = loop.map((_, i) => {
+    const [ax, ay] = edge[(i - 1 + n) % n];
+    const [bx, by] = edge[i];
+    const len = Math.hypot(ax + bx, ay + by);
+    if (len < 1e-6) return [bx, by];
+    const mx = (ax + bx) / len;
+    const my = (ay + by) / len;
+    const scale = Math.min(MITER_LIMIT, 1 / Math.max(1e-3, mx * bx + my * by));
+    return [mx * scale, my * scale];
+  });
+  return { edge, miter };
+}
+
 function solid(shapes: THREE.Shape[], curveSegments: number, depth: number, rimXY: number, rimZ: number): Pieces {
   const rim = rimZ >= 0.6;
-  // Profile from front to back: [outward offset, z, normal outward part, normal z part].
+  const inset = rim ? rimXY : 0;
+  // Profile from front to back: [inward inset, z, normal outward part, normal z part].
   const profile: [number, number, number, number][] = [];
   if (rim) {
     for (let k = 0; k <= RIM_STEPS; k++) {
       const a = (k / RIM_STEPS) * (Math.PI / 2);
-      profile.push([rimXY * Math.sin(a), -rimZ * (1 - Math.cos(a)), Math.sin(a), Math.cos(a)]);
+      profile.push([inset * (1 - Math.sin(a)), -rimZ * (1 - Math.cos(a)), Math.sin(a), Math.cos(a)]);
     }
     for (let k = 0; k <= RIM_STEPS; k++) {
       const a = Math.PI / 2 + (k / RIM_STEPS) * (Math.PI / 2);
-      profile.push([rimXY * Math.sin(a), -depth + rimZ * (1 + Math.cos(a)), Math.sin(a), Math.cos(a)]);
+      profile.push([inset * (1 - Math.sin(a)), -depth + rimZ * (1 + Math.cos(a)), Math.sin(a), Math.cos(a)]);
     }
   } else {
     profile.push([0, 0, 1, 0], [0, -depth, 1, 0]);
   }
-  const capP: number[] = [];
-  const capN: number[] = [];
-  const sideP: number[] = [];
-  const sideN: number[] = [];
-  const sideR: number[] = [];
-  // Vertices are [x, y, z] or, on the sides, [x, y, z, rimX, rimY].
-  const tri = (P: number[], N: number[], v: number[][], n: number[][], R?: number[]) => {
+  const caps = { P: [] as number[], N: [] as number[], R: [] as number[] };
+  const sides = { P: [] as number[], N: [] as number[], R: [] as number[] };
+  // Vertex: [x, y, z, rimX, rimY].
+  const tri = (into: typeof caps, v: number[][], n: number[][]) => {
     for (let i = 0; i < 3; i++) {
-      P.push(v[i][0], v[i][1], v[i][2]);
-      N.push(...n[i]);
-      R?.push(v[i][3], v[i][4]);
+      into.P.push(v[i][0], v[i][1], v[i][2]);
+      into.N.push(...n[i]);
+      into.R.push(v[i][3], v[i][4]);
     }
   };
   for (const shape of shapes) {
@@ -89,66 +111,53 @@ function solid(shapes: THREE.Shape[], curveSegments: number, depth: number, rimX
     if (outer.length < 3) continue;
     if (!THREE.ShapeUtils.isClockWise(outer)) outer = outer.reverse();
     const holes = rawHoles.map(clean).filter((h) => h.length >= 3).map((h) => (THREE.ShapeUtils.isClockWise(h) ? h.reverse() : h));
-    const all = [outer, ...holes].flat();
+    const loops = [outer, ...holes];
+    const normals = loops.map(loopNormals);
+    const all = loops.flat();
+    const allMiter = normals.flatMap((l) => l.miter);
+    const at = (i: number, z: number) => [all[i].x, all[i].y, z, -allMiter[i][0] * inset, -allMiter[i][1] * inset];
     for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(outer, holes)) {
       const [pa, pb, pc] = [all[a], all[b], all[c]];
       const ccw = (pb.x - pa.x) * (pc.y - pa.y) - (pb.y - pa.y) * (pc.x - pa.x) > 0;
-      const [f1, f2] = ccw ? [pb, pc] : [pc, pb];
-      tri(capP, capN, [[pa.x, pa.y, 0], [f1.x, f1.y, 0], [f2.x, f2.y, 0]], [[0, 0, 1], [0, 0, 1], [0, 0, 1]]);
-      tri(capP, capN, [[pa.x, pa.y, -depth], [f2.x, f2.y, -depth], [f1.x, f1.y, -depth]], [[0, 0, -1], [0, 0, -1], [0, 0, -1]]);
+      const [i1, i2] = ccw ? [b, c] : [c, b];
+      const up = [0, 0, 1];
+      const down = [0, 0, -1];
+      tri(caps, [at(a, 0), at(i1, 0), at(i2, 0)], [up, up, up]);
+      tri(caps, [at(a, -depth), at(i2, -depth), at(i1, -depth)], [down, down, down]);
     }
-    for (const loop of [outer, ...holes]) {
+    loops.forEach((loop, li) => {
+      const { edge, miter } = normals[li];
       const n = loop.length;
-      const edgeN = loop.map((p, i) => {
-        const q = loop[(i + 1) % n];
-        const dx = q.x - p.x;
-        const dy = q.y - p.y;
-        const len = Math.hypot(dx, dy) || 1;
-        return [-dy / len, dx / len];
-      });
-      const miter = loop.map((_, i) => {
-        const [ax, ay] = edgeN[(i - 1 + n) % n];
-        const [bx, by] = edgeN[i];
-        let mx = ax + bx;
-        let my = ay + by;
-        const len = Math.hypot(mx, my);
-        if (len < 1e-6) return [bx, by];
-        mx /= len;
-        my /= len;
-        const scale = Math.min(MITER_LIMIT, 1 / Math.max(1e-3, mx * bx + my * by));
-        return [mx * scale, my * scale];
-      });
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n;
-        const [ex, ey] = edgeN[i];
+        const [ex, ey] = edge[i];
+        const v = (idx: number, o: number, z: number) => [loop[idx].x, loop[idx].y, z, -miter[idx][0] * o, -miter[idx][1] * o];
+        const nn = (sn: number, cz: number) => [ex * sn, ey * sn, cz];
         for (let k = 0; k < profile.length - 1; k++) {
           const [o0, z0, s0, c0] = profile[k];
           const [o1, z1, s1, c1] = profile[k + 1];
-          // The rim's outward offset stays separate so the lift can grow it from zero.
-          const v = (idx: number, o: number, z: number) => [loop[idx].x, loop[idx].y, z, miter[idx][0] * o, miter[idx][1] * o];
-          const nn = (sn: number, cz: number) => [ex * sn, ey * sn, cz];
           // Wound so the face points out of the solid.
-          tri(sideP, sideN, [v(i, o0, z0), v(j, o0, z0), v(i, o1, z1)], [nn(s0, c0), nn(s0, c0), nn(s1, c1)], sideR);
-          tri(sideP, sideN, [v(j, o0, z0), v(j, o1, z1), v(i, o1, z1)], [nn(s0, c0), nn(s1, c1), nn(s1, c1)], sideR);
+          tri(sides, [v(i, o0, z0), v(j, o0, z0), v(i, o1, z1)], [nn(s0, c0), nn(s0, c0), nn(s1, c1)]);
+          tri(sides, [v(j, o0, z0), v(j, o1, z1), v(i, o1, z1)], [nn(s0, c0), nn(s1, c1), nn(s1, c1)]);
         }
       }
-    }
+    });
   }
-  const make = (P: number[], N: number[], R?: number[]) => {
+  const make = ({ P, N, R }: typeof caps) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-    if (R) g.setAttribute('rimOffset', new THREE.Float32BufferAttribute(R, 2));
+    g.setAttribute('rimOffset', new THREE.Float32BufferAttribute(R, 2));
     return g;
   };
-  return { caps: make(capP, capN), sides: make(sideP, sideN, sideR) };
+  return { caps: make(caps), sides: make(sides) };
 }
 // Fillet radius in px: subtle, and small enough that hairlines don't fold over.
-const filletFor = (depth: number, size: number) => Math.min(depth * 0.08, size * 0.015);
+const filletFor = (depth: number, size: number) => Math.min(depth * 0.06, size * 0.01);
 
 const unitSquare = solid([new THREE.Shape().moveTo(-0.5, -0.5).lineTo(0.5, -0.5).lineTo(0.5, 0.5).lineTo(-0.5, 0.5)], 1, 1, 0, 0);
 
-// Grows each side vertex by its rim offset times the scene's lift, so at lift 0 the outline is
+// Moves each vertex by its rim offset times the scene's lift, so at lift 0 the faces are
 // exactly the page's.
 export const liftUniform = { value: 1 };
 function withRim(material: THREE.Material) {
@@ -203,6 +212,18 @@ function cssColor(value: string) {
   return { color: new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace), visible: a > 0 };
 }
 
+// applyMatrix4 leaves custom attributes alone; the rim offset needs the same x/y transform.
+function transformRim(geo: THREE.BufferGeometry, m: THREE.Matrix4) {
+  const rim = geo.getAttribute('rimOffset') as THREE.BufferAttribute;
+  const e = m.elements;
+  for (let i = 0; i < rim.count; i++) {
+    const rx = rim.getX(i);
+    const ry = rim.getY(i);
+    rim.setXY(i, e[0] * rx + e[4] * ry, e[1] * rx + e[5] * ry);
+  }
+  return geo;
+}
+
 type Bucket = { color: THREE.Color; caps: THREE.BufferGeometry[]; sides: THREE.BufferGeometry[] };
 
 class LayerBuilder {
@@ -217,17 +238,8 @@ class LayerBuilder {
     const key = color.getHexString();
     let b = this.buckets.get(key);
     if (!b) this.buckets.set(key, (b = { color, caps: [], sides: [] }));
-    b.caps.push(pieces.caps.clone().applyMatrix4(m));
-    const sides = pieces.sides.clone().applyMatrix4(m);
-    // applyMatrix4 leaves custom attributes alone; the rim offset needs the same x/y scale.
-    const rim = sides.getAttribute('rimOffset') as THREE.BufferAttribute;
-    const e = m.elements;
-    for (let i = 0; i < rim.count; i++) {
-      const rx = rim.getX(i);
-      const ry = rim.getY(i);
-      rim.setXY(i, e[0] * rx + e[4] * ry, e[1] * rx + e[5] * ry);
-    }
-    b.sides.push(sides);
+    b.caps.push(transformRim(pieces.caps.clone().applyMatrix4(m), m));
+    b.sides.push(transformRim(pieces.sides.clone().applyMatrix4(m), m));
   }
   // Client-space rectangle as a solid slab.
   rect(left: number, top: number, w: number, h: number, colorCss: string) {
@@ -518,7 +530,7 @@ export class OrbitScene {
     const key = color.getHexString();
     let m = this.materials.get(key);
     if (!m) {
-      m = [new THREE.MeshBasicMaterial({ color }), withRim(new THREE.MeshLambertMaterial({ color }))];
+      m = [withRim(new THREE.MeshBasicMaterial({ color })), withRim(new THREE.MeshLambertMaterial({ color }))];
       this.materials.set(key, m);
     }
     return m;
