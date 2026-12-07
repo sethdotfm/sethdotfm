@@ -115,7 +115,7 @@ html.fx-dark {
   overflow: visible;
   fill: none;
   stroke: currentColor;
-  stroke-width: calc(var(--stroke) * 0.06);
+  stroke-width: calc(var(--stroke) * 0.06px);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -128,7 +128,7 @@ html.fx-dark {
   stroke-width: 2.48;
 }
 .name .fx-rune svg {
-  stroke-width: calc(var(--stroke) * 0.06);
+  stroke-width: calc(var(--stroke) * 0.06px);
 }
 .fx-runes .fx-ch.on > .fx-l {
   -webkit-text-fill-color: currentColor;
