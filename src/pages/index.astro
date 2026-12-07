@@ -332,9 +332,11 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
           stroke-dasharray: 1 1;
           animation: write 1100ms var(--ease-out) 150ms both;
         }
+        /* The serif is short: the page's ease-out would land most of it in the first frame. */
         .draw :global(path + path) {
-          animation-duration: 420ms;
+          animation-duration: 520ms;
           animation-delay: 1000ms;
+          animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
         }
       }
       /* Hidden at the start too: a zero-length dash still draws its round cap as a dot. */

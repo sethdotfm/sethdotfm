@@ -9,7 +9,7 @@ export const site = {
   intro: [
     'Broadcast Engineer at ',
     link('MeyerPro', 'https://meyerproinc.com'),
-    ' and Engineer in Charge of XBOX Studio, the XR-focused broadcast and cinema space we run for Microsoft somewhere in the greater Seattle area. I also lead R&D at ',
+    ' and Engineer in Charge of XBOX Studio, an XR-focused broadcast and cinema space we run for Microsoft somewhere in the greater Seattle area. I also lead R&D at ',
     link('Belay Lab', 'https://github.com/belaylab'),
     ', where we focus on ',
     link('making AI technology safe for showtime', undefined, { quiet: true }),

@@ -7,6 +7,11 @@ colors:
   forest: "#2D4B39"
   stone: "#636963"
   rule: "#CFD2CE"
+  paper-dark: "#111311"
+  ink-dark: "#E7E8E5"
+  forest-dark: "#8BC09C"
+  stone-dark: "#9AA09B"
+  rule-dark: "#333733"
 typography:
   display:
     fontFamily: "Source Serif 4 Variable, Source Serif 4, Georgia, serif"
@@ -25,11 +30,22 @@ typography:
     fontSize: "clamp(0.9375rem, 100cqi / 27.2, 1.3rem)"
     fontWeight: 400
     lineHeight: 1.45
+  contact:
+    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 600
+    lineHeight: 1.5
   label:
     fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
+  readout:
+    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 400
+    lineHeight: 1.5
+    fontFeature: "tnum"
 spacing:
   gutter: "clamp(1.25rem, 4vw, 3.5rem)"
   row: "0.7rem"
@@ -46,9 +62,18 @@ components:
     padding: "0.7rem 0"
   contact-icon:
     textColor: "{colors.stone}"
-    size: 1.125rem
+    size: 1.375rem
   contact-link:
     textColor: "{colors.ink}"
+    typography: "{typography.contact}"
+  contact-link-hover:
+    textColor: "{colors.forest}"
+  quiet-link:
+    textColor: "{colors.ink}"
+  effects-slider-thumb:
+    backgroundColor: "{colors.paper}"
+    rounded: "50%"
+    size: "0.875rem"
   lockup-mark:
     textColor: "{colors.forest}"
     height: "2rem"
@@ -60,7 +85,7 @@ components:
 
 **Creative North Star: "The Specimen Sheet"**
 
-The page treats Seth's S as a type specimen. The glyph is large, drawn in forest green,. One weight slider thickens the mark and the serif name together, so the mark and the wordmark read as one family. Paper, ink and hairlines carry everything else.
+The page treats Seth's S as a type specimen. The glyph is large and drawn in forest green. One weight slider thickens the mark and the serif name together, so the mark and the wordmark read as one family. Paper, ink and hairlines carry everything else.
 
 The system is flat and quiet. There are no cards, shadows or filled panels. Structure comes from hairline rules, type size and white space. Green marks only the S, the slider and links, so it stays rare.
 
@@ -72,6 +97,7 @@ The mark is Seth's own drawing. The system exists to show it, never to restyle i
 - One shared weight axis drives stroke and serif weight.
 - Hairline rules instead of boxes.
 - The S writes itself once on load.
+- A hidden effects slider restyles the whole page, from a dark theme to a 3D orbit.
 
 ## Colors
 
@@ -83,8 +109,12 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 ### Neutral
 - **Paper** (#F2F2EE, oklch(0.958 0.004 125)): page ground, `theme-color`, favicon tile, slider thumb border.
 - **Ink** (#1C211E, oklch(0.235 0.008 155)): body text, the lockup name.
-- **Stone** (#636963, oklch(0.5 0.012 150)): labels, captions, section titles. Never for body copy.
+- **Stone** (#636963, oklch(0.5 0.012 150)): contact icons, slider end labels, effect ticks, the quiet link's dotted underline. Never for body copy.
 - **Rule** (#CFD2CE, oklch(0.86 0.006 140)): every hairline and the effects slider track.
+
+### Dark
+The dark effect stop (and a dark system setting on load) swaps the same five roles in `src/styles/fx.css`. Forest lifts to a pale sage so the mark and links hold contrast on near-black.
+- **Paper dark** (oklch(0.185 0.006 155)), **Ink dark** (oklch(0.93 0.004 125)), **Forest dark** (oklch(0.76 0.075 155)), **Stone dark** (oklch(0.7 0.01 150)), **Rule dark** (oklch(0.33 0.008 150)).
 
 ### Named rules
 **The Green Is Rare Rule.** Forest appears on the mark, the slider and links. Do not use it for headings, backgrounds, buttons or decoration.
@@ -102,8 +132,9 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 - **Display** (serif, wght from `--w`, default 400, clamp(3rem, 7.2vw, 6rem), line-height 0.98, tracking -0.025em): the h1 "Seth Williams". Balanced wrapping.
 - **Wordmark** (serif, 500): the lockup name in `brand/wordmark.svg`. Fixed at 500, it does not follow the slider.
 - **Body** (sans, 400, 1.45): the intro, justified with auto hyphens. It is 48ch wide on desktop and 30ch on phones, where justified lines stretch least, and its size follows the column (container units) so the breaks stay the same at every width. Re-measure both if the intro changes.
-- **Label** (sans, 400, 0.875rem, stone): section titles at weight 600.
-- **Readout** (sans, 600 for values, 0.75rem to 0.875rem, tabular figures, stone for names and ink for values): slider ends, weight and stroke numbers, weight captions. Values sit in a fixed-width `output` (2.2em) so digits do not shift.
+- **Contact** (sans, 600, 1rem, ink): the contact rows.
+- **Label** (sans, 400, 0.875rem, stone): reserved for metadata on future pages; the landing page has none.
+- **Readout** (sans, 400, 0.75rem, tabular figures, stone): the 200 and 800 slider end labels.
 
 ### The shared weight axis
 One custom property, `--w`, holds a wght value from 200 to 800, inside Source Serif 4's 200-900 axis. Each page load picks a random value and eases there from 200 over 500ms (CSS `ease`); reduced motion jumps straight to it, and touching the slider stops the run. The h1 uses it as `font-weight`. The mark uses it through `--stroke`.
@@ -154,19 +185,27 @@ Components are plain elements with rules and type, not boxes.
 - Secondary links (`quiet: true` on an intro part in site.ts, class `quiet` in CSS) keep the text color and weight, wrap normally, and show a 1px dotted underline in stone. Hover turns them forest with a solid-color underline. Use them for things worth following but not worth highlighting, like a blog post.
 
 ### Contact list
-- A hairline above and below each row. Two columns: a 2.5rem column holding an 18px filled icon in stone (envelope, GitHub, LinkedIn; the icon carries the accessible name), then the link. Icons are filled shapes, no strokes.
+- A hairline above and below each row. Two columns: a 2.5rem column holding a 22px (1.375rem) filled icon in stone (envelope, GitHub, LinkedIn; the icon carries the accessible name), then the link. Icons are filled shapes, no strokes.
 
 ### Weight slider
 - A vertical 1px forest line with a 1.125rem forest circle thumb, a paper ring and a 1px forest outline. Ends labeled 800 (top) and 200 (bottom). Turns horizontal at 960px and below.
 - Double-click resets to 400. The thumb scales to 1.2 while pressed. Focus uses the global 2px forest ring.
 
+### Effects slider
+- Deliberately unlabeled on screen (its accessible name is "Effects"). A 1px rule-colored track under the mark with a 0.875rem paper thumb outlined in forest, which fills forest on hover. Stone dots below mark each stop.
+- Stops: none, dark, mirror, split, pixel, runes, scatter, orbit. The none stop lands somewhere new on each load; a dark system setting opens on dark. Each stop toggles `fx-<name>` on `<html>`; the list lives in `src/scripts/effect-list.ts`.
+- Effects never touch either slider, so a visitor can always slide back.
+
 ### Focus
-- 2px forest outline, 4px offset (2px on the slider), 2px radius. Do not remove it.
+- 2px forest outline, 4px offset, 2px radius. The weight slider uses a 2px offset and contact rows 0, so the ring sits between the hairlines. A focused contact row also turns forest, like hover. Do not remove the ring.
 
 ### Motion
-- **Write-on.** On load the S draws along its path: 1100ms, delay 150ms, ease-out `cubic-bezier(0.16, 1, 0.3, 1)`. The top serif stroke draws after, 420ms starting at 1000ms. Only the large specimen mark does this.
+- **Write-on.** On load the S draws along its path: 1100ms, delay 150ms, ease-out `cubic-bezier(0.16, 1, 0.3, 1)`. The top serif stroke draws after, 520ms starting at 1000ms, eased in and out (`cubic-bezier(0.4, 0, 0.2, 1)`) because the short stroke would otherwise land in one frame. Only the large specimen mark does this.
 - **Reduced motion.** The animation lives inside `prefers-reduced-motion: no-preference`. With reduced motion the mark shows fully drawn and nothing animates.
-- The slider thumb scale uses the same ease-out at 160ms. Nothing else moves.
+- **Font gate.** The name, intro, contacts and slider labels stay hidden until both fonts load (at most 1.5s), so fallback fonts never flash. The S is not gated.
+- **Weight intro.** The weight eases from 200 to the random start over 500ms.
+- **Links.** Color and underline fade over 340ms with the same ease-out.
+- The slider thumb scale uses the same ease-out at 160ms. Effects bring their own motion; split, runes and orbit's coast respect reduced motion.
 
 ## Do's and Don'ts
 
@@ -184,13 +223,13 @@ Components are plain elements with rules and type, not boxes.
 - **Don't** use cards, shadows, filled panels or rounded containers.
 - **Don't** set body copy or headings in stone or forest.
 - **Don't** center a name over a stack of links; the hero is asymmetric on purpose.
-- **Don't** add decorative imagery, gradients or icons.
+- **Don't** add decorative imagery or gradients. Icons only label a function, as the contact icons do: filled 24-unit shapes in stone, no strokes.
 
 ## Extending to portfolio and blog
 
 - Use the full lockup in the header on pages whose h1 is not the name. Keep the 12-column grid, the gutter and the 960px breakpoint.
 - Page titles are serif at display weight 400 and size down from the hero clamp. Article text is Source Serif 4 at 400 in ink, 65ch to 70ch wide; navigation, dates, tags and metadata are Hanken Grotesk in stone.
-- Lists of posts or projects are rows between hairlines, like the contact list: a stone label (date or type) in a left column, a forest link on the right. No cards, no thumbnails in boxes.
+- Lists of posts or projects are rows between hairlines, like the contact list: a stone label (date or type) in a left column, a link on the right. No cards, no thumbnails in boxes.
 - Any new specimen of the mark uses the specimen viewBox. Link color rules stay the same.
 - Do not link to sections that do not exist yet. Placeholder copy stays labeled until Seth replaces it.
 - The slider is for the landing page. Other pages show the mark at the default stroke.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T23:18:00.532Z",
+  "generatedAt": "2026-12-07T04:33:39.566730+00:00",
   "title": "Design system: Seth Williams",
   "extensions": {
     "colorMeta": {
@@ -49,21 +49,6 @@
           "#cdeed7"
         ]
       },
-      "forest-deep": {
-        "role": "primary",
-        "displayName": "Forest deep",
-        "canonical": "oklch(0.31 0.055 155)",
-        "tonalRamp": [
-          "#021c0d",
-          "#183523",
-          "#30503b",
-          "#4a6d56",
-          "#688a73",
-          "#87a891",
-          "#a8c7b1",
-          "#d0edd9"
-        ]
-      },
       "stone": {
         "role": "neutral",
         "displayName": "Stone",
@@ -93,6 +78,81 @@
           "#bcbebb",
           "#e3e5e2"
         ]
+      },
+      "paper-dark": {
+        "role": "neutral",
+        "displayName": "Night paper",
+        "canonical": "oklch(0.185 0.006 155)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#222523",
+          "#3d413e",
+          "#5b5f5c",
+          "#7b7e7c",
+          "#9c9f9d",
+          "#bfc1c0",
+          "#e7e8e7"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Night ink",
+        "canonical": "oklch(0.93 0.004 125)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242423",
+          "#3f403e",
+          "#5d5e5c",
+          "#7d7e7b",
+          "#9e9f9c",
+          "#c0c1bf",
+          "#e8e8e7"
+        ]
+      },
+      "forest-dark": {
+        "role": "primary",
+        "displayName": "Pale sage",
+        "canonical": "oklch(0.76 0.075 155)",
+        "tonalRamp": [
+          "#001005",
+          "#062c17",
+          "#1c4a2f",
+          "#386a4b",
+          "#598a6a",
+          "#7faa8d",
+          "#aacab4",
+          "#deece2"
+        ]
+      },
+      "stone-dark": {
+        "role": "neutral",
+        "displayName": "Night stone",
+        "canonical": "oklch(0.7 0.01 150)",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#212522",
+          "#3c413d",
+          "#5a5f5b",
+          "#797f7a",
+          "#9ba09c",
+          "#bec2bf",
+          "#e7e8e7"
+        ]
+      },
+      "rule-dark": {
+        "role": "neutral",
+        "displayName": "Night rule",
+        "canonical": "oklch(0.33 0.008 150)",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#222522",
+          "#3d413e",
+          "#5b5f5b",
+          "#7a7f7b",
+          "#9ca09c",
+          "#bfc2bf",
+          "#e7e8e7"
+        ]
       }
     },
     "typographyMeta": {
@@ -102,19 +162,23 @@
       },
       "wordmark": {
         "displayName": "Wordmark",
-        "purpose": "Header lockup name, fixed at wght 500."
+        "purpose": "Lockup name, fixed at wght 500."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "The intro line, 30ch max."
+        "purpose": "The justified intro, 48ch on desktop and 30ch on phones."
+      },
+      "contact": {
+        "displayName": "Contact",
+        "purpose": "Contact rows."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Contact labels, section titles, footer."
+        "purpose": "Metadata on future pages."
       },
       "readout": {
         "displayName": "Readout",
-        "purpose": "Weight and stroke numbers with tabular figures."
+        "purpose": "Slider end labels, tabular figures."
       }
     },
     "shadows": [],
@@ -122,17 +186,32 @@
       {
         "name": "ease-out",
         "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Write-on and slider thumb."
+        "purpose": "Write-on, link fades, slider thumb."
       },
       {
         "name": "write-on",
-        "value": "1100ms, delay 150ms; top stroke 420ms, delay 1000ms",
-        "purpose": "The S draws itself once on load. Only under prefers-reduced-motion: no-preference; otherwise shown drawn."
+        "value": "1100ms, delay 150ms",
+        "purpose": "The S draws itself once on load, hidden until it starts. Only under prefers-reduced-motion: no-preference."
+      },
+      {
+        "name": "serif-stroke",
+        "value": "520ms, delay 1000ms, cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "The top serif draws after the main stroke, eased in and out so the short stroke does not snap on."
+      },
+      {
+        "name": "link-fade",
+        "value": "340ms",
+        "purpose": "Link color and underline on hover."
+      },
+      {
+        "name": "weight-intro",
+        "value": "500ms, ease",
+        "purpose": "Weight eases from 200 to the random start on load."
       },
       {
         "name": "thumb-press",
         "value": "scale(1.2), 160ms",
-        "purpose": "Slider thumb while pressed."
+        "purpose": "Weight slider thumb while pressed."
       }
     ],
     "breakpoints": [
@@ -143,13 +222,14 @@
     ],
     "weightAxis": {
       "property": "--w",
-      "range": "200-900",
+      "range": "200-800",
       "default": 400,
-      "strokeFormula": "1 + wght * 0.0808"
+      "strokeFormula": "1 + wght * 0.0808",
+      "strokeProperty": "--stroke (registered <number>, global.css only)"
     },
     "markViewBoxes": {
       "tight": "186 404 194 318",
-      "specimen": "166 384 234 358"
+      "specimen": "158 376 250 374"
     },
     "lockup": {
       "markToName": 1.6,
@@ -166,24 +246,62 @@
       "gutter": "clamp(1.25rem, 4vw, 3.5rem)",
       "intro": "1 / span 6",
       "specimen": "7 / span 6"
+    },
+    "effects": {
+      "stops": [
+        "none",
+        "dark",
+        "mirror",
+        "split",
+        "pixel",
+        "runes",
+        "scatter",
+        "orbit"
+      ],
+      "list": "src/scripts/effect-list.ts",
+      "class": "fx-<name> on <html>"
     }
   },
   "components": [
     {
-      "name": "Link",
+      "name": "Primary link",
       "kind": "custom",
       "refersTo": "link",
-      "description": "Forest text link with a thin underline; deepens on hover.",
-      "html": "<a class=\"ds-link\" href=\"#\">hello@example.com</a>",
-      "css": ".ds-link{color:var(--forest,#2D4B39);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em;font-family:var(--sans,sans-serif)} .ds-link:hover{color:var(--forest-deep,#163824);text-decoration-thickness:2px} .ds-link:focus-visible{outline:2px solid var(--forest,#2D4B39);outline-offset:4px;border-radius:2px}"
+      "description": "Intro links: forest, 600, never wraps; hover fades to ink with an underline.",
+      "html": "<p class=\"ds-body\">Engineer at <a class=\"ds-link\" href=\"#\">MeyerPro</a> and more.</p>",
+      "css": ".ds-body{font-family:var(--sans,sans-serif);color:var(--ink,#1C211E);font-size:1.125rem;line-height:1.45} .ds-link{color:var(--forest,#2D4B39);font-weight:600;white-space:nowrap;text-decoration:underline 1px transparent;text-underline-offset:.22em;transition:color 340ms cubic-bezier(0.16,1,0.3,1),text-decoration-color 340ms cubic-bezier(0.16,1,0.3,1)} .ds-link:hover{color:var(--ink,#1C211E);text-decoration-color:currentColor} .ds-link:focus-visible{outline:2px solid var(--forest,#2D4B39);outline-offset:4px;border-radius:2px}"
+    },
+    {
+      "name": "Quiet link",
+      "kind": "custom",
+      "refersTo": "quiet-link",
+      "description": "Secondary link inside running text: dotted stone underline, hover to forest.",
+      "html": "<p class=\"ds-body\">We focus on <a class=\"ds-quiet\" href=\"#\">making AI technology safe for showtime</a>.</p>",
+      "css": ".ds-body{font-family:var(--sans,sans-serif);color:var(--ink,#1C211E);font-size:1.125rem;line-height:1.45} .ds-quiet{color:inherit;text-decoration:underline dotted 1px var(--stone,#636963);text-underline-offset:.22em;transition:color 340ms cubic-bezier(0.16,1,0.3,1),text-decoration-color 340ms cubic-bezier(0.16,1,0.3,1)} .ds-quiet:hover{color:var(--forest,#2D4B39);text-decoration-color:currentColor}"
     },
     {
       "name": "Contact row",
       "kind": "custom",
-      "refersTo": "contact-row",
-      "description": "Label and link between hairlines. The first row is the primary action.",
-      "html": "<ul class=\"ds-contacts\"><li class=\"ds-primary\"><span>Email</span><a href=\"#\">hello@example.com</a></li><li><span>GitHub</span><a href=\"#\">github.com/your-handle</a></li></ul>",
-      "css": ".ds-contacts{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule,#CFD2CE);font-family:var(--sans,sans-serif)} .ds-contacts li{display:grid;grid-template-columns:6.5rem 1fr;align-items:baseline;padding:.7rem 0;border-bottom:1px solid var(--rule,#CFD2CE)} .ds-contacts span{color:var(--stone,#636963);font-size:.875rem} .ds-contacts a{color:var(--forest,#2D4B39);text-decoration:underline;text-decoration-color:var(--rule,#CFD2CE);text-underline-offset:.22em} .ds-contacts a:hover{color:var(--forest-deep,#163824);text-decoration-color:currentColor} .ds-primary a{font-size:1.125rem;font-weight:600}"
+      "refersTo": "contact-link",
+      "description": "Rows between hairlines: stone icon, ink link; hover and focus turn forest.",
+      "html": "<ul class=\"ds-contacts\"><li><a href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" aria-hidden=\"true\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M2 5h20v14H2Z M3.7 6.7v10.6h16.6V6.7Z\"/><path fill=\"currentColor\" d=\"M3.2 6.2h2.3L12 10.8l6.5-4.6h2.3v1.6L12 13.9 3.2 7.8Z\"/></svg><span>me@seth.fm</span></a></li></ul>",
+      "css": ".ds-contacts{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule,#CFD2CE);font-family:var(--sans,sans-serif)} .ds-contacts li{border-bottom:1px solid var(--rule,#CFD2CE)} .ds-contacts a{display:grid;grid-template-columns:2.5rem 1fr;align-items:center;padding:.7rem 0;color:var(--ink,#1C211E);font-weight:600;text-decoration:none;transition:color 340ms cubic-bezier(0.16,1,0.3,1)} .ds-contacts svg{color:var(--stone,#636963);transition:color 340ms cubic-bezier(0.16,1,0.3,1)} .ds-contacts a:hover,.ds-contacts a:focus-visible{color:var(--forest,#2D4B39)} .ds-contacts a:hover svg,.ds-contacts a:focus-visible svg{color:inherit} .ds-contacts a:focus-visible{outline:2px solid var(--forest,#2D4B39);outline-offset:0;border-radius:2px}"
+    },
+    {
+      "name": "Weight slider",
+      "kind": "input",
+      "refersTo": "weight-slider",
+      "description": "Hairline forest track, forest thumb with a paper ring; drives the mark and the name.",
+      "html": "<div class=\"ds-axis\"><span>200</span><input class=\"ds-weight\" type=\"range\" min=\"200\" max=\"800\" value=\"400\" aria-label=\"Weight\"><span>800</span></div>",
+      "css": ".ds-axis{display:flex;align-items:center;gap:.6rem;font:400 .75rem var(--sans,sans-serif);color:var(--stone,#636963);font-variant-numeric:tabular-nums} .ds-weight{flex:1;appearance:none;background:transparent;height:2.75rem;margin:0} .ds-weight::-webkit-slider-runnable-track{height:1px;background:var(--forest,#2D4B39)} .ds-weight::-webkit-slider-thumb{appearance:none;width:1.125rem;height:1.125rem;margin-top:-.53rem;border-radius:50%;background:var(--forest,#2D4B39);border:3px solid var(--paper,#F2F2EE);box-shadow:0 0 0 1px var(--forest,#2D4B39);transition:transform 160ms cubic-bezier(0.16,1,0.3,1)} .ds-weight:active::-webkit-slider-thumb{transform:scale(1.2)} .ds-weight::-moz-range-track{height:1px;background:var(--forest,#2D4B39)} .ds-weight::-moz-range-thumb{width:1.125rem;height:1.125rem;border-radius:50%;background:var(--forest,#2D4B39);border:3px solid var(--paper,#F2F2EE);box-shadow:0 0 0 1px var(--forest,#2D4B39)} .ds-weight:focus-visible{outline:2px solid var(--forest,#2D4B39);outline-offset:2px;border-radius:2px}"
+    },
+    {
+      "name": "Effects slider",
+      "kind": "input",
+      "refersTo": "effects-slider-thumb",
+      "description": "Unlabeled stepped slider: rule track, paper thumb outlined in forest, stone stop dots.",
+      "html": "<div class=\"ds-fx\"><input type=\"range\" min=\"0\" max=\"7\" value=\"0\" aria-label=\"Effects\"><span class=\"ds-ticks\" aria-hidden=\"true\"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>",
+      "css": ".ds-fx{position:relative;width:15rem;padding-bottom:.5rem} .ds-fx input{display:block;width:100%;height:1.75rem;margin:0;appearance:none;background:transparent} .ds-fx input::-webkit-slider-runnable-track{height:1px;background:var(--rule,#CFD2CE)} .ds-fx input::-webkit-slider-thumb{appearance:none;width:.875rem;height:.875rem;margin-top:-.41rem;border-radius:50%;background:var(--paper,#F2F2EE);border:1px solid var(--forest,#2D4B39);transition:transform 160ms cubic-bezier(0.16,1,0.3,1),background-color 160ms cubic-bezier(0.16,1,0.3,1)} .ds-fx input:hover::-webkit-slider-thumb{background:var(--forest,#2D4B39);transform:scale(1.15)} .ds-fx input::-moz-range-track{height:1px;background:var(--rule,#CFD2CE)} .ds-fx input::-moz-range-thumb{width:.875rem;height:.875rem;border-radius:50%;background:var(--paper,#F2F2EE);border:1px solid var(--forest,#2D4B39)} .ds-ticks{position:absolute;left:.4375rem;right:.4375rem;bottom:0;display:flex;justify-content:space-between} .ds-ticks i{width:3px;height:3px;border-radius:50%;background:var(--stone,#636963);opacity:.6}"
     },
     {
       "name": "Lockup",
@@ -192,14 +310,6 @@
       "description": "Mark at 1.6 times the name size, gap 0.48 times, name serif at wght 500.",
       "html": "<a class=\"ds-lockup\" href=\"#\"><svg viewBox=\"186 404 194 318\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"33.33\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M354,454C318,459 270,482 248,517C226,552 296,576 321,597C346,618 316,670 203,705\"/><path d=\"M363,421L345,500\"/></g></svg><span>Seth Williams</span></a>",
       "css": ".ds-lockup{display:inline-flex;align-items:center;gap:.6rem;color:var(--ink,#1C211E);text-decoration:none} .ds-lockup svg{height:2rem;width:auto;color:var(--forest,#2D4B39)} .ds-lockup span{font-family:var(--serif,Georgia,serif);font-size:1.25rem;font-weight:500;letter-spacing:-.01em} .ds-lockup:focus-visible{outline:2px solid var(--forest,#2D4B39);outline-offset:4px;border-radius:2px}"
-    },
-    {
-      "name": "Weight slider",
-      "kind": "input",
-      "refersTo": "readout-value",
-      "description": "Horizontal form of the hairline slider with tabular readouts.",
-      "html": "<div class=\"ds-axis\"><input class=\"ds-range\" type=\"range\" min=\"200\" max=\"900\" value=\"400\" aria-label=\"Weight\"><div class=\"ds-readout\"><span>Weight <output>400</output></span><span>Stroke <output>33</output></span></div></div>",
-      "css": ".ds-axis{font-family:var(--sans,sans-serif);color:var(--stone,#636963);font-size:.875rem;font-variant-numeric:tabular-nums} .ds-range{width:100%;height:2.75rem;margin:0;background:transparent;appearance:none} .ds-range::-webkit-slider-runnable-track{height:1px;background:var(--forest,#2D4B39)} .ds-range::-webkit-slider-thumb{appearance:none;width:1.125rem;height:1.125rem;margin-top:-.53rem;border-radius:50%;background:var(--forest,#2D4B39);border:3px solid var(--paper,#F2F2EE);box-shadow:0 0 0 1px var(--forest,#2D4B39)} .ds-range:focus-visible{outline:2px solid var(--forest,#2D4B39);outline-offset:2px} .ds-readout{display:flex;gap:1.5rem} .ds-readout output{display:inline-block;min-width:2.2em;color:var(--ink,#1C211E);font-weight:600}"
     },
     {
       "name": "Weight specimen",
@@ -212,13 +322,14 @@
   ],
   "narrative": {
     "northStar": "The Specimen Sheet",
-    "overview": "The page treats Seth's S as a type specimen. The glyph is large, drawn in forest green, and measured with live readouts. One weight slider thickens the mark and the serif name together, so the mark and the wordmark read as one family. Paper, ink and hairlines carry everything else.\n\nThe system is flat and quiet. There are no cards, shadows or filled panels. Structure comes from hairline rules, type size and white space. Green marks only the S, the slider and links, so it stays rare.\n\nThe mark is Seth's own drawing. The system exists to show it, never to restyle it.",
+    "overview": "The page treats Seth's S as a type specimen. The glyph is large and drawn in forest green. One weight slider thickens the mark and the serif name together, so the mark and the wordmark read as one family. Paper, ink and hairlines carry everything else.\n\nThe system is flat and quiet. There are no cards, shadows or filled panels. Structure comes from hairline rules, type size and white space. Green marks only the S, the slider and links, so it stays rare.\n\nThe mark is Seth's own drawing. The system exists to show it, never to restyle it.",
     "keyCharacteristics": [
       "Cool off-white paper, near-black ink, one forest green.",
-      "Serif for the name, sans for everything else, tabular figures for readouts.",
+      "Serif for the name, sans for everything else.",
       "One shared weight axis drives stroke and serif weight.",
       "Hairline rules instead of boxes.",
-      "The S writes itself once on load."
+      "The S writes itself once on load.",
+      "A hidden effects slider restyles the whole page, from a dark theme to a 3D orbit."
     ],
     "rules": [
       {
@@ -261,7 +372,7 @@
       "Don't use cards, shadows, filled panels or rounded containers.",
       "Don't set body copy or headings in stone or forest.",
       "Don't center a name over a stack of links; the hero is asymmetric on purpose.",
-      "Don't add decorative imagery, gradients or icons."
+      "Don't add decorative imagery or gradients. Icons only label a function, as the contact icons do: filled 24-unit shapes in stone, no strokes."
     ]
   }
 }
