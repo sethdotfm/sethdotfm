@@ -215,6 +215,10 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         align-items: center;
         padding: clamp(2rem, 5vh, 4rem) var(--gutter);
         container-type: inline-size;
+        /* On wide screens the columns stay this close and the pair sits in the center. */
+        width: 100%;
+        max-width: calc(80rem + 2 * var(--gutter));
+        margin-inline: auto;
       }
       .intro {
         grid-column: 1 / span 6;
