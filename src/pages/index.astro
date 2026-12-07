@@ -504,6 +504,9 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
           isolation: isolate;
           overflow-x: clip;
           grid-template-columns: minmax(0, 1fr);
+          /* Name, lede, contacts, weight, effects. The spare height goes above the weight slider, so the
+             two sliders stay together. */
+          grid-template-rows: auto auto auto 1fr auto;
           /* The gaps and the intro size decrease with height, so short phones fit on one screen. */
           padding-block: clamp(1rem, 3svh, 2rem) clamp(0.5rem, 2svh, 2rem);
           gap: 0;
@@ -543,13 +546,14 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
           flex-direction: row-reverse;
           height: auto;
           width: 100%;
+          align-self: end;
           margin-top: clamp(0.75rem, 3svh, 2.5rem);
         }
         .fx {
           grid-row: auto;
           grid-column: auto;
           width: 100%;
-          margin-top: clamp(0.25rem, 2svh, 1.5rem);
+          margin-top: 0;
         }
         .axis-input {
           writing-mode: horizontal-tb;
