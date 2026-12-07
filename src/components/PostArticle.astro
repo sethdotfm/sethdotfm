@@ -1,6 +1,6 @@
 ---
 import { clock } from '../scripts/blog/clock';
-import { isoDate, longDate } from '../lib/blog';
+import { isoDate, longDate, type Recording } from '../lib/blog';
 
 /** One post as the feed shows it: the header (title, dek, spec strip) over the rendered body. The
     blog and the dev-only editor preview (src/editor) both render it, so the preview cannot drift. */
@@ -14,7 +14,7 @@ interface Props {
   /** The post's number among listed posts; unlisted posts have none. */
   number?: number;
   /** The read-aloud recording, from `recording()` in src/lib/blog.ts. */
-  audio?: { src: string; words: string; duration: number };
+  audio?: Recording;
   class?: string;
 }
 const { id, title, summary, date, tags, minutes, number, audio, class: className } = Astro.props;

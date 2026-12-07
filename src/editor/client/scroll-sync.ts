@@ -105,8 +105,6 @@ export function createScrollSync(view: EditorView, frame: HTMLIFrameElement, bod
       anchors = null;
       if (leader === 'source') fromSource();
     },
-    invalidate: () => (anchors = null),
     lead: (pane: Pane) => (leader = pane),
-    leader: () => leader,
   };
 }

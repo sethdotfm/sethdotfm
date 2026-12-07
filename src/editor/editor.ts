@@ -1,7 +1,8 @@
-// Client for the dev-only post editor (Editor.astro). Talks to /editor/api (api.mjs). The parts:
+// Client for the dev-only post editor (Editor.astro), through client/api.ts to api.mjs. The parts:
 // client/scroll-sync.ts (source and preview stay level), client/preview-edit.ts (typing in the
 // preview), client/snippets.ts, client/review-panel.ts and review.ts (recording vs text),
-// client/recording.ts.
+// client/recording.ts, client/history.ts (diff and history). This file holds the post, the
+// render loop, the posts list and the keys.
 import { EditorView, basicSetup } from 'codemirror';
 import { EditorState } from '@codemirror/state';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
@@ -16,9 +17,10 @@ import { SNIPPETS, snippetKeys } from './client/snippets';
 import { reviewMarks } from './client/review';
 import { createReviewPanel } from './client/review-panel';
 import { attach as attachRecording, realign, watch, withAudio, type Job } from './client/recording';
-import type { PreviewApi } from './preview';
+import { decode, req } from '../scripts/blog/dom';
 import { api } from './client/api';
 import { createHistory } from './client/history';
+import type { PreviewApi } from './preview';
 
 type PostRow = { id: string; title: string; date: string; draft: boolean; unlisted: boolean; status: string };
 type Render = {
@@ -31,7 +33,6 @@ type Render = {
   bodyOffset: number;
 };
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // Markdown in the site's colors: structure in ink and weight, links in forest, syntax marks in stone.
 const markdownStyle = HighlightStyle.define([
@@ -51,36 +52,36 @@ const bodyOf = (source: string) => source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\
 
 export function initEditor() {
   const els = {
-    list: $<HTMLOListElement>('post-list'),
-    newToggle: $<HTMLButtonElement>('new-toggle'),
-    newForm: $<HTMLFormElement>('new-form'),
-    newId: $<HTMLInputElement>('new-id'),
-    newHint: $<HTMLParagraphElement>('new-hint'),
-    fileName: $('file-name'),
-    dirty: $('dirty'),
-    save: $<HTMLButtonElement>('save'),
-    frame: $<HTMLIFrameElement>('preview'),
-    diff: $<HTMLPreElement>('diff'),
-    words: $('stat-words'),
-    chars: $('stat-chars'),
-    minutes: $('stat-minutes'),
-    visibility: $('stat-visibility'),
-    errors: $<HTMLUListElement>('errors'),
-    gitStatus: $('git-status'),
-    commitForm: $<HTMLFormElement>('commit-form'),
-    commitMsg: $<HTMLTextAreaElement>('commit-msg'),
-    commit: $<HTMLButtonElement>('commit'),
-    showDiff: $<HTMLButtonElement>('show-diff'),
-    gitMsg: $('git-msg'),
-    recState: $('rec-state'),
-    recFile: $<HTMLInputElement>('rec-file'),
-    recRealign: $<HTMLButtonElement>('rec-realign'),
-    recProgress: $<HTMLProgressElement>('rec-progress'),
-    recMsg: $('rec-msg'),
-    review: $('review'),
-    playerSeek: $<HTMLInputElement>('player-seek'),
-    playerFollow: $<HTMLInputElement>('player-follow'),
-    snippets: $('snippets'),
+    list: req<HTMLOListElement>(document, '#post-list'),
+    newToggle: req<HTMLButtonElement>(document, '#new-toggle'),
+    newForm: req<HTMLFormElement>(document, '#new-form'),
+    newId: req<HTMLInputElement>(document, '#new-id'),
+    newHint: req<HTMLParagraphElement>(document, '#new-hint'),
+    fileName: req<HTMLElement>(document, '#file-name'),
+    dirty: req<HTMLElement>(document, '#dirty'),
+    save: req<HTMLButtonElement>(document, '#save'),
+    frame: req<HTMLIFrameElement>(document, '#preview'),
+    diff: req<HTMLPreElement>(document, '#diff'),
+    words: req<HTMLElement>(document, '#stat-words'),
+    chars: req<HTMLElement>(document, '#stat-chars'),
+    minutes: req<HTMLElement>(document, '#stat-minutes'),
+    visibility: req<HTMLElement>(document, '#stat-visibility'),
+    errors: req<HTMLUListElement>(document, '#errors'),
+    gitStatus: req<HTMLElement>(document, '#git-status'),
+    commitForm: req<HTMLFormElement>(document, '#commit-form'),
+    commitMsg: req<HTMLTextAreaElement>(document, '#commit-msg'),
+    commit: req<HTMLButtonElement>(document, '#commit'),
+    showDiff: req<HTMLButtonElement>(document, '#show-diff'),
+    gitMsg: req<HTMLElement>(document, '#git-msg'),
+    recState: req<HTMLElement>(document, '#rec-state'),
+    recFile: req<HTMLInputElement>(document, '#rec-file'),
+    recRealign: req<HTMLButtonElement>(document, '#rec-realign'),
+    recProgress: req<HTMLProgressElement>(document, '#rec-progress'),
+    recMsg: req<HTMLElement>(document, '#rec-msg'),
+    review: req<HTMLElement>(document, '#review'),
+    playerSeek: req<HTMLInputElement>(document, '#player-seek'),
+    playerFollow: req<HTMLInputElement>(document, '#player-follow'),
+    snippets: req<HTMLElement>(document, '#snippets'),
   };
 
   let current: { id: string; saved: string; status: string } | null = null;
@@ -108,7 +109,7 @@ export function initEditor() {
 
   // Editor: always Vim, with its mode line.
   const view = new EditorView({
-    parent: $('source'),
+    parent: req<HTMLElement>(document, '#source'),
     state: EditorState.create({
       doc: '',
       extensions: [
@@ -502,7 +503,7 @@ export function initEditor() {
   );
 
   void loadList().then(() => {
-    const id = decodeURIComponent(location.hash.slice(1));
+    const id = decode(location.hash.slice(1));
     const start = posts.find((p) => p.id === id) ?? posts[0];
     if (start) void open(start.id);
   });

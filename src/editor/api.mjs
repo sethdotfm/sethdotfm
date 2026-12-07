@@ -255,7 +255,7 @@ export function editorApi(getConfig) {
           return posts.map(({ id, data }) => {
             // A changed recording counts as a change to its post, since they commit together.
             const own = status[gitPath(id)];
-            const audio = status[`public/audio/${id}.mp3`] ?? audioStatus[`public/audio/${id}.mp3`] ?? audioStatus[`public/audio/${id}.words.json`];
+            const audio = audioStatus[`public/audio/${id}.mp3`] ?? audioStatus[`public/audio/${id}.words.json`];
             return {
               id,
               title: typeof data.title === 'string' ? data.title : id,

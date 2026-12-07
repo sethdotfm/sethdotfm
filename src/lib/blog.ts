@@ -79,3 +79,5 @@ export function recording(post: Post) {
   if (typeof duration !== 'number') throw new Error(`public${words} has no duration. Rerun: npm run align -- ${post.id} <recording>`);
   return { src, words, duration };
 }
+
+export type Recording = NonNullable<ReturnType<typeof recording>>;
