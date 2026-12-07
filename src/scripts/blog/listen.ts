@@ -2,7 +2,7 @@
  *
  * The words are marked with the CSS Custom Highlight API, so the post's DOM is never touched:
  * one Range covers everything already read, and the words around the voice sit in tone steps
- * that ramp up and fade out (blog.css, `::highlight(listen-read)` and `listen-1…`). Without the
+ * that ramp up and fade out (listen.css, `::highlight(listen-read)` and `listen-1…`). Without the
  * API the player still plays. Timings load on first play from `/audio/<id>.words.json` and are lined up
  * with the rendered words then (align.ts). */
 
@@ -19,7 +19,7 @@ const GLIDE_MS = 350;
 /** A word brightens over this lead before it starts and fades this long after it ends, in s. */
 const RISE = 0.12;
 const FALL = 0.6;
-/** Tone steps from read to spoken. Keep in step with `::highlight(listen-1…6)` in blog.css. */
+/** Tone steps from read to spoken. Keep in step with `::highlight(listen-1…6)` in listen.css. */
 const STEPS = 6;
 /** Keys that scroll the page, which hand the scroll back to the reader. */
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);

@@ -1,5 +1,5 @@
 /** Press and hold (or swipe) the speed button to turn the scrubber into a speed ruler; a plain
- * click is left to the button's own handler. Styles: blog.css, `.listen-dial`. */
+ * click is left to the button's own handler. Styles: listen.css, `.listen-dial`. */
 
 export const MIN_RATE = 0.5;
 export const MAX_RATE = 3;
@@ -8,7 +8,7 @@ const DETENT = 0.03;
 const HOLD_MS = 260;
 /** Sideways travel, in px, that opens the dial before the hold time is up. */
 const SWIPE_PX = 8;
-/** Matches the close transition in blog.css. */
+/** Matches the close transition in listen.css. */
 const CLOSE_MS = 420;
 
 const frac = (r: number) => (r - MIN_RATE) / (MAX_RATE - MIN_RATE);
