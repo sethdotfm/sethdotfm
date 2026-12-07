@@ -8,6 +8,7 @@
 
 import { align, norm, splitTimed, words, type TimedWord } from './align';
 import { req } from './dom';
+import { initRateDial, MAX_RATE, MIN_RATE } from './rate-dial';
 
 const RATES = [1, 1.25, 1.5, 2, 0.75];
 const RATE_KEY = 'listen-rate';
@@ -23,7 +24,7 @@ const FALL = 0.6;
 /** Tone steps from read to spoken. Keep in step with `::highlight(listen-1…6)` in blog.css. */
 const STEPS = 6;
 /** Keys that scroll the page, which hand the scroll back to the reader. */
-const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
 /** Text the reader doesn't hear: code blocks, footnote marks, embeds. */
 const SKIP = 'pre, sup, script, style, svg, iframe, .listen';
 
@@ -52,7 +53,7 @@ const clock = (s: number) => {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 };
 
-const rateLabel = (r: number) => `${r}×`;
+const rateLabel = (r: number) => `${Number(r.toFixed(2))}×`;
 
 /** A word under a point, through whichever caret API the browser has. */
 function caretAt(x: number, y: number): { node: Node; offset: number } | null {
@@ -66,6 +67,7 @@ function caretAt(x: number, y: number): { node: Node; offset: number } | null {
 
 interface Player {
   pause: () => void;
+  toggle: () => void;
 }
 
 function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList, onPlay: () => void): Player {
@@ -313,18 +315,30 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
     void load().then(sync);
   });
 
-  const setRate = (r: number) => {
+  const setRate = (r: number, save = false) => {
     audio.playbackRate = r;
     audio.defaultPlaybackRate = r;
     rate.textContent = rateLabel(r);
     rate.setAttribute('aria-label', `Speed ${rateLabel(r)}`);
+    if (save) localStorage.setItem(RATE_KEY, String(r));
   };
   const saved = Number(localStorage.getItem(RATE_KEY));
-  setRate(RATES.includes(saved) ? saved : 1);
+  setRate(saved >= MIN_RATE && saved <= MAX_RATE ? saved : 1);
+  initRateDial({
+    box,
+    seek,
+    button: rate,
+    still,
+    rate: () => audio.playbackRate,
+    progress: () => audio.currentTime / (duration() || 1),
+    set: setRate,
+  });
   rate.addEventListener('click', () => {
-    const next = RATES[(RATES.indexOf(audio.playbackRate) + 1) % RATES.length] ?? 1;
-    setRate(next);
-    localStorage.setItem(RATE_KEY, String(next));
+    const r = audio.playbackRate;
+    // From a dialled rate, the next preset up in cycle order, as if it had been on the list.
+    const at = RATES.indexOf(r);
+    const next = at >= 0 ? RATES[(at + 1) % RATES.length] : (RATES.find((p) => p > r && p >= 1) ?? RATES[RATES.length - 1]);
+    setRate(next, true);
   });
 
   // Clicking a word plays from it, once the post is being listened to. Links, selections and
@@ -348,7 +362,7 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
     });
   }
 
-  return { pause: () => audio.pause() };
+  return { pause: () => audio.pause(), toggle: () => play.click() };
 }
 
 /** Sets up every player in the feed. `shown` pauses the others when a post turns. */
@@ -359,7 +373,21 @@ export function initListen(posts: HTMLElement[], still: MediaQueryList) {
     const box = post.querySelector<HTMLElement>('.listen');
     if (box) players.set(post, createPlayer(box, post, still, pauseAll));
   }
+  let shown = posts.find((p) => p.classList.contains('is-shown'));
+  // Space plays and pauses the open post's recording; a focused control keeps its own Space.
+  addEventListener('keydown', (e) => {
+    if (e.key !== ' ' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    const control = e.target instanceof Element && e.target.closest('button, input, textarea, select, a, [contenteditable]');
+    if (control && !control.matches('.listen-seek')) return;
+    const player = shown && players.get(shown);
+    if (!player) return;
+    e.preventDefault();
+    player.toggle();
+  });
   return {
-    shown: (post: HTMLElement) => players.forEach((p, owner) => owner !== post && p.pause()),
+    shown: (post: HTMLElement) => {
+      shown = post;
+      players.forEach((p, owner) => owner !== post && p.pause());
+    },
   };
 }

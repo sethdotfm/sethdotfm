@@ -592,10 +592,16 @@ html[data-turn-quick]::view-transition-new(feed) {
   opacity: 1;
   transform: none;
 }
-.listen-rate {
+.listen .listen-rate {
   min-width: 2.75rem;
   margin-right: -0.5rem;
   font-size: 0.8125rem;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    color 340ms var(--ease-out),
+    scale 320ms var(--ease-out);
 }
 .listen-now,
 .listen-total {
@@ -652,6 +658,74 @@ html[data-turn-quick]::view-transition-new(feed) {
   outline-offset: 2px;
 }
 
+/* The speed dial (rate-dial.ts). Holding or swiping the speed button turns the scrubber into a
+   ruler from 0.5× to 3×: ticks unfold along the line from the playhead, the thumb glides to the
+   current speed and follows the swipe, then everything folds back into the playhead on release.
+   Same flat language as the scrubber: a 1px line, stone ticks, the forest thumb. */
+.listen-dial {
+  --d: 0;
+  --o: 0;
+  position: absolute;
+  pointer-events: none;
+  visibility: hidden;
+}
+.listen[data-dial] .listen-dial {
+  visibility: visible;
+}
+.listen[data-dial] .listen-seek {
+  opacity: 0;
+}
+.listen-dial-scale {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--rule), var(--rule)) 0 50% / 100% 1px no-repeat;
+  clip-path: inset(-0.5rem calc((1 - var(--o)) * 100%) -0.5rem calc(var(--o) * 100%));
+  transition: clip-path 420ms var(--ease-out);
+}
+.listen[data-dial='open'] .listen-dial-scale {
+  clip-path: inset(-0.5rem -1.5rem);
+}
+.listen-dial-ticks {
+  position: absolute;
+  bottom: 50%;
+  left: 0;
+  width: calc(100% + 1px);
+  height: 0.6875rem;
+  background:
+    linear-gradient(to right, var(--stone) 1px, transparent 1px) 0 100% / 20% 100% repeat-x,
+    linear-gradient(to right, var(--rule) 1px, transparent 1px) 0 100% / 2% 0.3125rem repeat-x;
+}
+.listen-dial-scale span {
+  position: absolute;
+  top: calc(50% + 0.3rem);
+  left: calc(var(--at) * 100%);
+  translate: -50% 0;
+  color: var(--stone);
+  font-size: 0.625rem;
+  line-height: 1;
+}
+.listen-dial-thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--d) * 100%);
+  width: 0.875rem;
+  height: 0.875rem;
+  box-sizing: border-box;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--forest);
+  border: 2px solid var(--paper);
+  box-shadow: 0 0 0 1px var(--forest);
+  transition: left 420ms var(--ease-out);
+}
+/* Under the finger the thumb follows almost at once, softened just enough to ease into detents. */
+.listen-dial.is-dragging .listen-dial-thumb {
+  transition-duration: 90ms;
+}
+.listen[data-dial='open'] .listen-rate {
+  scale: 1.15;
+}
+
 /* Following the voice, in the spirit of a lyrics view. Once the post has been played, the text
    ahead waits lighter and the words already read settle at a middle tone. Around the voice,
    words climb six steps to full ink as they are spoken and fall back after, so the light moves
@@ -691,7 +765,10 @@ html[data-turn-quick]::view-transition-new(feed) {
 }
 @media (prefers-reduced-motion: reduce) {
   .listen button,
+  .listen .listen-rate,
   .listen-play path,
+  .listen-dial-scale,
+  .listen-dial-thumb,
   .post.is-listening :is(.post-title, .post-dek, .prose) {
     transition: none;
   }
