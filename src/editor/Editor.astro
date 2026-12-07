@@ -1,0 +1,99 @@
+---
+// The blog post editor (dev only; see integration.mjs). Three columns: posts on the left as on the
+// blog, the Markdown source and live preview in the middle, writing and git tools on the right.
+import '../styles/global.css';
+import '../styles/fx.css';
+import './editor.css';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Editor · Frequency Modulation</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      (() => {
+        const dark = matchMedia('(prefers-color-scheme: dark)');
+        const set = () => document.documentElement.classList.toggle('fx-dark', dark.matches);
+        set();
+        dark.addEventListener('change', set);
+      })();
+    </script>
+  </head>
+  <body class="ed">
+    <aside class="ed-posts" aria-label="Posts">
+      <header class="ed-head">
+        <p class="ed-title">Posts</p>
+        <button type="button" class="ed-btn" id="new-toggle" aria-expanded="false" aria-controls="new-form">New</button>
+      </header>
+      <form id="new-form" class="ed-new" hidden>
+        <label for="new-id">File name</label>
+        <div class="ed-new-row">
+          <input id="new-id" name="id" autocomplete="off" spellcheck="false" placeholder="my-post" pattern="[a-z0-9]+(-[a-z0-9]+)*" required /><span>.md</span>
+        </div>
+        <p class="ed-hint" id="new-hint">Lowercase letters, digits and single hyphens. It becomes the URL.</p>
+        <button type="submit" class="ed-btn">Create</button>
+      </form>
+      <ol id="post-list" class="ed-list"></ol>
+    </aside>
+
+    <section class="ed-write" aria-label="Source">
+      <header class="ed-bar">
+        <span id="file-name" class="ed-file">No post open</span>
+        <span id="dirty" class="ed-dirty" hidden title="Unsaved changes">Unsaved</span>
+        <label class="ed-vim"><input type="checkbox" id="vim-toggle" /> Vim</label>
+        <button type="button" class="ed-btn" id="save" disabled title="Save (Ctrl-S, :w)">Save</button>
+      </header>
+      <div id="source" class="ed-source"></div>
+    </section>
+
+    <section class="ed-view" aria-label="Preview">
+      <header class="ed-bar">
+        <div class="ed-tabs" role="tablist">
+          <button type="button" role="tab" id="tab-preview" aria-selected="true">Preview</button>
+          <button type="button" role="tab" id="tab-diff" aria-selected="false">Diff</button>
+        </div>
+        <span id="view-note" class="ed-note"></span>
+        <button type="button" class="ed-btn" id="restore" hidden>Load into editor</button>
+      </header>
+      <iframe id="preview" class="ed-frame" src="/editor/preview" title="Post preview"></iframe>
+      <pre id="diff" class="ed-diff" hidden></pre>
+    </section>
+
+    <aside class="ed-tools" aria-label="Tools">
+      <section>
+        <h2>Writing</h2>
+        <dl class="ed-stats">
+          <div><dt>Words</dt><dd id="stat-words">0</dd></div>
+          <div><dt>Characters</dt><dd id="stat-chars">0</dd></div>
+          <div><dt>Reading</dt><dd id="stat-minutes">–</dd></div>
+          <div><dt>Visibility</dt><dd id="stat-visibility">–</dd></div>
+        </dl>
+        <ul id="errors" class="ed-errors"></ul>
+      </section>
+      <section>
+        <h2>Git <span id="git-status" class="ed-status"></span></h2>
+        <form id="commit-form" class="ed-commit">
+          <label for="commit-msg">Commit message</label>
+          <textarea id="commit-msg" rows="2" spellcheck="true"></textarea>
+          <div class="ed-row">
+            <button type="submit" class="ed-btn" id="commit" disabled title="Save and commit this post (Ctrl-Enter, :commit)">Commit</button>
+            <button type="button" class="ed-btn quietbtn" id="show-diff" disabled>Diff</button>
+          </div>
+        </form>
+        <p id="git-msg" class="ed-hint" role="status"></p>
+      </section>
+      <section class="ed-history">
+        <h2>History</h2>
+        <ol id="history" class="ed-log"></ol>
+      </section>
+    </aside>
+
+    <script>
+      import { initEditor } from './editor';
+      initEditor();
+    </script>
+  </body>
+</html>

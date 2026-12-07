@@ -1,0 +1,53 @@
+---
+import { isoDate, longDate } from '../lib/blog';
+
+/** One post as the feed shows it: the header (title, dek, spec strip) over the rendered body. The
+    blog and the dev-only editor preview (src/editor) both render it, so the preview cannot drift. */
+interface Props {
+  id: string;
+  title: string;
+  summary?: string;
+  date: Date;
+  tags: string[];
+  minutes: number;
+  /** The post's number among listed posts; unlisted posts have none. */
+  number?: number;
+  class?: string;
+}
+const { id, title, summary, date, tags, minutes, number, class: className } = Astro.props;
+---
+<article id={id} class:list={['post', className]} data-title={title} aria-labelledby={`${id}-title`}>
+  <header class="post-head">
+    <h1 id={`${id}-title`} class="post-title">{title}</h1>
+    {summary && <p class="post-dek">{summary}</p>}
+    <dl class="spec">
+      {number && (
+        <div>
+          <dt>No.</dt>
+          <dd>{String(number).padStart(2, '0')}</dd>
+        </div>
+      )}
+      <div>
+        <dt>Published</dt>
+        <dd><time datetime={isoDate(date)}>{longDate(date)}</time></dd>
+      </div>
+      <div>
+        <dt>Reading</dt>
+        <dd>{minutes} min</dd>
+      </div>
+      {tags.length > 0 && (
+        <div class="spec-tags">
+          <dt>Tags</dt>
+          <dd>
+            {tags.map((tag) => (
+              <button type="button" data-tag={tag} aria-label={`Show posts tagged ${tag}`}>{tag}</button>
+            ))}
+          </dd>
+        </div>
+      )}
+    </dl>
+  </header>
+  <div class:list={['prose', { 'has-dek': summary }]}>
+    <slot />
+  </div>
+</article>
