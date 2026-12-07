@@ -18,6 +18,7 @@ import { createReviewPanel } from './client/review-panel';
 import { attach as attachRecording, realign, watch, withAudio, type Job } from './client/recording';
 import type { PreviewApi } from './preview';
 import { api } from './client/api';
+import { createHistory } from './client/history';
 
 type PostRow = { id: string; title: string; date: string; draft: boolean; unlisted: boolean; status: string };
 type Render = {
@@ -29,7 +30,6 @@ type Render = {
   audio: { src: string; words: string; duration: number } | null;
   bodyOffset: number;
 };
-type Commit = { hash: string; short: string; author: string; date: string; subject: string };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -48,8 +48,6 @@ const markdownStyle = HighlightStyle.define([
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const bodyOf = (source: string) => source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
-const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const shortDate = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 
 export function initEditor() {
   const els = {
@@ -61,10 +59,6 @@ export function initEditor() {
     fileName: $('file-name'),
     dirty: $('dirty'),
     save: $<HTMLButtonElement>('save'),
-    tabPreview: $<HTMLButtonElement>('tab-preview'),
-    tabDiff: $<HTMLButtonElement>('tab-diff'),
-    viewNote: $('view-note'),
-    restore: $<HTMLButtonElement>('restore'),
     frame: $<HTMLIFrameElement>('preview'),
     diff: $<HTMLPreElement>('diff'),
     words: $('stat-words'),
@@ -78,7 +72,6 @@ export function initEditor() {
     commit: $<HTMLButtonElement>('commit'),
     showDiff: $<HTMLButtonElement>('show-diff'),
     gitMsg: $('git-msg'),
-    history: $<HTMLOListElement>('history'),
     recState: $('rec-state'),
     recFile: $<HTMLInputElement>('rec-file'),
     recRealign: $<HTMLButtonElement>('rec-realign'),
@@ -94,7 +87,6 @@ export function initEditor() {
   let posts: PostRow[] = [];
   let renderSeq = 0;
   let renderTimer: ReturnType<typeof setTimeout> | undefined;
-  let historySource: { source: string; label: string } | null = null;
   // Writing a post makes Astro's content layer ask every open page to reload, which would throw away
   // the cursor and Vim state. Reloads that follow a save are skipped (here and in the preview frame);
   // any other reload, such as an edit to the editor's own code, goes ahead.
@@ -306,99 +298,16 @@ export function initEditor() {
   });
   els.recRealign.addEventListener('click', () => current && void runJob(() => realign(current!.id)));
 
-  function showTab(tab: 'preview' | 'diff') {
-    els.tabPreview.setAttribute('aria-selected', String(tab === 'preview'));
-    els.tabDiff.setAttribute('aria-selected', String(tab === 'diff'));
-    els.frame.hidden = tab !== 'preview';
-    els.diff.hidden = tab !== 'diff';
-    if (tab === 'preview') {
-      els.viewNote.textContent = '';
-      els.restore.hidden = true;
-      historySource = null;
-      markHistory(null);
-    }
-  }
-  function showDiff(text: string, note: string) {
-    els.diff.innerHTML = text.trim()
-      ? text
-          .split('\n')
-          .map((line) => {
-            const cls = /^(\+\+\+|---|diff |index |new file|deleted file|similarity|rename)/.test(line)
-              ? 'meta'
-              : line.startsWith('@@')
-                ? 'hunk'
-                : line.startsWith('+')
-                  ? 'add'
-                  : line.startsWith('-')
-                    ? 'del'
-                    : '';
-            return `<span class="${cls}">${escapeHtml(line) || ' '}</span>`;
-          })
-          .join('')
-      : '<span class="meta">No changes since the last commit.</span>';
-    els.viewNote.textContent = note;
-    showTab('diff');
-    els.viewNote.textContent = note;
-  }
-  async function diffWorking() {
-    if (!current) return;
-    try {
-      const { diff } = await api<{ diff: string }>(`/git/diff?id=${current.id}`);
-      showDiff(diff, isDirty() ? 'Saved file vs last commit. Unsaved edits are not included.' : 'Saved file vs last commit');
-    } catch (e) {
-      setStatus((e as Error).message, true);
-    }
-  }
-  els.tabPreview.addEventListener('click', () => showTab('preview'));
-  els.tabDiff.addEventListener('click', () => void diffWorking());
-  els.showDiff.addEventListener('click', () => void diffWorking());
-
-  // History
-  function markHistory(hash: string | null) {
-    for (const b of els.history.querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.hash === hash));
-  }
-  async function loadHistory() {
-    if (!current) return els.history.replaceChildren();
-    const { log } = await api<{ log: Commit[] }>(`/git/log?id=${current.id}`);
-    if (!log.length) {
-      els.history.innerHTML = '<li class="ed-log-empty">Not committed yet.</li>';
-      return;
-    }
-    els.history.replaceChildren(
-      ...log.map((c) => {
-        const li = document.createElement('li');
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.dataset.hash = c.hash;
-        b.innerHTML = `<span class="ed-log-subject"></span><span class="ed-log-meta">${c.short} · ${shortDate(c.date)}</span>`;
-        b.querySelector('.ed-log-subject')!.textContent = c.subject;
-        b.addEventListener('click', () => void openVersion(c));
-        li.append(b);
-        return li;
-      }),
-    );
-  }
-  async function openVersion(c: Commit) {
-    if (!current) return;
-    try {
-      const { source: old, diff } = await api<{ source: string; diff: string }>(`/git/show?id=${current.id}&hash=${c.hash}`);
-      showDiff(diff, `${c.short} · ${c.subject}`);
-      historySource = { source: old, label: c.short };
-      els.restore.hidden = false;
-      markHistory(c.hash);
-    } catch (e) {
-      setStatus((e as Error).message, true);
-    }
-  }
-  // Restoring loads the old text into the editor only; saving and committing it is up to you.
-  els.restore.addEventListener('click', () => {
-    if (!historySource) return;
-    const { source: old, label } = historySource;
-    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: old } });
-    showTab('preview');
-    setStatus(`Loaded ${label} into the editor. Save or commit to keep it.`);
-    view.focus();
+  const versions = createHistory({
+    id: () => current?.id ?? null,
+    isDirty,
+    setStatus,
+    restore: (old) => {
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: old } });
+      view.focus();
+    },
   });
+  els.showDiff.addEventListener('click', () => void versions.showWorking());
 
   // Posts
   function renderList() {
@@ -442,11 +351,11 @@ export function initEditor() {
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: src } });
       els.frame.contentWindow?.scrollTo({ top: 0, behavior: 'instant' });
       history.replaceState(null, '', `#${id}`);
-      showTab('preview');
+      versions.showPreview();
       setStatus('');
       renderList();
       refreshChrome();
-      await loadHistory();
+      await versions.load();
       // Focus first: focusing reads the page selection back into the editor.
       view.focus();
       view.dispatch({ selection: { anchor: Math.min(cursor, src.length) }, scrollIntoView: true });
@@ -481,9 +390,8 @@ export function initEditor() {
       const { commit: hash } = await api<{ commit: string }>('/git/commit', { method: 'POST', body: { id: current.id, message } });
       els.commitMsg.value = '';
       await loadList();
-      await loadHistory();
+      await versions.committed();
       setStatus(`Committed ${hash}: ${message}`);
-      if (!els.diff.hidden && !historySource) void diffWorking();
     } catch (e) {
       setStatus(`Commit failed: ${(e as Error).message}`, true);
     }
@@ -536,8 +444,8 @@ export function initEditor() {
   // ⌘ plus a letter moves around: Vim keeps Ctrl, and the browser doesn't reserve these.
   const jumps: Record<string, () => void> = {
     e: () => (showPane('write'), view.focus()),
-    p: () => (showTab('preview'), showPane('write'), els.frame.contentWindow?.focus()),
-    d: () => (showPane('write'), void diffWorking().then(() => els.diff.focus())),
+    p: () => (versions.showPreview(), showPane('write'), els.frame.contentWindow?.focus()),
+    d: () => (showPane('write'), void versions.showWorking().then(() => els.diff.focus())),
     g: () => (showPane('tools'), els.commitMsg.focus()),
   };
   els.commitMsg.addEventListener('keydown', (e) => {
