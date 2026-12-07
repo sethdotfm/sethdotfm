@@ -231,6 +231,13 @@ const rebuild = () => {
     render();
   });
 };
+const reweight = () => {
+  cancelAnimationFrame(rebuildFrame);
+  rebuildFrame = requestAnimationFrame(async () => {
+    await stage?.reweight();
+    render();
+  });
+};
 const coast = () => {
   if (dragging) return;
   vel.yaw *= 0.9;
@@ -293,7 +300,7 @@ const orbit: Effect = {
     addEventListener('dblclick', onOrbitReset);
     addEventListener('scroll', render, { passive: true });
     addEventListener('resize', rebuild);
-    document.getElementById('weight')?.addEventListener('input', rebuild);
+    document.getElementById('weight')?.addEventListener('input', reweight);
   },
   leave() {
     cancelAnimationFrame(spinFrame);
@@ -306,7 +313,7 @@ const orbit: Effect = {
     removeEventListener('dblclick', onOrbitReset);
     removeEventListener('scroll', render);
     removeEventListener('resize', rebuild);
-    document.getElementById('weight')?.removeEventListener('input', rebuild);
+    document.getElementById('weight')?.removeEventListener('input', reweight);
     stage?.dispose();
     stage = null;
     root.classList.remove('fx-orbit-dragging', 'fx-orbit-ready');

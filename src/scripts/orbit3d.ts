@@ -216,30 +216,64 @@ function addBorders(el: Element, layer: LayerBuilder) {
   }
 }
 
-// The S as a swept stroke: a slab per step and a disc per point, which gives round caps and joins.
-function addStroke(svg: SVGSVGElement, layer: LayerBuilder) {
-  for (const path of svg.querySelectorAll('path')) {
-    const ctm = path.getScreenCTM();
-    if (!ctm) continue;
-    const cs = getComputedStyle(path);
-    // Chrome reports the var()-driven width as `calc(26.1px)`.
-    const width = parseFloat(cs.strokeWidth.match(/[\d.]+/)?.[0] ?? '0');
-    const radius = (width * Math.hypot(ctm.a, ctm.b)) / 2;
-    const length = path.getTotalLength();
-    const steps = Math.max(2, Math.ceil(length / 2));
-    const pts = Array.from({ length: steps + 1 }, (_, i) => {
-      const p = path.getPointAtLength((length * i) / steps);
-      const c = new DOMPoint(p.x, p.y).matrixTransform(ctm);
-      return layer.toWorld(c.x, c.y);
-    });
-    pts.forEach(([x, y], i) => {
-      layer.add(unitDisc, cs.stroke, layer.place(x, y, radius, radius));
-      const next = pts[i + 1];
-      if (!next) return;
-      const dx = next[0] - x;
-      const dy = next[1] - y;
-      layer.add(unitSquare, cs.stroke, layer.place(x + dx / 2, y + dy / 2, Math.hypot(dx, dy), radius * 2, Math.atan2(dy, dx)));
-    });
+// The S as a swept stroke: a slab per step and a disc per point, which gives round caps and
+// joins. Instanced, so a weight change only rewrites matrices; the sampled path stays put.
+class Stroke {
+  group = new THREE.Group();
+  private paths: { path: SVGPathElement; pts: [number, number][]; meshes: THREE.InstancedMesh[] }[] = [];
+  private m = new THREE.Matrix4();
+
+  constructor(
+    svg: SVGSVGElement,
+    private layer: LayerBuilder,
+    mats: (color: THREE.Color) => [THREE.Material, THREE.Material],
+  ) {
+    for (const path of svg.querySelectorAll('path')) {
+      const ctm = path.getScreenCTM();
+      if (!ctm) continue;
+      const length = path.getTotalLength();
+      const steps = Math.max(2, Math.ceil(length / 2));
+      const pts = Array.from({ length: steps + 1 }, (_, i) => {
+        const p = path.getPointAtLength((length * i) / steps);
+        const c = new DOMPoint(p.x, p.y).matrixTransform(ctm);
+        return layer.toWorld(c.x, c.y);
+      });
+      const [face, side] = mats(cssColor(getComputedStyle(path).stroke).color);
+      const meshes = [
+        new THREE.InstancedMesh(unitDisc.caps, face, pts.length),
+        new THREE.InstancedMesh(unitDisc.sides, side, pts.length),
+        new THREE.InstancedMesh(unitSquare.caps, face, steps),
+        new THREE.InstancedMesh(unitSquare.sides, side, steps),
+      ];
+      this.group.add(...meshes);
+      this.paths.push({ path, pts, meshes });
+    }
+    this.update();
+  }
+
+  update() {
+    for (const { path, pts, meshes } of this.paths) {
+      const ctm = path.getScreenCTM();
+      // Chrome reports the var()-driven width as `calc(26.1px)`.
+      const width = parseFloat(getComputedStyle(path).strokeWidth.match(/[\d.]+/)?.[0] ?? '0');
+      const radius = (width * Math.hypot(ctm?.a ?? 1, ctm?.b ?? 0)) / 2;
+      pts.forEach(([x, y], i) => {
+        this.m.copy(this.layer.place(x, y, radius, radius));
+        meshes[0].setMatrixAt(i, this.m);
+        meshes[1].setMatrixAt(i, this.m);
+        const next = pts[i + 1];
+        if (!next) return;
+        const dx = next[0] - x;
+        const dy = next[1] - y;
+        this.m.copy(this.layer.place(x + dx / 2, y + dy / 2, Math.hypot(dx, dy), radius * 2, Math.atan2(dy, dx)));
+        meshes[2].setMatrixAt(i, this.m);
+        meshes[3].setMatrixAt(i, this.m);
+      });
+      for (const mesh of meshes) {
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.computeBoundingSphere();
+      }
+    }
   }
 }
 
@@ -285,37 +319,60 @@ export class OrbitScene {
     return m;
   }
 
-  // Rebuilds from the page's current layout; overlapping calls keep only the latest.
-  async rebuild() {
+  private built = new Map<string, THREE.Group[]>();
+  private strokes: Stroke[] = [];
+  private view = { w: 0, h: 0, sx: 0, sy: 0 };
+
+  // Rebuilds from the page's current layout, all layers or just `only`; overlapping calls
+  // keep only the latest.
+  async rebuild(only?: string[]) {
     const ticket = ++this.building;
-    const w = innerWidth;
-    const h = innerHeight;
-    const sx = scrollX;
-    const sy = scrollY;
+    if (!only) this.view = { w: innerWidth, h: innerHeight, sx: scrollX, sy: scrollY };
+    const { w, h, sx, sy } = this.view;
     // World: document px, y up, offset so the viewport center is the origin at scroll 0.
     // render() shifts the content by the live scroll.
     const toWorld = (x: number, y: number): [number, number] => [x + sx - w / 2, -(y + sy) + h / 2];
-    const groups: THREE.Group[] = [];
+    const fresh = new Map<string, THREE.Group[]>();
+    const strokes: Stroke[] = [];
     for (const { sel, z, depth } of this.layers) {
+      if (only && !only.includes(sel)) continue;
+      const groups: THREE.Group[] = [];
       for (const el of document.querySelectorAll(sel)) {
         const layer = new LayerBuilder(depth, toWorld);
-        if (el instanceof SVGSVGElement) addStroke(el, layer);
-        else {
+        let g: THREE.Group;
+        if (el instanceof SVGSVGElement) {
+          const stroke = new Stroke(el, layer, (c) => this.mats(c));
+          strokes.push(stroke);
+          g = stroke.group;
+        } else {
           await addText(el, layer);
           addBorders(el, layer);
+          if (ticket !== this.building || this.disposed) return;
+          g = layer.build((c) => this.mats(c));
         }
-        if (ticket !== this.building || this.disposed) return;
-        const g = layer.build((c) => this.mats(c));
         g.position.z = z;
         groups.push(g);
       }
+      fresh.set(sel, groups);
     }
-    for (const old of [...this.content.children]) {
-      this.content.remove(old);
-      old.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    for (const [sel, groups] of fresh) {
+      for (const old of this.built.get(sel) ?? []) {
+        this.content.remove(old);
+        old.traverse((o) => {
+          if (!(o instanceof THREE.InstancedMesh)) (o as THREE.Mesh).geometry?.dispose();
+        });
+      }
+      this.content.add(...groups);
+      this.built.set(sel, groups);
     }
-    this.content.add(...groups);
-    this.size(w, h);
+    if (!only || strokes.length) this.strokes = strokes;
+    if (w !== this.renderer.domElement.clientWidth || h !== this.renderer.domElement.clientHeight) this.size(w, h);
+  }
+
+  // The weight slider moves only the S's width and the name's glyphs.
+  async reweight() {
+    for (const s of this.strokes) s.update();
+    await this.rebuild(['.name']);
   }
 
   size(w = innerWidth, h = innerHeight) {
