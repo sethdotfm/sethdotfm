@@ -200,7 +200,7 @@ A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem)
 
 At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), centered across the column. The slider turns horizontal and follows the contacts. The gaps, the name and the intro size shrink with viewport height. Phones may scroll when the content is taller than the screen. Short landscape screens (520px tall or less) keep the side-by-side layout with tighter type and gaps, since stacked they can't fit one screen.
 
-There is no footer. A row of page links (Blog, Credits, Projects; `pages` in site.ts) sits 1.25rem under the intro, in the primary link style at 1.125rem with 2rem between them, and the contact list sits 1.5rem under that.
+There is no footer. A row of page links (Blog, Credits, CV, Consulting; `pages` in site.ts) sits 1.25rem under the intro, in the primary link style at 1.125rem with 2rem between them, and the contact list sits 1.5rem under that.
 
 The landing page has no header mark: the large S already carries the identity. Pages without the large mark use the full lockup in a header.
 
