@@ -6,18 +6,7 @@ import SMark from '../components/SMark.astro';
 import { site } from '../content/site';
 import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
 
-// Copy in site.ts may hold <a href="…">…</a>.
-const splitLinks = (s: string) =>
-  s.split(/(<a [^>]*>.*?<\/a>)/).map((seg) => {
-    const a = seg.match(/^<a ([^>]*)>(.*)<\/a>$/);
-    if (!a) return { text: seg };
-    const attr = (name: string) => a[1].match(new RegExp(`${name}="([^"]*)"`))?.[1];
-    return { href: attr('href'), class: attr('class'), text: a[2] };
-  });
-const intro = splitLinks(site.intro);
-const introText = intro.map((seg) => seg.text).join('');
-
-const year = new Date().getFullYear();
+const introText = site.intro.map((part) => (typeof part === 'string' ? part : part.text)).join('');
 ---
 <!doctype html>
 <html lang="en">
@@ -50,7 +39,7 @@ const year = new Date().getFullYear();
       <section class="hero" aria-labelledby="name">
         <div class="intro">
           <h1 id="name" class="name fx-target">{site.name.split(' ').map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}</h1>
-          <p class="lede fx-target">{intro.map((seg) => (seg.href ? <a href={seg.href} class={seg.class}>{seg.text}</a> : seg.text))}</p>
+          <p class="lede fx-target">{site.intro.map((part) => (typeof part === 'string' ? part : <a href={part.href} class={part.quiet ? 'quiet' : undefined}>{part.text}</a>))}</p>
           <ul class="contacts fx-target">
             {site.contacts.map((c) => (
               <li>
@@ -125,10 +114,6 @@ const year = new Date().getFullYear();
 
     </main>
 
-    <footer class="colophon">
-      <span>© {year} {site.name}</span>
-    </footer>
-
     <script>
       import { initFx } from '../scripts/fx';
 
@@ -185,7 +170,7 @@ const year = new Date().getFullYear();
     </script>
 
     <style>
-      /* The page is one screen: the hero takes whatever the footer leaves. */
+      /* The page is one screen: the hero fills it and centers its content. */
       :global(body) {
         display: flex;
         flex-direction: column;
@@ -202,7 +187,7 @@ const year = new Date().getFullYear();
         grid-template-columns: repeat(12, minmax(0, 1fr));
         gap: 0 var(--gutter);
         align-items: center;
-        padding: 0 var(--gutter) clamp(2rem, 5vh, 4rem);
+        padding: clamp(2rem, 5vh, 4rem) var(--gutter);
         container-type: inline-size;
       }
       .intro {
@@ -230,27 +215,7 @@ const year = new Date().getFullYear();
         text-align: justify;
         hyphens: auto;
       }
-      .lede a {
-        white-space: nowrap;
-      }
-      :is(.lede, .contacts) a,
-      .contact-label {
-        transition:
-          color 340ms var(--ease-out),
-          text-decoration-color 340ms var(--ease-out);
-      }
-      :is(.lede, .contacts) a {
-        font-weight: 600;
-        text-decoration: none;
-      }
-      /* The underline is always there and fades in by color; a line can't animate on. */
-      .lede a {
-        text-decoration: underline 1px transparent;
-      }
-      .lede a:hover {
-        color: var(--ink);
-        text-decoration-color: currentColor;
-      }
+      /* Contact rows reuse the global link and drop its underline and nowrap. */
       .contacts a {
         display: grid;
         grid-template-columns: 2.5rem 1fr;
@@ -258,24 +223,14 @@ const year = new Date().getFullYear();
         padding: 0.7rem 0;
         color: var(--ink);
         font-size: 1rem;
+        text-decoration: none;
+        white-space: normal;
       }
       .contacts a:hover {
         color: var(--forest);
       }
       .contacts a:hover .contact-label {
         color: inherit;
-      }
-      /* Secondary links: worth following, not worth shouting. */
-      .lede a.quiet {
-        color: inherit;
-        font-weight: inherit;
-        white-space: normal;
-        text-decoration: underline dotted 1px;
-        text-decoration-color: var(--stone);
-      }
-      .lede a.quiet:hover {
-        color: var(--forest);
-        text-decoration-color: currentColor;
       }
       .contacts {
         list-style: none;
@@ -288,6 +243,7 @@ const year = new Date().getFullYear();
       }
       .contact-label {
         color: var(--stone);
+        transition: color 340ms var(--ease-out);
       }
 
       .specimen {
@@ -379,13 +335,6 @@ const year = new Date().getFullYear();
         }
       }
 
-      .colophon {
-        padding: 1.5rem var(--gutter) 2rem;
-        text-align: center;
-        font-size: 0.875rem;
-        color: var(--stone);
-      }
-
       /* Effects slider: deliberately unlabeled on screen. */
       .fx {
         grid-column: 1;
@@ -470,16 +419,10 @@ const year = new Date().getFullYear();
         .specimen {
           display: contents;
         }
-        .name {
-          margin: 0 0 1.5rem;
-        }
         .name span {
           display: block;
         }
         /* Phones: 30ch (16.8em) is the narrow measure with the least stretching. */
-        .colophon {
-          padding-top: 1rem;
-        }
         .lede {
           margin-bottom: 2rem;
           max-width: 30ch;

@@ -80,7 +80,7 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 
 ### Primary
 - **Forest** (#2D4B39, oklch(0.385 0.062 155)): the S mark, the slider track and thumb, links, text selection background, focus ring, `accent-color`.
-- **Forest deep** (#163824, oklch(0.31 0.055 155)): link hover only.
+- **Forest deep** (#163824, oklch(0.31 0.055 155)): no current use; links hover to ink.
 
 ### Neutral
 - **Paper** (#F2F2EE, oklch(0.958 0.004 125)): page ground, `theme-color`, favicon tile, slider thumb border.
@@ -104,7 +104,7 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 - **Display** (serif, wght from `--w`, default 400, clamp(3rem, 7.2vw, 6rem), line-height 0.98, tracking -0.025em): the h1 "Seth Williams". Balanced wrapping.
 - **Wordmark** (serif, 500): the lockup name in `brand/wordmark.svg`. Fixed at 500, it does not follow the slider.
 - **Body** (sans, 400, 1.45): the intro, justified with auto hyphens. It is 48ch wide on desktop and 30ch on phones, where justified lines stretch least, and its size follows the column (container units) so the breaks stay the same at every width. Re-measure both if the intro changes.
-- **Label** (sans, 400, 0.875rem, stone): section titles at weight 600, footer.
+- **Label** (sans, 400, 0.875rem, stone): section titles at weight 600.
 - **Readout** (sans, 600 for values, 0.75rem to 0.875rem, tabular figures, stone for names and ink for values): slider ends, weight and stroke numbers, weight captions. Values sit in a fixed-width `output` (2.2em) so digits do not shift.
 
 ### The shared weight axis
@@ -121,7 +121,7 @@ Above a stroke of about 45 the inner side of the lower bend folds into a sharp c
 
 ## Layout
 
-A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem), also the side padding). The page is one screen: body is a 100svh flex column and the hero takes whatever the footer leaves, so nothing scrolls unless the content is taller than the viewport (phones). There is no header; the h1 is the first thing on the page. The footer is one centered line, items centered vertically. The intro takes columns 1 to 6 (max 36rem). The specimen takes columns 7 to 12, at most 74svh tall and 46rem.
+A 12-column grid with the page gutter as column gap (clamp(1.25rem, 4vw, 3.5rem), also the side padding). The page is one screen: body is a 100svh flex column and the hero fills the viewport and centers its content, so nothing scrolls unless the content is taller than the viewport (phones). There is no header; the h1 is the first thing on the page. The intro takes columns 1 to 6 (max 36rem). The specimen takes columns 7 to 12, at most 74svh tall and 46rem.
 
 At 960px and below the grid collapses to one column and the name breaks onto two lines. The S leaves the flow and sits behind the text as a pale figure (forest mixed 13% into paper), anchored top right and running off the right edge. The slider turns horizontal and follows the contacts.
 
@@ -151,10 +151,9 @@ Geometry is round and hand-drawn only where Seth drew it. The mark uses round ca
 Components are plain elements with rules and type, not boxes.
 
 ### Links
-- Forest text, 1px underline offset 0.22em. Hover goes to forest deep with a 2px underline.
-- Intro links are forest at weight 600 with no underline; hover fades them to ink and fades in a 1px underline over 340ms. They never wrap.
-- Contact links are ink at weight 600 with no underline; hover fades them to forest over 340ms, still without an underline. The icon sits inside the link and turns forest with it. All three look the same; email is first.
-- Secondary links (`class="quiet"` in site.ts) keep the text color and weight, with a 1px dotted underline in stone. Hover turns them forest. Use them for things worth following but not worth highlighting, like a blog post.
+- The global `a` rule is the primary link: forest, weight 600, never wraps, with a 1px underline (offset 0.22em) that is transparent at rest. Hover fades the color to ink and the underline in over 340ms.
+- Contact links change three things: ink text, no underline at any time, and the row layout. Hover fades them to forest over 340ms. The icon sits inside the link and turns forest with it. All three look the same; email is first.
+- Secondary links (`quiet: true` on an intro part in site.ts, class `quiet` in CSS) keep the text color and weight, wrap normally, and show a 1px dotted underline in stone. Hover turns them forest with a solid-color underline. Use them for things worth following but not worth highlighting, like a blog post.
 
 ### Contact list
 - A hairline above and below each row. Two columns: a 2.5rem column holding an 18px filled icon in stone (envelope, GitHub, LinkedIn; the icon carries the accessible name), then the link. Icons are filled shapes, no strokes.

@@ -50,28 +50,38 @@ body {
   color: var(--paper);
 }
 
+/* Primary link. The underline is always there and fades in by color; a line can't animate on. */
 a {
   color: var(--forest);
-  text-decoration-thickness: 1px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: underline 1px transparent;
   text-underline-offset: 0.22em;
+  transition:
+    color 340ms var(--ease-out),
+    text-decoration-color 340ms var(--ease-out);
 }
 
 a:hover {
-  color: var(--forest-deep);
-  text-decoration-thickness: 2px;
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+/* Secondary link: worth following, not worth shouting. Used inside running text. */
+.quiet {
+  color: inherit;
+  font-weight: inherit;
+  white-space: normal;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--stone);
+}
+
+.quiet:hover {
+  color: var(--forest);
 }
 
 :focus-visible {
   outline: 2px solid var(--forest);
   outline-offset: 4px;
   border-radius: 2px;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

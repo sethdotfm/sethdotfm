@@ -3,17 +3,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import opentype from 'opentype.js';
 import sharp from 'sharp';
+import { S_PATHS, TIGHT_BOX } from '../src/brand/mark.mjs';
 
 const NAME = 'Seth Williams';
 const FOREST = '#2D4B39';
 const INK = '#1C211E';
 const PAPER = '#F2F2EE';
-const S_PATHS = [
-  'M354,454C318,459 270,482 248,517C226,552 296,576 321,597C346,618 316,670 203,705',
-  'M363,421L345,500',
-];
-// Tight box of the mark at the drawn 33.33 stroke, in its source coordinates.
-const MARK = { x: 186, y: 404, w: 194, h: 318 };
+const MARK = TIGHT_BOX;
 
 const fontFile = new URL('../node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-500-normal.woff', import.meta.url);
 const buf = readFileSync(fontFile);
