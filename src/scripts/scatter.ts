@@ -3,17 +3,28 @@ import type { Effect } from './effect';
 import { restoreText, splitChars, textTargets } from './split-text';
 
 let chars: HTMLElement[] = [];
+// Resting centers in page coordinates. Measured with no transforms applied, so a letter's push
+// is figured from where it sits, not where it has been pushed to.
+let homes: { x: number; y: number }[] = [];
 let pointer = { x: -1e4, y: -1e4 };
 let frame = 0;
+
+const measure = () => {
+  chars.forEach((c) => (c.style.transform = ''));
+  homes = chars.map((c) => {
+    const r = c.getBoundingClientRect();
+    return { x: r.left + r.width / 2 + scrollX, y: r.top + r.height / 2 + scrollY };
+  });
+};
 
 const tick = () => {
   frame = 0;
   const reach = 140;
+  const px = pointer.x + scrollX;
+  const py = pointer.y + scrollY;
   chars.forEach((c, i) => {
-    const r = c.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) return;
-    const dx = r.left + r.width / 2 - pointer.x;
-    const dy = r.top + r.height / 2 - pointer.y;
+    const dx = homes[i].x - px;
+    const dy = homes[i].y - py;
     const d = Math.hypot(dx, dy) || 1;
     const push = Math.max(0, reach - d) / reach;
     c.style.transform = push
@@ -28,6 +39,14 @@ const queue = () => {
 export const scatter: Effect = {
   enter(signal) {
     chars = textTargets().flatMap(splitChars);
+    measure();
+    const remeasure = () => {
+      measure();
+      queue();
+    };
+    // The weight slider reflows the name, so its letters move too.
+    addEventListener('resize', remeasure, { signal });
+    document.getElementById('weight')?.addEventListener('input', remeasure, { signal });
     addEventListener(
       'pointermove',
       (e) => {
@@ -50,5 +69,6 @@ export const scatter: Effect = {
     frame = 0;
     restoreText();
     chars = [];
+    homes = [];
   },
 };
