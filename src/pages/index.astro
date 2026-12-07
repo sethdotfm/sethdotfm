@@ -6,6 +6,7 @@ import SMark from '../components/SMark.astro';
 import { site } from '../content/site';
 import { effects } from '../scripts/effect-list';
 import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
+import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 
 const introText = site.intro.map((part) => (typeof part === 'string' ? part : part.text)).join('');
 ---
@@ -17,6 +18,21 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
     <title>{site.name}</title>
     <!-- The name starts at wght 200; the fallback serif has no thin weight and flashes heavy. -->
     <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      // Text stays hidden until both fonts are in, so the fallbacks never flash. Capped so a slow
+      // or failed font load still shows the page.
+      (() => {
+        const root = document.documentElement;
+        root.classList.add('fonts-pending');
+        const ready = Promise.all([
+          document.fonts.load('200 1em "Source Serif 4 Variable"'),
+          document.fonts.load('1em "Hanken Grotesk Variable"'),
+        ]);
+        const cap = new Promise((r) => setTimeout(r, 1500));
+        Promise.race([ready, cap]).finally(() => root.classList.remove('fonts-pending'));
+      })();
+    </script>
     <meta name="description" content={introText} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
@@ -157,6 +173,9 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
     </script>
 
     <style>
+      :global(.fonts-pending) :is(.name, .lede, .contacts, .axis-end) {
+        visibility: hidden;
+      }
       /* The page is one screen: the hero fills it and centers its content. */
       :global(body) {
         display: flex;
@@ -313,9 +332,11 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
           animation-delay: 1000ms;
         }
       }
+      /* Hidden at the start too: a zero-length dash still draws its round cap as a dot. */
       @keyframes write {
         from {
           stroke-dashoffset: 1;
+          visibility: hidden;
         }
         to {
           stroke-dashoffset: 0;
