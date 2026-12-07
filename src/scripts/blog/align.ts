@@ -45,7 +45,7 @@ const UP = 2;
 const LEFT = 3;
 
 /** Shared prefix of three letters or more: "synthesizer" and "synthesiser", "realise" and "realize". */
-const near = (a: string, b: string) => a.length > 3 && b.length > 3 && a.slice(0, 3) === b.slice(0, 3);
+export const near = (a: string, b: string) => a.length > 3 && b.length > 3 && a.slice(0, 3) === b.slice(0, 3);
 
 /** For each page word, the index of its recording word, or -1. Both lists are normalized words. */
 export function align(page: string[], heard: string[]): Int32Array {

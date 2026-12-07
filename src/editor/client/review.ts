@@ -1,7 +1,7 @@
 /** Transcript review: where the recording and the text part ways.
  *
- * The recording's timed words are lined up with the preview's rendered words by the same
- * alignment the read-aloud player uses (src/scripts/blog/align.ts). Then:
+ * The recording's timed words are paired with the preview's rendered words by the read-aloud
+ * player's own pairing (matchWords in src/scripts/blog/timings.ts). Then:
  * - missed: a word in the text that the reading skipped;
  * - added: words in the reading that aren't in the text (ad-libs, restarts), grouped by gap;
  * - changed: a word read differently from how it's written (or misheard).
@@ -9,11 +9,9 @@
  * the source (CodeMirror decorations), and listed; an item plays the recording from its spot. */
 import { StateEffect, StateField } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
-import { align, norm, splitTimed, words, type TimedWord } from '../../scripts/blog/align';
-import { blockMap, mapText, textNodes } from './sourcemap';
-
-/** As listen.ts: text the reader doesn't hear. */
-const SKIP = 'pre, sup, script, style, svg, iframe, .listen';
+import { near, type TimedWord } from '../../scripts/blog/align';
+import { matchWords, rangeOf, type PageWord } from '../../scripts/blog/timings';
+import { blockMap, mapText, textNodes, type BlockMap } from './sourcemap';
 
 export type Kind = 'missed' | 'added' | 'changed';
 export interface Item {
@@ -30,30 +28,8 @@ export interface Item {
   range: Range;
 }
 
-interface PageWord {
-  node: Text;
-  start: number;
-  end: number;
-}
-
-function pageWords(post: HTMLElement): PageWord[] {
-  const out: PageWord[] = [];
-  const doc = post.ownerDocument;
-  for (const root of post.querySelectorAll<HTMLElement>('.post-title, .post-dek, .prose')) {
-    const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-      acceptNode: (n) => (n.parentElement?.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
-    });
-    for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
-      for (const w of words(node.data)) out.push({ node, start: w.index, end: w.index + w.word.length });
-    }
-  }
-  return out;
-}
-
-const near = (a: string, b: string) => a.length > 3 && b.length > 3 && a.slice(0, 3) === b.slice(0, 3);
-
 /** Source offsets of a page word, through its block's text map. */
-function sourceRange(w: PageWord, source: string, cache: Map<Element, ReturnType<typeof blockMap>>): [number, number] | null {
+function sourceRange(w: PageWord, source: string, cache: Map<Element, BlockMap | null>): [number, number] | null {
   const head = w.node.parentElement?.closest('.post-title, .post-dek');
   const block = head ?? w.node.parentElement?.closest('[data-src]');
   if (!block) return null;
@@ -70,7 +46,7 @@ function sourceRange(w: PageWord, source: string, cache: Map<Element, ReturnType
 }
 
 /** The title and dek come from front matter: map them against their `title:` / `summary:` value. */
-function frontMatterMap(el: Element, source: string): ReturnType<typeof blockMap> {
+function frontMatterMap(el: Element, source: string): BlockMap | null {
   const fm = /^---\r?\n[\s\S]*?\r?\n---/.exec(source)?.[0] ?? '';
   const key = el.classList.contains('post-title') ? 'title' : 'summary';
   const m = new RegExp(`^${key}:[ \\t]*(.*)$`, 'm').exec(fm);
@@ -82,19 +58,9 @@ function frontMatterMap(el: Element, source: string): ReturnType<typeof blockMap
 }
 
 export function review(post: HTMLElement, timed: TimedWord[], source: string): Item[] {
-  const heard = splitTimed(timed);
-  const page = pageWords(post);
-  const pageNorm = page.map((w) => norm(w.node.data.slice(w.start, w.end)));
-  const heardNorm = heard.map((w) => norm(w[0]));
-  const map = align(pageNorm, heardNorm);
-  const cache = new Map<Element, ReturnType<typeof blockMap>>();
+  const { page, heard, pageNorm, heardNorm, pair: map } = matchWords(post, timed);
+  const cache = new Map<Element, BlockMap | null>();
   const doc = post.ownerDocument;
-  const wordRange = (w: PageWord) => {
-    const r = doc.createRange();
-    r.setStart(w.node, w.start);
-    r.setEnd(w.node, w.end);
-    return r;
-  };
   const items: Item[] = [];
   // The time around a page word with no partner: the end of the last heard word before it.
   let lastTime = 0;
@@ -133,7 +99,7 @@ export function review(post: HTMLElement, timed: TimedWord[], source: string): I
           time: heard[j][1],
           from: src?.[0],
           to: src?.[1],
-          range: wordRange(page[i]),
+          range: rangeOf(page[i]),
         });
       }
     } else {
@@ -148,7 +114,7 @@ export function review(post: HTMLElement, timed: TimedWord[], source: string): I
         prev.range.setEnd(page[i].node, page[i].end);
         if (src) prev.to = src[1];
       } else {
-        items.push({ kind: 'missed', text, time: lastTime, from: src?.[0], to: src?.[1], range: wordRange(page[i]) });
+        items.push({ kind: 'missed', text, time: lastTime, from: src?.[0], to: src?.[1], range: rangeOf(page[i]) });
       }
     }
   }

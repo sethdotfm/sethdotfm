@@ -36,21 +36,26 @@ function pageWords(post: HTMLElement): PageWord[] {
   return out;
 }
 
+/** The page's words paired with a recording's: `pair[i]` is the heard word for page word i, or -1.
+ * The editor's transcript review (src/editor) reads the same pairing as the player. */
+export function matchWords(post: HTMLElement, timed: TimedWord[]) {
+  const heard = splitTimed(timed);
+  const page = pageWords(post);
+  const pageNorm = page.map((w) => norm(w.node.data.slice(w.start, w.end)));
+  const heardNorm = heard.map((w) => norm(w[0]));
+  return { page, heard, pageNorm, heardNorm, pair: align(pageNorm, heardNorm) };
+}
+
 export async function loadTimings(url: string, post: HTMLElement): Promise<Timings> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${res.status}`);
   const doc: { words: TimedWord[] } = await res.json();
-  const heard = splitTimed(doc.words);
-  const page = pageWords(post);
-  const map = align(
-    page.map((w) => norm(w.node.data.slice(w.start, w.end))),
-    heard.map((w) => norm(w[0])),
-  );
+  const { page, heard, pair } = matchWords(post, doc.words);
   const timed: PageWord[] = [];
   const starts: number[] = [];
   const ends: number[] = [];
   const byNode = new Map<Text, number[]>();
-  for (const [i, j] of map.entries()) {
+  for (const [i, j] of pair.entries()) {
     if (j < 0) continue;
     const w = page[i];
     const list = byNode.get(w.node) ?? [];
