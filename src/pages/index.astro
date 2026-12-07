@@ -132,7 +132,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       </section>
     </main>
     <footer class="foot">
-      <a href="/blog">Blog</a>
+      <a href="/blog" class="foot-link fx-target" data-orbit-z="0" data-orbit-depth="6">Blog</a>
     </footer>
 
     <script>
@@ -220,7 +220,9 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         line-height: 1.2;
       }
       /* Caps from CSS, so screen readers say the word rather than spell it. */
+      /* Inline-block, so the effects' transforms apply. */
       .foot a {
+        display: inline-block;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.08em;
