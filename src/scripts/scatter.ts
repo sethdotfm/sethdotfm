@@ -49,14 +49,20 @@ export const scatter: Effect = {
     // The weight slider changes the layout of the name, so its letters move too.
     addEventListener('resize', remeasure, { signal });
     document.getElementById('weight')?.addEventListener('input', remeasure, { signal });
-    addEventListener(
-      'pointermove',
-      (e) => {
-        pointer = { x: e.clientX, y: e.clientY };
-        queue();
-      },
-      { signal },
-    );
+    const follow = (e: PointerEvent) => {
+      pointer = { x: e.clientX, y: e.clientY };
+      queue();
+    };
+    // A touch has no hover, so it pushes from the first contact and the letters settle when it lifts.
+    const lift = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') return;
+      pointer = AWAY;
+      queue();
+    };
+    addEventListener('pointerdown', follow, { signal });
+    addEventListener('pointermove', follow, { signal });
+    addEventListener('pointerup', lift, { signal });
+    addEventListener('pointercancel', lift, { signal });
     document.addEventListener(
       'pointerleave',
       () => {
