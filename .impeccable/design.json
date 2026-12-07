@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T23:18:00.532Z",
+  "title": "Design system: Seth Williams",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Cool paper",
+        "canonical": "oklch(0.958 0.004 125)",
+        "tonalRamp": [
+          "#161615",
+          "#2d2e2c",
+          "#474846",
+          "#636461",
+          "#80817e",
+          "#9e9f9c",
+          "#bdbebc",
+          "#e4e5e3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Green-black ink",
+        "canonical": "oklch(0.235 0.008 155)",
+        "tonalRamp": [
+          "#141715",
+          "#2b2f2c",
+          "#454946",
+          "#606561",
+          "#7d827e",
+          "#9ba09c",
+          "#bbbfbc",
+          "#e2e6e3"
+        ]
+      },
+      "forest": {
+        "role": "primary",
+        "displayName": "Forest",
+        "canonical": "oklch(0.385 0.062 155)",
+        "tonalRamp": [
+          "#001c0b",
+          "#143621",
+          "#2c513a",
+          "#466e54",
+          "#648b71",
+          "#84a990",
+          "#a5c8b0",
+          "#cdeed7"
+        ]
+      },
+      "forest-deep": {
+        "role": "primary",
+        "displayName": "Forest deep",
+        "canonical": "oklch(0.31 0.055 155)",
+        "tonalRamp": [
+          "#021c0d",
+          "#183523",
+          "#30503b",
+          "#4a6d56",
+          "#688a73",
+          "#87a891",
+          "#a8c7b1",
+          "#d0edd9"
+        ]
+      },
+      "stone": {
+        "role": "neutral",
+        "displayName": "Stone",
+        "canonical": "oklch(0.5 0.012 150)",
+        "tonalRamp": [
+          "#131714",
+          "#2a2f2b",
+          "#444944",
+          "#5f6560",
+          "#7c827d",
+          "#9aa09b",
+          "#b9c0ba",
+          "#e1e6e1"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline rule",
+        "canonical": "oklch(0.86 0.006 140)",
+        "tonalRamp": [
+          "#151714",
+          "#2c2e2c",
+          "#464846",
+          "#616461",
+          "#7e817e",
+          "#9d9f9c",
+          "#bcbebb",
+          "#e3e5e2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The h1 name. Weight follows --w."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Header lockup name, fixed at wght 500."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "The intro line, 30ch max."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Contact labels, section titles, footer."
+      },
+      "readout": {
+        "displayName": "Readout",
+        "purpose": "Weight and stroke numbers with tabular figures."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Write-on and slider thumb."
+      },
+      {
+        "name": "write-on",
+        "value": "1100ms, delay 150ms; top stroke 420ms, delay 1000ms",
+        "purpose": "The S draws itself once on load. Only under prefers-reduced-motion: no-preference; otherwise shown drawn."
+      },
+      {
+        "name": "thumb-press",
+        "value": "scale(1.2), 160ms",
+        "purpose": "Slider thumb while pressed."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "960px"
+      }
+    ],
+    "weightAxis": {
+      "property": "--w",
+      "range": "200-900",
+      "default": 400,
+      "strokeFormula": "1 + wght * 0.0808"
+    },
+    "markViewBoxes": {
+      "tight": "186 404 194 318",
+      "specimen": "166 384 234 358"
+    },
+    "lockup": {
+      "markToName": 1.6,
+      "gapToName": 0.48,
+      "nameWeight": 500
+    },
+    "favicon": {
+      "tile": "#F2F2EE",
+      "stroke": 52,
+      "color": "#2D4B39"
+    },
+    "grid": {
+      "columns": 12,
+      "gutter": "clamp(1.25rem, 4vw, 3.5rem)",
+      "intro": "1 / span 6",
+      "specimen": "7 / span 6"
+    }
+  },
+  "components": [
+    {
+      "name": "Link",
+      "kind": "custom",
+      "refersTo": "link",
+      "description": "Forest text link with a thin underline; deepens on hover.",
+      "html": "<a class=\"ds-link\" href=\"#\">hello@example.com</a>",
+      "css": ".ds-link{color:var(--forest,#2D4B39);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em;font-family:var(--sans,sans-serif)} .ds-link:hover{color:var(--forest-deep,#163824);text-decoration-thickness:2px} .ds-link:focus-visible{outline:2px solid var(--forest,#2D4B39);outline-offset:4px;border-radius:2px}"
+    },
+    {
+      "name": "Contact row",
+      "kind": "custom",
+      "refersTo": "contact-row",
+      "description": "Label and link between hairlines. The first row is the primary action.",
+      "html": "<ul class=\"ds-contacts\"><li class=\"ds-primary\"><span>Email</span><a href=\"#\">hello@example.com</a></li><li><span>GitHub</span><a href=\"#\">github.com/your-handle</a></li></ul>",
+      "css": ".ds-contacts{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule,#CFD2CE);font-family:var(--sans,sans-serif)} .ds-contacts li{display:grid;grid-template-columns:6.5rem 1fr;align-items:baseline;padding:.7rem 0;border-bottom:1px solid var(--rule,#CFD2CE)} .ds-contacts span{color:var(--stone,#636963);font-size:.875rem} .ds-contacts a{color:var(--forest,#2D4B39);text-decoration:underline;text-decoration-color:var(--rule,#CFD2CE);text-underline-offset:.22em} .ds-contacts a:hover{color:var(--forest-deep,#163824);text-decoration-color:currentColor} .ds-primary a{font-size:1.125rem;font-weight:600}"
+    },
+    {
+      "name": "Lockup",
+      "kind": "nav",
+      "refersTo": "lockup-mark",
+      "description": "Mark at 1.6 times the name size, gap 0.48 times, name serif at wght 500.",
+      "html": "<a class=\"ds-lockup\" href=\"#\"><svg viewBox=\"186 404 194 318\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"33.33\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M354,454C318,459 270,482 248,517C226,552 296,576 321,597C346,618 316,670 203,705\"/><path d=\"M363,421L345,500\"/></g></svg><span>Seth Williams</span></a>",
+      "css": ".ds-lockup{display:inline-flex;align-items:center;gap:.6rem;color:var(--ink,#1C211E);text-decoration:none} .ds-lockup svg{height:2rem;width:auto;color:var(--forest,#2D4B39)} .ds-lockup span{font-family:var(--serif,Georgia,serif);font-size:1.25rem;font-weight:500;letter-spacing:-.01em} .ds-lockup:focus-visible{outline:2px solid var(--forest,#2D4B39);outline-offset:4px;border-radius:2px}"
+    },
+    {
+      "name": "Weight slider",
+      "kind": "input",
+      "refersTo": "readout-value",
+      "description": "Horizontal form of the hairline slider with tabular readouts.",
+      "html": "<div class=\"ds-axis\"><input class=\"ds-range\" type=\"range\" min=\"200\" max=\"900\" value=\"400\" aria-label=\"Weight\"><div class=\"ds-readout\"><span>Weight <output>400</output></span><span>Stroke <output>33</output></span></div></div>",
+      "css": ".ds-axis{font-family:var(--sans,sans-serif);color:var(--stone,#636963);font-size:.875rem;font-variant-numeric:tabular-nums} .ds-range{width:100%;height:2.75rem;margin:0;background:transparent;appearance:none} .ds-range::-webkit-slider-runnable-track{height:1px;background:var(--forest,#2D4B39)} .ds-range::-webkit-slider-thumb{appearance:none;width:1.125rem;height:1.125rem;margin-top:-.53rem;border-radius:50%;background:var(--forest,#2D4B39);border:3px solid var(--paper,#F2F2EE);box-shadow:0 0 0 1px var(--forest,#2D4B39)} .ds-range:focus-visible{outline:2px solid var(--forest,#2D4B39);outline-offset:2px} .ds-readout{display:flex;gap:1.5rem} .ds-readout output{display:inline-block;min-width:2.2em;color:var(--ink,#1C211E);font-weight:600}"
+    },
+    {
+      "name": "Weight specimen",
+      "kind": "card",
+      "refersTo": "readout-value",
+      "description": "One mark, name and label at a fixed weight. No box around it.",
+      "html": "<div class=\"ds-specimen\"><svg viewBox=\"166 384 234 358\" aria-hidden=\"true\" style=\"--s:41\"><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M354,454C318,459 270,482 248,517C226,552 296,576 321,597C346,618 316,670 203,705\"/><path d=\"M363,421L345,500\"/></g></svg><span class=\"ds-name\">Seth Williams</span><span class=\"ds-label\">500 · stroke 41</span></div>",
+      "css": ".ds-specimen{display:grid;justify-items:start;gap:.75rem;border-top:1px solid var(--rule,#CFD2CE);padding-top:2rem} .ds-specimen svg{height:8rem;width:auto;color:var(--forest,#2D4B39)} .ds-specimen g{stroke-width:41} .ds-name{font-family:var(--serif,Georgia,serif);font-size:1.25rem;font-variation-settings:'wght' 500} .ds-label{font-family:var(--sans,sans-serif);font-size:.8125rem;color:var(--stone,#636963);font-variant-numeric:tabular-nums}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Specimen Sheet",
+    "overview": "The page treats Seth's S as a type specimen. The glyph is large, drawn in forest green, and measured with live readouts. One weight slider thickens the mark and the serif name together, so the mark and the wordmark read as one family. Paper, ink and hairlines carry everything else.\n\nThe system is flat and quiet. There are no cards, shadows or filled panels. Structure comes from hairline rules, type size and white space. Green marks only the S, the slider and links, so it stays rare.\n\nThe mark is Seth's own drawing. The system exists to show it, never to restyle it.",
+    "keyCharacteristics": [
+      "Cool off-white paper, near-black ink, one forest green.",
+      "Serif for the name, sans for everything else, tabular figures for readouts.",
+      "One shared weight axis drives stroke and serif weight.",
+      "Hairline rules instead of boxes.",
+      "The S writes itself once on load."
+    ],
+    "rules": [
+      {
+        "name": "The Green Is Rare Rule",
+        "body": "Forest appears on the mark, the slider and links. Do not use it for headings, backgrounds, buttons or decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Hairline Only Rule",
+        "body": "Separation is a 1px rule in the rule color. No fills, no shadows, no boxes.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Axis Rule",
+        "body": "Mark stroke and serif weight change together or not at all. Do not add a second slider or tie either to a different value.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sans Carries Function Rule",
+        "body": "Anything that is a label, number or control is Hanken Grotesk. The serif is only for names.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Rule",
+        "body": "Do not add box-shadow, blur or elevation to any element.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the S path data exactly as drawn and vary only stroke width and color.",
+      "Do derive stroke from `--w` with 1 + wght × 0.0808 wherever the mark and serif share a weight.",
+      "Do use hairline rules in the rule color to separate content.",
+      "Do keep green to the mark, the slider and links.",
+      "Do use Hanken Grotesk with tabular figures for any number, label or control.",
+      "Do put the large mark and the name in the same row on wide screens and stack them under 960px.",
+      "Do gate any new motion behind `prefers-reduced-motion: no-preference` with a finished static state."
+    ],
+    "donts": [
+      "Don't redraw, round off or recolor the S beyond forest and ink.",
+      "Don't use cards, shadows, filled panels or rounded containers.",
+      "Don't set body copy or headings in stone or forest.",
+      "Don't center a name over a stack of links; the hero is asymmetric on purpose.",
+      "Don't add decorative imagery, gradients or icons."
+    ]
+  }
+}

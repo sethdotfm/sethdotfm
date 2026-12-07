@@ -1,0 +1,511 @@
+---
+import '../styles/global.css';
+import '../styles/fx.css';
+import ContactIcon from '../components/ContactIcon.astro';
+import SMark from '../components/SMark.astro';
+import { site } from '../content/site';
+import hyphen from 'hyphen/en-us/index.js';
+import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
+
+// Syllable spans joined by soft hyphens: the browser breaks only there, so every justified
+// line starts at a span that optical-edge.ts can nudge without changing the layout.
+const aboutWords = site.about.split(/\s+/).map((w) => hyphen.hyphenateSync(w).split('\u00AD'));
+
+const year = new Date().getFullYear();
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site.name}</title>
+    <!-- The name starts at wght 200; the fallback serif has no thin weight and flashes heavy. -->
+    <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
+    <meta name="description" content={site.intro} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#F2F2EE" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141815" media="(prefers-color-scheme: dark)" />
+    <!-- PLACEHOLDER: remove once site.ts holds real content, so the stand-in links aren't indexed. -->
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <svg class="fx-defs" aria-hidden="true" width="0" height="0">
+      <filter id="fx-pixel" x="0" y="0" width="100%" height="100%">
+        <feFlood x="4" y="4" width="2" height="2" />
+        <feComposite width="10" height="10" />
+        <feTile result="grid" />
+        <feComposite in="SourceGraphic" in2="grid" operator="in" />
+        <feMorphology operator="dilate" radius="5" />
+      </filter>
+    </svg>
+    <main>
+      <section class="hero" aria-labelledby="name">
+        <div class="intro">
+          <h1 id="name" class="name fx-target">{site.name.split(' ').map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}</h1>
+          <p class="lede fx-target" data-placeholder>{site.intro}</p>
+          <ul class="contacts fx-target">
+            {site.contacts.map((c, i) => (
+              <li class:list={[{ primary: i === 0 }]}>
+                <span class="contact-label"><ContactIcon name={c.icon} label={c.label} /></span>
+                <a href={c.href} data-placeholder>{c.value}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <figure class="specimen">
+          <SMark class="specimen-mark draw fx-target" fit="specimen" smooth label="Seth's handwritten S mark" />
+          <div class="axis">
+            <span class="axis-end" aria-hidden="true">800</span>
+            <input
+              id="weight"
+              class="axis-input"
+              type="range"
+              min="200"
+              max="800"
+              step="1"
+              value="400"
+              aria-label="Weight of the mark and the name"
+              aria-valuetext="Weight 400"
+            />
+            <script is:inline>
+              // Runs before first paint: picks the target weight and paints the start weight (200)
+              // so the page never flashes the default. The module script animates to the target.
+              (() => {
+                const input = document.getElementById('weight');
+                const w = 200 + Math.floor(Math.random() * 601);
+                const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                input.dataset.target = String(w);
+                input.value = still ? String(w) : '200';
+                document.documentElement.style.setProperty('--w', input.value);
+              })();
+            </script>
+            <span class="axis-end" aria-hidden="true">200</span>
+          </div>
+          <div class="fx">
+            <input
+              id="fx"
+              class="fx-input"
+              type="range"
+              min="0"
+              max="7"
+              step="1"
+              value="0"
+              aria-label="Effects"
+              aria-valuetext="Normal"
+            />
+            <script is:inline>
+              // The normal stop lands somewhere new on every load; the other stops fill in around it.
+              (() => {
+                const effects = ['pixel', 'dark', 'mirror', 'split', 'runes', 'scatter', 'orbit'];
+                const home = Math.floor(Math.random() * 8);
+                effects.splice(home, 0, 'none');
+                const input = document.getElementById('fx');
+                input.dataset.stops = effects.join(' ');
+                // A dark system setting opens on the dark stop instead of normal.
+                const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+                input.value = String(dark ? effects.indexOf('dark') : home);
+                if (dark) document.documentElement.classList.add('fx-dark');
+              })();
+            </script>
+            <span class="fx-ticks" aria-hidden="true">{Array.from({ length: 8 }, () => <i />)}</span>
+          </div>
+        </figure>
+      </section>
+
+      <section class="about-section fx-target" aria-labelledby="about-title">
+        <div class="about-inner">
+          <h2 id="about-title" class="about-title" data-placeholder>{site.aboutTitle}</h2>
+          <p class="about" data-placeholder>{aboutWords.map((parts, i) => <>{i > 0 && ' '}<span class="w">{parts.map((part, j) => <>{j > 0 && '\u00AD'}<span class="syl">{part}</span></>)}</span></>)}</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="colophon">
+      <span>© {year} {site.name}</span>
+    </footer>
+
+    <script>
+      import { initFx } from '../scripts/fx';
+      import { alignLineStarts } from '../scripts/optical-edge';
+
+      alignLineStarts(document.querySelector<HTMLElement>('.about'));
+
+      const input = document.getElementById('weight') as HTMLInputElement;
+      const blur = document.getElementById('s-smooth-blur');
+      const root = document.documentElement;
+      const sync = () => {
+        const w = Number(input.value);
+        const stroke = 1 + w * 0.0808;
+        root.style.setProperty('--w', String(w));
+        // Blur radius tracks stroke so the threshold rounds inner cusps at any weight.
+        blur?.setAttribute('stdDeviation', (stroke * 0.07).toFixed(2));
+        input.setAttribute('aria-valuetext', `Weight ${w}`);
+      };
+      // CSS `ease`, cubic-bezier(0.25, 0.1, 0.25, 1), solved for y at time t.
+      const ease = (t: number) => {
+        const [x1, y1, x2, y2] = [0.25, 0.1, 0.25, 1];
+        const bez = (u: number, a: number, b: number) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
+        let lo = 0;
+        let hi = 1;
+        for (let i = 0; i < 20; i++) {
+          const mid = (lo + hi) / 2;
+          if (bez(mid, x1, x2) < t) lo = mid;
+          else hi = mid;
+        }
+        return bez((lo + hi) / 2, y1, y2);
+      };
+
+      let intro = 0;
+      const stopIntro = () => cancelAnimationFrame(intro);
+      initFx();
+
+      input.addEventListener('pointerdown', stopIntro);
+      input.addEventListener('keydown', stopIntro);
+      input.addEventListener('input', sync);
+      input.addEventListener('dblclick', () => {
+        input.value = '400';
+        sync();
+      });
+
+      const from = Number(input.value);
+      const to = Number(input.dataset.target ?? from);
+      sync();
+      if (to !== from) {
+        const start = performance.now();
+        const step = (now: number) => {
+          const t = Math.min(1, (now - start) / 500);
+          input.value = String(Math.round(from + (to - from) * ease(t)));
+          sync();
+          if (t < 1) intro = requestAnimationFrame(step);
+        };
+        intro = requestAnimationFrame(step);
+      }
+    </script>
+
+    <style>
+      .hero {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 0 var(--gutter);
+        align-items: center;
+        min-height: calc(100svh - 5rem);
+        padding: 0 var(--gutter) clamp(2rem, 5vh, 4rem);
+      }
+      .intro {
+        grid-column: 1 / span 6;
+        max-width: 36rem;
+      }
+      .name {
+        margin: 0 0 1.5rem;
+        font-family: var(--serif);
+        font-size: clamp(3rem, 7.2vw, 6rem);
+        font-weight: var(--w);
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        text-wrap: balance;
+      }
+      .lede {
+        margin: 0 0 2.5rem;
+        max-width: 30ch;
+        font-size: clamp(1.125rem, 1.4vw, 1.3rem);
+        line-height: 1.45;
+      }
+      .contacts {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid var(--rule);
+      }
+      .contacts li {
+        display: grid;
+        grid-template-columns: 2.5rem 1fr;
+        align-items: center;
+        padding: 0.7rem 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .about-section {
+        /* Positioned so it paints above the hero's layer, where the phone layout's background S lives. */
+        position: relative;
+        margin: 0 var(--gutter);
+        padding: clamp(2.5rem, 6vw, 4.5rem) 0 0;
+        border-top: 1px solid var(--rule);
+      }
+      .about-inner {
+        max-width: 38rem;
+        margin: 0 auto;
+      }
+      .about-title {
+        margin: 0 0 1.25rem;
+        font-family: var(--serif);
+        font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+        font-weight: 500;
+        line-height: 1.15;
+        letter-spacing: -0.015em;
+        text-wrap: balance;
+      }
+      .about {
+        margin: 0;
+        text-align: justify;
+        hyphens: manual;
+        font-family: var(--serif);
+        font-size: clamp(1.25rem, 1.7vw, 1.5rem);
+        line-height: 1.45;
+        letter-spacing: -0.005em;
+      }
+      .contact-label {
+        color: var(--stone);
+      }
+      .contacts a {
+        font-size: 1rem;
+        text-decoration-color: var(--stone);
+      }
+      .contacts a:hover {
+        text-decoration-color: currentColor;
+      }
+      .contacts .primary a {
+        font-size: 1.125rem;
+        font-weight: 600;
+        text-decoration: underline;
+      }
+
+      .specimen {
+        grid-column: 7 / span 6;
+        margin: 0;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-rows: 1fr auto;
+        align-items: center;
+        gap: 1rem clamp(1rem, 3vw, 2.5rem);
+        height: min(74svh, 46rem);
+      }
+      .specimen :global(.specimen-mark) {
+        height: 100%;
+        width: 100%;
+        min-height: 0;
+        color: var(--forest);
+      }
+      .axis {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.6rem;
+        height: 78%;
+        font-size: 0.75rem;
+        color: var(--stone);
+        font-variant-numeric: tabular-nums;
+      }
+      .axis-input {
+        flex: 1;
+        writing-mode: vertical-lr;
+        direction: rtl;
+        width: 1.75rem;
+        margin: 0;
+        background: transparent;
+        appearance: none;
+        cursor: ns-resize;
+      }
+      .axis-input::-webkit-slider-runnable-track {
+        width: 1px;
+        background: var(--forest);
+      }
+      .axis-input::-moz-range-track {
+        width: 1px;
+        background: var(--forest);
+      }
+      .axis-input::-webkit-slider-thumb {
+        appearance: none;
+        width: 1.125rem;
+        height: 1.125rem;
+        margin-left: -0.53rem;
+        border-radius: 50%;
+        background: var(--forest);
+        border: 3px solid var(--paper);
+        box-shadow: 0 0 0 1px var(--forest);
+        transition: transform 160ms var(--ease-out);
+      }
+      .axis-input::-moz-range-thumb {
+        width: 1.125rem;
+        height: 1.125rem;
+        border-radius: 50%;
+        background: var(--forest);
+        border: 3px solid var(--paper);
+        box-shadow: 0 0 0 1px var(--forest);
+      }
+      .axis-input:active::-webkit-slider-thumb {
+        transform: scale(1.2);
+      }
+      .axis-input:focus-visible {
+        outline-offset: 2px;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .draw :global(path) {
+          stroke-dasharray: 1 1;
+          animation: write 1100ms var(--ease-out) 150ms both;
+        }
+        .draw :global(path + path) {
+          animation-duration: 420ms;
+          animation-delay: 1000ms;
+        }
+      }
+      @keyframes write {
+        from {
+          stroke-dashoffset: 1;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      .colophon {
+        padding: clamp(2rem, 5vw, 4rem) var(--gutter) 2rem;
+        text-align: center;
+        font-size: 0.875rem;
+        color: var(--stone);
+      }
+
+      /* Effects slider: deliberately unlabeled on screen. */
+      .fx {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: center;
+        position: relative;
+        width: min(15rem, 70%);
+        padding-bottom: 0.5rem;
+      }
+      .fx-input {
+        display: block;
+        width: 100%;
+        height: 1.75rem;
+        margin: 0;
+        background: transparent;
+        appearance: none;
+        cursor: ew-resize;
+      }
+      .fx-input::-webkit-slider-runnable-track {
+        height: 1px;
+        background: var(--rule);
+      }
+      .fx-input::-moz-range-track {
+        height: 1px;
+        background: var(--rule);
+      }
+      .fx-input::-webkit-slider-thumb {
+        appearance: none;
+        width: 0.875rem;
+        height: 0.875rem;
+        margin-top: -0.41rem;
+        border-radius: 50%;
+        background: var(--paper);
+        border: 1px solid var(--forest);
+        transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out);
+      }
+      .fx-input::-moz-range-thumb {
+        width: 0.875rem;
+        height: 0.875rem;
+        border-radius: 50%;
+        background: var(--paper);
+        border: 1px solid var(--forest);
+      }
+      .fx-input:hover::-webkit-slider-thumb,
+      .fx-input:active::-webkit-slider-thumb {
+        background: var(--forest);
+        transform: scale(1.15);
+      }
+      .fx-ticks {
+        position: absolute;
+        left: 0.4375rem;
+        right: 0.4375rem;
+        bottom: 0;
+        display: flex;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .fx-ticks i {
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: var(--stone);
+        opacity: 0.6;
+      }
+      .fx-defs {
+        position: absolute;
+        width: 0;
+        height: 0;
+      }
+
+      @media (max-width: 960px) {
+        /* The S sits behind the text as a pale figure; the slider follows the contacts. */
+        .hero {
+          position: relative;
+          isolation: isolate;
+          overflow-x: clip;
+          grid-template-columns: minmax(0, 1fr);
+          min-height: auto;
+          padding-top: 2.5rem;
+          gap: 0;
+        }
+        .intro,
+        .specimen {
+          display: contents;
+        }
+        .name {
+          margin: 0 0 1.5rem;
+        }
+        .name span {
+          display: block;
+        }
+        .lede {
+          margin-bottom: 2rem;
+        }
+        .specimen :global(.specimen-mark) {
+          position: absolute;
+          z-index: -1;
+          top: 0.5rem;
+          right: -18vw;
+          height: min(78svh, 40rem);
+          width: auto;
+          color: color-mix(in oklch, var(--forest) 13%, var(--paper));
+        }
+        .axis {
+          flex-direction: row-reverse;
+          height: auto;
+          width: 100%;
+          margin-top: 2.5rem;
+        }
+        .fx {
+          grid-row: auto;
+          grid-column: auto;
+          width: 100%;
+          margin-top: 1.5rem;
+        }
+        /* Justified text at phone width needs more words per line to avoid rivers. */
+        .about {
+          font-size: 1.125rem;
+        }
+        .axis-input {
+          writing-mode: horizontal-tb;
+          direction: ltr;
+          height: 2.75rem;
+          width: auto;
+          cursor: ew-resize;
+        }
+        .axis-input::-webkit-slider-runnable-track {
+          width: auto;
+          height: 1px;
+        }
+        .axis-input::-moz-range-track {
+          width: auto;
+          height: 1px;
+        }
+        .axis-input::-webkit-slider-thumb {
+          margin-left: 0;
+          margin-top: -0.53rem;
+        }
+      }
+    </style>
+  </body>
+</html>
