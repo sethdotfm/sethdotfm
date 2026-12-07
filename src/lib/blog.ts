@@ -4,24 +4,15 @@ export type Post = CollectionEntry<'blog'>;
 
 const WPM = 230;
 
-/** Minutes to read, from the Markdown source. Code counts at half weight, since readers skim it. */
-export function readingMinutes(body = ''): number {
-  let code = 0;
-  const prose = body
-    .replace(/```[\s\S]*?```/g, (block) => ((code += words(block)), ' '))
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[#>*_`~|-]/g, ' ');
-  return Math.max(1, Math.round((words(prose) + code / 2) / WPM));
-}
-
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
-/** The post's prose as plain sentences, for search quotes. Code, tables, raw HTML and footnote
-    markers are dropped; link and image syntax keeps its text. */
-export function sentences(body = ''): string[] {
-  return body
-    .replace(/```[\s\S]*?```/g, '\n\n')
+/** One Markdown strip for reading time and search quotes, so they cannot drift. `blocks` are the
+    prose paragraphs as plain text: raw HTML, comments, tables, footnotes, rules and list or heading
+    markers dropped, link and image syntax reduced to its text. `codeWords` counts fenced code. */
+function plainText(body: string) {
+  let codeWords = 0;
+  const blocks = body
+    .replace(/```[\s\S]*?```/g, (block) => ((codeWords += words(block)), '\n\n'))
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<[^>]+>/g, ' ')
     .split(/\n\s*\n/)
@@ -36,8 +27,21 @@ export function sentences(body = ''): string[] {
         .replace(/\s+/g, ' ')
         .trim(),
     )
-    .flatMap((block) => block.split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/))
-    .filter((line) => line.length > 1 && !/^-{3,}$/.test(line));
+    .filter((block) => !/^-{3,}$/.test(block));
+  return { blocks, codeWords };
+}
+
+/** Minutes to read, from the Markdown source. Code counts at half weight, since readers skim it. */
+export function readingMinutes(body = ''): number {
+  const { blocks, codeWords } = plainText(body);
+  return Math.max(1, Math.round((words(blocks.join(' ')) + codeWords / 2) / WPM));
+}
+
+/** The post's prose as plain sentences, for search quotes. */
+export function sentences(body = ''): string[] {
+  return plainText(body)
+    .blocks.flatMap((block) => block.split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/))
+    .filter((line) => line.length > 1);
 }
 
 export async function getPosts(): Promise<Post[]> {

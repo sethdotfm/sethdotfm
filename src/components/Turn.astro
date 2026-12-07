@@ -1,0 +1,15 @@
+---
+interface Props {
+  dir: 'next' | 'prev';
+}
+const { dir } = Astro.props;
+const [name, hint] = dir === 'next' ? ['Next', 'Keep scrolling'] : ['Previous', 'Keep scrolling up'];
+---
+<a class={`turn turn-${dir}`} href="#" hidden>
+  <span class="turn-label"><span>{name}</span><span>{hint}</span></span>
+  <span class="turn-title"></span>
+  <span class="turn-fill" aria-hidden="true">
+    <span class="turn-label"><span>{name}</span><span>{hint}</span></span>
+    <span class="turn-title"></span>
+  </span>
+</a>
