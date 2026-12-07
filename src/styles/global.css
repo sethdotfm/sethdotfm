@@ -1,6 +1,12 @@
 @import '@fontsource-variable/source-serif-4/opsz.css';
 @import '@fontsource-variable/hanken-grotesk/wght.css';
 
+@property --stroke {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 33.32;
+}
+
 :root {
   --paper: oklch(0.958 0.004 125);
   --ink: oklch(0.235 0.008 155);
@@ -14,7 +20,8 @@
 
   /* Shared weight axis, wght units 200-900. The script keeps it in step with the slider. */
   --w: 400;
-  /* Stroke in mark viewBox units; 400 maps to the drawn 33.33. */
+  /* Stroke in mark viewBox units; 400 maps to the drawn 33.33. The registered type makes the
+     computed value a plain number, which the weight script reads back instead of redoing the math. */
   --stroke: calc(1 + var(--w) * 0.0808);
 
   --gutter: clamp(1.25rem, 4vw, 3.5rem);

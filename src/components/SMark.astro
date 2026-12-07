@@ -6,8 +6,9 @@ interface Props {
   label?: string;
   /** blur-and-threshold filter that rounds the inner cusps heavy strokes form; one per page (fixed id) */
   smooth?: boolean;
+  [attr: `data-${string}`]: string | undefined;
 }
-const { class: cls, label, smooth = false } = Astro.props;
+const { class: cls, label, smooth = false, ...rest } = Astro.props;
 ---
 <svg
   class:list={['s-mark', cls]}
@@ -15,6 +16,7 @@ const { class: cls, label, smooth = false } = Astro.props;
   role={label ? 'img' : undefined}
   aria-label={label}
   aria-hidden={label ? undefined : 'true'}
+  {...rest}
   xmlns="http://www.w3.org/2000/svg"
 >
   {smooth && (

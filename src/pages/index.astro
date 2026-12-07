@@ -4,6 +4,7 @@ import '../styles/fx.css';
 import ContactIcon from '../components/ContactIcon.astro';
 import SMark from '../components/SMark.astro';
 import { site } from '../content/site';
+import { effects } from '../scripts/effect-list';
 import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
 
 const introText = site.intro.map((part) => (typeof part === 'string' ? part : part.text)).join('');
@@ -38,9 +39,9 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
     <main>
       <section class="hero" aria-labelledby="name">
         <div class="intro">
-          <h1 id="name" class="name fx-target">{site.name.split(' ').map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}</h1>
-          <p class="lede fx-target">{site.intro.map((part) => (typeof part === 'string' ? part : <a href={part.href} class={part.quiet ? 'quiet' : undefined}>{part.text}</a>))}</p>
-          <ul class="contacts fx-target">
+          <h1 id="name" class="name fx-target" data-orbit-z="160" data-orbit-depth="28">{site.name.split(' ').map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}</h1>
+          <p class="lede fx-target" data-orbit-z="90" data-orbit-depth="8">{site.intro.map((part) => (typeof part === 'string' ? part : <a href={part.href} class={part.quiet ? 'quiet' : undefined}>{part.text}</a>))}</p>
+          <ul class="contacts fx-target" data-orbit-z="30" data-orbit-depth="6">
             {site.contacts.map((c) => (
               <li>
                 <a href={c.href}>
@@ -53,7 +54,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         </div>
 
         <figure class="specimen">
-          <SMark class="specimen-mark draw fx-target" fit="specimen" smooth label="Seth's handwritten S mark" />
+          <SMark class="specimen-mark draw fx-target" smooth label="Seth's handwritten S mark" data-orbit-z="-120" data-orbit-depth="48" />
           <div class="axis">
             <span class="axis-end" aria-hidden="true">800</span>
             <input
@@ -87,19 +88,20 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
               class="fx-input"
               type="range"
               min="0"
-              max="7"
+              max={effects.length - 1}
               step="1"
               value="0"
               aria-label="Effects"
-              aria-valuetext="Normal"
+              aria-valuetext={effects[0].label}
+              data-effects={effects.map((e) => e.key).join(' ')}
             />
             <script is:inline>
               // The normal stop lands somewhere new on every load; the other stops fill in around it.
               (() => {
-                const effects = ['pixel', 'dark', 'mirror', 'split', 'runes', 'scatter', 'orbit'];
-                const home = Math.floor(Math.random() * 8);
-                effects.splice(home, 0, 'none');
                 const input = document.getElementById('fx');
+                const effects = input.dataset.effects.split(' ').filter((k) => k !== 'none');
+                const home = Math.floor(Math.random() * (effects.length + 1));
+                effects.splice(home, 0, 'none');
                 input.dataset.stops = effects.join(' ');
                 // A dark system setting opens on the dark stop instead of normal.
                 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
@@ -107,7 +109,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
                 if (dark) document.documentElement.classList.add('fx-dark');
               })();
             </script>
-            <span class="fx-ticks" aria-hidden="true">{Array.from({ length: 8 }, () => <i />)}</span>
+            <span class="fx-ticks" aria-hidden="true">{Array.from({ length: effects.length }, () => <i />)}</span>
           </div>
         </figure>
       </section>
@@ -116,38 +118,24 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
 
     <script>
       import { initFx } from '../scripts/fx';
+      import { easings, tween } from '../scripts/motion';
 
       const input = document.getElementById('weight') as HTMLInputElement;
       const blur = document.getElementById('s-smooth-blur');
       const root = document.documentElement;
       const sync = () => {
         const w = Number(input.value);
-        const stroke = 1 + w * 0.0808;
         root.style.setProperty('--w', String(w));
+        const stroke = Number(getComputedStyle(root).getPropertyValue('--stroke'));
         // Blur radius tracks stroke so the threshold rounds inner cusps at any weight.
         blur?.setAttribute('stdDeviation', (stroke * 0.07).toFixed(2));
         input.setAttribute('aria-valuetext', `Weight ${w}`);
       };
-      // CSS `ease`, cubic-bezier(0.25, 0.1, 0.25, 1), solved for y at time t.
-      const ease = (t: number) => {
-        const [x1, y1, x2, y2] = [0.25, 0.1, 0.25, 1];
-        const bez = (u: number, a: number, b: number) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
-        let lo = 0;
-        let hi = 1;
-        for (let i = 0; i < 20; i++) {
-          const mid = (lo + hi) / 2;
-          if (bez(mid, x1, x2) < t) lo = mid;
-          else hi = mid;
-        }
-        return bez((lo + hi) / 2, y1, y2);
-      };
-
-      let intro = 0;
-      const stopIntro = () => cancelAnimationFrame(intro);
+      let stopIntro = () => {};
       initFx();
 
-      input.addEventListener('pointerdown', stopIntro);
-      input.addEventListener('keydown', stopIntro);
+      input.addEventListener('pointerdown', () => stopIntro());
+      input.addEventListener('keydown', () => stopIntro());
       input.addEventListener('input', sync);
       input.addEventListener('dblclick', () => {
         input.value = '400';
@@ -158,14 +146,15 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       const to = Number(input.dataset.target ?? from);
       sync();
       if (to !== from) {
-        const start = performance.now();
-        const step = (now: number) => {
-          const t = Math.min(1, (now - start) / 500);
-          input.value = String(Math.round(from + (to - from) * ease(t)));
-          sync();
-          if (t < 1) intro = requestAnimationFrame(step);
-        };
-        intro = requestAnimationFrame(step);
+        stopIntro = tween(
+          500,
+          (k) => {
+            input.value = String(Math.round(from + (to - from) * k));
+            sync();
+          },
+          undefined,
+          easings.ease,
+        );
       }
     </script>
 

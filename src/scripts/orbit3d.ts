@@ -590,7 +590,7 @@ function linkBoxes(el: Element, toWorld: (x: number, y: number) => [number, numb
 
 /* ---------- scene ---------- */
 
-export type OrbitLayer = { sel: string; z: number; depth: number };
+export type OrbitLayer = { el: Element; z: number; depth: number };
 
 export class OrbitScene {
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -630,51 +630,48 @@ export class OrbitScene {
     return m;
   }
 
-  private built = new Map<string, THREE.Group[]>();
+  private built = new Map<Element, THREE.Group>();
   private strokes: Stroke[] = [];
   private view = { w: 0, h: 0, sx: 0, sy: 0 };
 
   // Rebuilds from the page's current layout, all layers or just `only`; overlapping calls
   // keep only the latest.
-  async rebuild(only?: string[]) {
+  async rebuild(only?: Element[]) {
     const ticket = ++this.building;
     if (!only) this.view = { w: innerWidth, h: innerHeight, sx: scrollX, sy: scrollY };
     const { w, h, sx, sy } = this.view;
     // World: document px, y up, offset so the viewport center is the origin at scroll 0.
     // render() shifts the content by the live scroll.
     const toWorld = (x: number, y: number): [number, number] => [x + sx - w / 2, -(y + sy) + h / 2];
-    const fresh = new Map<string, THREE.Group[]>();
+    const fresh = new Map<Element, THREE.Group>();
     const strokes: Stroke[] = [];
-    for (const { sel, z, depth } of this.layers) {
-      if (only && !only.includes(sel)) continue;
-      const groups: THREE.Group[] = [];
-      for (const el of document.querySelectorAll(sel)) {
-        const layer = new LayerBuilder(depth, toWorld);
-        let g: THREE.Group;
-        if (el instanceof SVGSVGElement) {
-          const stroke = new Stroke(el, layer, (c) => this.mats(c));
-          strokes.push(stroke);
-          g = stroke.group;
-        } else {
-          await addText(el, layer);
-          addBorders(el, layer);
-          addIcons(el, layer);
-          if (ticket !== this.building || this.disposed) return;
-          g = layer.build((c) => this.mats(c));
-          g.userData.links = linkBoxes(el, toWorld);
-        }
-        g.userData.z = z;
-        groups.push(g);
+    for (const { el, z, depth } of this.layers) {
+      if (only && !only.includes(el)) continue;
+      const layer = new LayerBuilder(depth, toWorld);
+      let g: THREE.Group;
+      if (el instanceof SVGSVGElement) {
+        const stroke = new Stroke(el, layer, (c) => this.mats(c));
+        strokes.push(stroke);
+        g = stroke.group;
+      } else {
+        await addText(el, layer);
+        addBorders(el, layer);
+        addIcons(el, layer);
+        if (ticket !== this.building || this.disposed) return;
+        g = layer.build((c) => this.mats(c));
+        g.userData.links = linkBoxes(el, toWorld);
       }
-      fresh.set(sel, groups);
+      g.userData.z = z;
+      fresh.set(el, g);
     }
-    for (const [sel, groups] of fresh) {
-      for (const old of this.built.get(sel) ?? []) {
+    for (const [el, g] of fresh) {
+      const old = this.built.get(el);
+      if (old) {
         this.content.remove(old);
         old.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
       }
-      this.content.add(...groups);
-      this.built.set(sel, groups);
+      this.content.add(g);
+      this.built.set(el, g);
     }
     if (!only || strokes.length) this.strokes = strokes;
     if (w !== this.renderer.domElement.clientWidth || h !== this.renderer.domElement.clientHeight) this.size(w, h);
@@ -683,7 +680,7 @@ export class OrbitScene {
   // The weight slider moves only the S's width and the name's glyphs.
   async reweight() {
     for (const s of this.strokes) s.update();
-    await this.rebuild(['.name']);
+    await this.rebuild(this.layers.filter(({ el }) => el.matches('.name')).map(({ el }) => el));
   }
 
   size(w = innerWidth, h = innerHeight) {

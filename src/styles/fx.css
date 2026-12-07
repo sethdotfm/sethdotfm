@@ -189,7 +189,7 @@ html.fx-dark {
   z-index: -1;
   pointer-events: none;
 }
-.fx-orbit-ready :is(.name, .lede, .contacts, .specimen-mark, .colophon) {
+.fx-orbit-ready [data-orbit-z] {
   visibility: hidden;
 }
 .fx-orbit main {
