@@ -586,3 +586,6 @@ body.ed {
 .ed-keys-title {
   margin-top: 1.25rem !important;
 }
+.ed-check + .ed-check {
+  margin-top: 0.3rem;
+}

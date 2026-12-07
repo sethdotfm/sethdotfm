@@ -96,6 +96,8 @@ export function initEditor() {
     recMsg: $('rec-msg'),
     review: $('review'),
     reviewOn: $<HTMLInputElement>('review-on'),
+    playerSeek: $<HTMLInputElement>('player-seek'),
+    playerFollow: $<HTMLInputElement>('player-follow'),
     reviewCounts: $('review-counts'),
     reviewList: $<HTMLOListElement>('review-list'),
     reviewPrev: $<HTMLButtonElement>('review-prev'),
@@ -244,11 +246,19 @@ export function initEditor() {
   // before this script runs, so hook up now if it already has.
   const hookFrame = () => {
     const win = els.frame.contentWindow!;
+    setPlayer();
     sync.attachFrame();
     edit.attach();
     win.addEventListener('keydown', onKeys, true);
     void render(true);
   };
+  // The preview player's click-to-play and teleprompter scroll start off: they fight editing.
+  function setPlayer() {
+    const api = previewApi();
+    if (api) Object.assign(api.player, { wordSeek: els.playerSeek.checked, follow: els.playerFollow.checked });
+  }
+  els.playerSeek.addEventListener('change', setPlayer);
+  els.playerFollow.addEventListener('change', setPlayer);
   els.frame.addEventListener('load', hookFrame);
   if (previewApi()) hookFrame();
 

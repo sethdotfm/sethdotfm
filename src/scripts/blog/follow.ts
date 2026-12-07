@@ -41,11 +41,13 @@ interface FollowOptions {
   audio: HTMLAudioElement;
   resync: HTMLButtonElement;
   still: MediaQueryList;
+  /** Off, the page never moves for the voice and scrolling never detaches. */
+  enabled: () => boolean;
   timings: () => Timings;
   playhead: () => number;
 }
 
-export function createFollow({ post, audio, resync, still, timings, playhead }: FollowOptions) {
+export function createFollow({ post, audio, resync, still, enabled, timings, playhead }: FollowOptions) {
   // Set once the reader scrolls on their own; the page stops following until they resync.
   let detached = false;
   // Our own float position, since scrollY rounds and a slow glide would stall on it.
@@ -75,7 +77,7 @@ export function createFollow({ post, audio, resync, still, timings, playhead }: 
   };
 
   const detach = () => {
-    if (detached || !post.classList.contains('is-listening') || !post.classList.contains('is-shown')) return;
+    if (detached || !enabled() || !post.classList.contains('is-listening') || !post.classList.contains('is-shown')) return;
     detached = true;
     pos = -1;
     aim();
@@ -97,7 +99,7 @@ export function createFollow({ post, audio, resync, still, timings, playhead }: 
   const step = (t: number, now: number) => {
     const dt = last ? Math.min(100, now - last) : 16;
     last = now;
-    if (still.matches || audio.paused || detached || !post.classList.contains('is-shown')) {
+    if (!enabled() || still.matches || audio.paused || detached || !post.classList.contains('is-shown')) {
       pos = -1;
       return;
     }

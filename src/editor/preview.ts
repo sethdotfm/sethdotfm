@@ -1,17 +1,20 @@
 // The preview frame's own script (Preview.astro). It keeps one <article> for the life of the frame
 // and patches its header and body when a new render arrives, so the read-aloud player and its
 // <audio> survive edits; the player is told to line its words up again afterwards.
-import { initListen } from '../scripts/blog/listen';
+import { initListen, type ListenOptions } from '../scripts/blog/listen';
 
 export interface PreviewApi {
   /** Put a rendered article in place. Returns the live article. */
   swap(html: string): HTMLElement;
   article(): HTMLElement | null;
+  /** The preview player's options, read live; both start off, since they fight editing. */
+  player: ListenOptions;
 }
 
 export function initPreview() {
   const feed = document.querySelector<HTMLElement>('.feed')!;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const player: ListenOptions = { wordSeek: false, follow: false };
   let article: HTMLElement | null = null;
 
   const swap = (html: string) => {
@@ -21,7 +24,7 @@ export function initPreview() {
     if (!article) {
       feed.replaceChildren(next);
       article = next;
-      if (article.querySelector('.listen')) initListen([article], still);
+      if (article.querySelector('.listen')) initListen([article], still, player);
       return article;
     }
     // The render's classes, plus the one the player sets.
@@ -52,7 +55,7 @@ export function initPreview() {
       box.remove();
     } else if (nextBox) {
       article.querySelector('.post-head')!.after(nextBox);
-      initListen([article], still);
+      initListen([article], still, player);
     }
     return article;
   };
@@ -63,5 +66,5 @@ export function initPreview() {
     if (parent.blogEditorQuiet?.()) payload.path = '/blog-editor-skip-reload.html';
   });
 
-  (window as unknown as { previewApi: PreviewApi }).previewApi = { swap, article: () => article };
+  (window as unknown as { previewApi: PreviewApi }).previewApi = { swap, article: () => article, player };
 }

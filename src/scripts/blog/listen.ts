@@ -19,12 +19,21 @@ const PLAY_LABEL: Record<State, string> = {
   ended: 'Play recording again',
 };
 
+/** What the player does on its own. Read at each use, so a host can change them while it plays:
+ * the editor's preview (src/editor) starts with both off, since they fight editing. */
+export interface ListenOptions {
+  /** Clicking a word plays from it. */
+  wordSeek: boolean;
+  /** The teleprompter scroll (follow.ts). */
+  follow: boolean;
+}
+
 interface Player {
   pause: () => void;
   toggle: () => void;
 }
 
-function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList, onPlay: () => void): Player {
+function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList, options: ListenOptions, onPlay: () => void): Player {
   const audio = req<HTMLAudioElement>(box, 'audio');
   const play = req<HTMLButtonElement>(box, '.listen-play');
   const seek = req<HTMLInputElement>(box, '.listen-seek');
@@ -71,6 +80,7 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
     audio,
     resync: req<HTMLButtonElement>(box, '.listen-sync'),
     still,
+    enabled: () => options.follow,
     timings: () => timings,
     playhead,
   });
@@ -152,7 +162,7 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
   // Clicking a word plays from it, once the post is being listened to. Links, selections and
   // controls keep their own behaviour.
   post.addEventListener('click', (e) => {
-    if (!post.classList.contains('is-listening')) return;
+    if (!options.wordSeek || !post.classList.contains('is-listening')) return;
     if (!(e.target instanceof Element) || e.target.closest('a, button, input, .listen')) return;
     if (!getSelection()?.isCollapsed) return;
     const k = wordAtPoint(timings, e.clientX, e.clientY);
@@ -166,12 +176,12 @@ function createPlayer(box: HTMLElement, post: HTMLElement, still: MediaQueryList
 }
 
 /** Sets up every player in the feed. `shown` pauses the others when a post turns. */
-export function initListen(posts: HTMLElement[], still: MediaQueryList) {
+export function initListen(posts: HTMLElement[], still: MediaQueryList, options: ListenOptions = { wordSeek: true, follow: true }) {
   const players = new Map<HTMLElement, Player>();
   const pauseAll = () => players.forEach((p) => p.pause());
   for (const post of posts) {
     const box = post.querySelector<HTMLElement>('.listen');
-    if (box) players.set(post, createPlayer(box, post, still, pauseAll));
+    if (box) players.set(post, createPlayer(box, post, still, options, pauseAll));
   }
   let shown = posts.find((p) => p.classList.contains('is-shown'));
   // Space plays and pauses the open post's recording; a focused control keeps its own Space.
