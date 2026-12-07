@@ -524,7 +524,8 @@ html[data-turn-quick]::view-transition-new(feed) {
   color: var(--forest);
   text-decoration-color: currentColor;
 }
-.post-head + .prose {
+.post-head + .prose,
+.listen + .prose {
   margin-top: clamp(2rem, 5vh, 3rem);
 }
 

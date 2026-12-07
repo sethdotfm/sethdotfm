@@ -1,7 +1,9 @@
 node_modules/
+.venv/
 dist/
 .astro/
 .DS_Store
 .impeccable/config.local.json
 .impeccable/reference/
 .claude/worktrees/
+__pycache__/

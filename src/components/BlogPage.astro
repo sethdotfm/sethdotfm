@@ -3,12 +3,14 @@ import '../styles/global.css';
 import '../styles/fx.css';
 import '../styles/prose.css';
 import '../styles/blog.css';
+import '../styles/listen.css';
 import '@fontsource-variable/source-serif-4/opsz-italic.css';
 import { render } from 'astro:content';
 import SMark from './SMark.astro';
 import Turn from './Turn.astro';
+import PostArticle from './PostArticle.astro';
 import { site } from '../content/site';
-import { isoDate, longDate, readingMinutes, sentences, type Post } from '../lib/blog';
+import { isoDate, readingMinutes, recording, sentences, type Post } from '../lib/blog';
 import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
 import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 
@@ -28,6 +30,7 @@ const posts = await Promise.all(
       Content: (await render(post)).Content,
       minutes: minutes.get(post.id)!,
       number: listedAt >= 0 ? listed.length - listedAt : undefined,
+      audio: recording(post),
     };
   }),
 );
@@ -129,42 +132,19 @@ const title = `${blogName} · ${site.name}`;
 
       <main class="feed">
         <Turn dir="prev" />
-        {posts.map(({ post, Content, minutes, number }) => (
-          <article id={post.id} class="post" data-title={post.data.title} aria-labelledby={`${post.id}-title`}>
-            <header class="post-head">
-              <h1 id={`${post.id}-title`} class="post-title">{post.data.title}</h1>
-              {post.data.summary && <p class="post-dek">{post.data.summary}</p>}
-              <dl class="spec">
-                {number && (
-                  <div>
-                    <dt>No.</dt>
-                    <dd>{String(number).padStart(2, '0')}</dd>
-                  </div>
-                )}
-                <div>
-                  <dt>Published</dt>
-                  <dd><time datetime={isoDate(post.data.date)}>{longDate(post.data.date)}</time></dd>
-                </div>
-                <div>
-                  <dt>Reading</dt>
-                  <dd>{minutes} min</dd>
-                </div>
-                {post.data.tags.length > 0 && (
-                  <div class="spec-tags">
-                    <dt>Tags</dt>
-                    <dd>
-                      {post.data.tags.map((tag) => (
-                        <button type="button" data-tag={tag} aria-label={`Show posts tagged ${tag}`}>{tag}</button>
-                      ))}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </header>
-            <div class:list={['prose', { 'has-dek': post.data.summary }]}>
-              <Content />
-            </div>
-          </article>
+        {posts.map(({ post, Content, minutes, number, audio }) => (
+          <PostArticle
+            id={post.id}
+            title={post.data.title}
+            summary={post.data.summary}
+            date={post.data.date}
+            tags={post.data.tags}
+            minutes={minutes}
+            number={number}
+            audio={audio}
+          >
+            <Content />
+          </PostArticle>
         ))}
         {posts.length === 0 && <p class="empty-feed">No posts yet.</p>}
         <Turn dir="next" />
