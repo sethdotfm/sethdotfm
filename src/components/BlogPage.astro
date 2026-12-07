@@ -9,6 +9,7 @@ import { render } from 'astro:content';
 import SMark from './SMark.astro';
 import Turn from './Turn.astro';
 import { site } from '../content/site';
+import { clock } from '../scripts/blog/clock';
 import { isoDate, longDate, readingMinutes, recording, sentences, type Post } from '../lib/blog';
 import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
 import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
@@ -33,7 +34,6 @@ const posts = await Promise.all(
     };
   }),
 );
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const cards = listed.map((post) => ({ post, minutes: minutes.get(post.id)! }));
 const unlisted = feed.some((post) => post.data.unlisted);
 const blogName = 'Frequency Modulation';

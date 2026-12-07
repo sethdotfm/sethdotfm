@@ -75,6 +75,7 @@ export function recording(post: Post) {
   if (!/^https?:\/\//.test(src) && !existsSync(join(process.cwd(), 'public', src))) {
     throw new Error(`Post "${post.id}" names audio ${src}, which is not in public/.`);
   }
-  const { duration } = JSON.parse(readFileSync(file, 'utf8')) as { duration?: number };
-  return { src, words, duration: Number(duration) || 0 };
+  const { duration }: { duration: unknown } = JSON.parse(readFileSync(file, 'utf8'));
+  if (typeof duration !== 'number') throw new Error(`public${words} has no duration. Rerun: npm run align -- ${post.id} <recording>`);
+  return { src, words, duration };
 }
