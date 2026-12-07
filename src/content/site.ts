@@ -14,7 +14,7 @@ export const site = {
   url: 'https://seth.fm',
   // `label` is the icon's accessible name; `icon` is one of ContactIcon's names.
   contacts: [
-    // PLACEHOLDER: fake address. The first entry is the primary action.
+    // PLACEHOLDER: fake address. Email stays first.
     { label: 'Email', icon: 'mail', value: 'hello@example.com', href: 'mailto:hello@example.com' },
     // PLACEHOLDER handle.
     { label: 'GitHub', icon: 'github', value: 'github.com/your-handle', href: 'https://github.com/your-handle' },

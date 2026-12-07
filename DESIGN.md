@@ -48,7 +48,7 @@ components:
   contact-icon:
     textColor: "{colors.stone}"
     size: 1.125rem
-  contact-primary:
+  contact-link:
     textColor: "{colors.forest}"
   lockup-mark:
     textColor: "{colors.forest}"
@@ -154,8 +154,7 @@ Components are plain elements with rules and type, not boxes.
 
 ### Links
 - Forest text, 1px underline offset 0.22em. Hover goes to forest deep with a 2px underline.
-- In the contact list the underline rests in the rule color and turns to the text color on hover. The primary contact (email, listed first) is 1.125rem at weight 600 with a regular underline.
-- In the intro, links are forest at weight 600 with no underline (underline on hover) and never wrap.
+- In the intro and the contact list, links are forest at weight 600 with no underline (underline on hover). All three contacts look the same; email is first. Intro links never wrap.
 - Secondary links (`class="quiet"` in site.ts) keep the text color and weight, with a 1px dotted underline in stone. Hover turns them forest. Use them for things worth following but not worth highlighting, like a blog post.
 
 ### Contact list

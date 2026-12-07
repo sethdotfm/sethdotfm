@@ -211,3 +211,6 @@ html.fx-dark {
 .fx-orbit-dragging main {
   cursor: grabbing;
 }
+.fx-orbit-link main {
+  cursor: pointer;
+}

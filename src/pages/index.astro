@@ -75,8 +75,8 @@ const year = new Date().getFullYear();
           <h1 id="name" class="name fx-target">{site.name.split(' ').map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}</h1>
           <p class="lede fx-target">{intro.map((seg) => (seg.href ? <a href={seg.href} class={seg.class}>{seg.text}</a> : seg.text))}</p>
           <ul class="contacts fx-target">
-            {site.contacts.map((c, i) => (
-              <li class:list={[{ primary: i === 0 }]}>
+            {site.contacts.map((c) => (
+              <li>
                 <span class="contact-label"><ContactIcon name={c.icon} label={c.label} /></span>
                 <a href={c.href} data-placeholder>{c.value}</a>
               </li>
@@ -248,14 +248,16 @@ const year = new Date().getFullYear();
         max-width: 42ch;
         font-size: clamp(1.125rem, 1.4vw, 1.3rem);
         line-height: 1.45;
-        text-wrap: pretty;
+        text-wrap: balance;
       }
       .lede a {
         white-space: nowrap;
+      }
+      :is(.lede, .contacts) a {
         font-weight: 600;
         text-decoration: none;
       }
-      .lede a:hover {
+      :is(.lede, .contacts) a:hover {
         text-decoration: underline;
       }
       /* Secondary links: worth following, not worth shouting. */
@@ -317,15 +319,6 @@ const year = new Date().getFullYear();
       }
       .contacts a {
         font-size: 1rem;
-        text-decoration-color: var(--stone);
-      }
-      .contacts a:hover {
-        text-decoration-color: currentColor;
-      }
-      .contacts .primary a {
-        font-size: 1.125rem;
-        font-weight: 600;
-        text-decoration: underline;
       }
 
       .specimen {
