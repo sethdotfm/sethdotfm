@@ -465,7 +465,9 @@ const year = new Date().getFullYear();
           position: absolute;
           z-index: -1;
           top: 0.5rem;
-          right: -18vw;
+          left: 50%;
+          /* translate, not transform: the mirror effect owns transform. */
+          translate: -50% 0;
           height: min(78svh, 40rem);
           width: auto;
           color: color-mix(in oklch, var(--forest) 13%, var(--paper));
