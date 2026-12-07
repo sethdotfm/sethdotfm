@@ -155,6 +155,8 @@ Components are plain elements with rules and type, not boxes.
 ### Links
 - Forest text, 1px underline offset 0.22em. Hover goes to forest deep with a 2px underline.
 - In the contact list the underline rests in the rule color and turns to the text color on hover. The primary contact (email, listed first) is 1.125rem at weight 600 with a regular underline.
+- In the intro, links are forest at weight 600 with no underline (underline on hover) and never wrap.
+- Secondary links (`class="quiet"` in site.ts) keep the text color and weight, with a 1px dotted underline in stone. Hover turns them forest. Use them for things worth following but not worth highlighting, like a blog post.
 
 ### Contact list
 - A hairline above and below each row. Two columns: a 2.5rem column holding an 18px filled icon in stone (envelope, GitHub, LinkedIn; the icon carries the accessible name), then the link. Icons are filled shapes, no strokes.

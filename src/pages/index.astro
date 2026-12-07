@@ -11,9 +11,11 @@ import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-
 // line starts at a span that optical-edge.ts can nudge without changing the layout.
 // Copy in site.ts may hold <a href="…">…</a>.
 const splitLinks = (s: string) =>
-  s.split(/(<a href="[^"]*">.*?<\/a>)/).map((seg) => {
-    const a = seg.match(/^<a href="([^"]*)">(.*)<\/a>$/);
-    return a ? { href: a[1], text: a[2] } : { text: seg };
+  s.split(/(<a [^>]*>.*?<\/a>)/).map((seg) => {
+    const a = seg.match(/^<a ([^>]*)>(.*)<\/a>$/);
+    if (!a) return { text: seg };
+    const attr = (name: string) => a[1].match(new RegExp(`${name}="([^"]*)"`))?.[1];
+    return { href: attr('href'), class: attr('class'), text: a[2] };
   });
 const intro = splitLinks(site.intro);
 const introText = intro.map((seg) => seg.text).join('');
@@ -71,7 +73,7 @@ const year = new Date().getFullYear();
       <section class="hero" aria-labelledby="name">
         <div class="intro">
           <h1 id="name" class="name fx-target">{site.name.split(' ').map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}</h1>
-          <p class="lede fx-target">{intro.map((seg) => (seg.href ? <a href={seg.href}>{seg.text}</a> : seg.text))}</p>
+          <p class="lede fx-target">{intro.map((seg) => (seg.href ? <a href={seg.href} class={seg.class}>{seg.text}</a> : seg.text))}</p>
           <ul class="contacts fx-target">
             {site.contacts.map((c, i) => (
               <li class:list={[{ primary: i === 0 }]}>
@@ -150,7 +152,7 @@ const year = new Date().getFullYear();
               const words = run.words.map((w, i) => (
                 <>{i > 0 && w.space && ' '}<span class="w">{w.parts.map((part, j) => <>{j > 0 && '\u00AD'}<span class="syl">{part}</span></>)}</span></>
               ));
-              return <>{run.words[0].space && ' '}{run.link === undefined ? words : <a href={about[run.link].href}>{words}</a>}</>;
+              return <>{run.words[0].space && ' '}{run.link === undefined ? words : <a href={about[run.link].href} class={about[run.link].class}>{words}</a>}</>;
             })}
           </p>
         </div>
@@ -246,9 +248,27 @@ const year = new Date().getFullYear();
         max-width: 42ch;
         font-size: clamp(1.125rem, 1.4vw, 1.3rem);
         line-height: 1.45;
+        text-wrap: pretty;
       }
       .lede a {
         white-space: nowrap;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .lede a:hover {
+        text-decoration: underline;
+      }
+      /* Secondary links: worth following, not worth shouting. */
+      :is(.lede, .about) a.quiet {
+        color: inherit;
+        font-weight: inherit;
+        white-space: normal;
+        text-decoration: underline dotted 1px;
+        text-decoration-color: var(--stone);
+      }
+      :is(.lede, .about) a.quiet:hover {
+        color: var(--forest);
+        text-decoration-color: currentColor;
       }
       .contacts {
         list-style: none;
