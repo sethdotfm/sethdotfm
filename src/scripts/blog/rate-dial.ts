@@ -1,32 +1,57 @@
-/** Press and hold (or swipe) the speed button to turn the scrubber into a speed ruler; a plain
- * click is left to the button's own handler. Styles: blog.css, `.listen-dial`. */
+/** The speed button. A click steps through presets; press and hold (or swipe) to turn the
+ * scrubber into a speed ruler. The speed is remembered. Styles: listen.css, `.listen-dial`. */
 
-export const MIN_RATE = 0.5;
-export const MAX_RATE = 3;
+import { req } from './dom';
+
+const PRESETS = [1, 1.25, 1.5, 2, 0.75];
+const STORE_KEY = 'listen-rate';
+const MIN_RATE = 0.5;
+const MAX_RATE = 3;
 /** A rate within this of a quarter step snaps to it. */
 const DETENT = 0.03;
 const HOLD_MS = 260;
 /** Sideways travel, in px, that opens the dial before the hold time is up. */
 const SWIPE_PX = 8;
-/** Matches the close transition in blog.css. */
+/** Matches the close transition in listen.css. */
 const CLOSE_MS = 420;
 
 const frac = (r: number) => (r - MIN_RATE) / (MAX_RATE - MIN_RATE);
 const clampRate = (r: number) => Math.min(MAX_RATE, Math.max(MIN_RATE, r));
+const rateLabel = (r: number) => `${Number(r.toFixed(2))}×`;
 
-interface DialOptions {
+/** From a dialled rate, the next preset up in cycle order, as if it had been on the list. */
+function nextPreset(r: number) {
+  const at = PRESETS.indexOf(r);
+  if (at >= 0) return PRESETS[(at + 1) % PRESETS.length];
+  return PRESETS.find((p) => p > r && p >= 1) ?? PRESETS[PRESETS.length - 1];
+}
+
+interface RateOptions {
   box: HTMLElement;
+  audio: HTMLAudioElement;
   seek: HTMLInputElement;
   button: HTMLButtonElement;
   still: MediaQueryList;
-  rate: () => number;
-  /** Where the playhead is, 0 to 1, `ahead` seconds of wall time from now. */
-  progress: (ahead?: number) => number;
-  /** Called on every change; `done` on release. */
-  set: (rate: number, done: boolean) => void;
+  /** The recording's length in s. */
+  duration: () => number;
 }
 
-export function initRateDial({ box, seek, button, still, rate, progress, set }: DialOptions) {
+export function initRate({ box, audio, seek, button, still, duration }: RateOptions) {
+  const rate = () => audio.playbackRate;
+  /** Sets the speed; `save` remembers it for the next visit. */
+  const set = (r: number, save: boolean) => {
+    audio.playbackRate = r;
+    audio.defaultPlaybackRate = r;
+    button.textContent = rateLabel(r);
+    button.setAttribute('aria-label', `Speed ${rateLabel(r)}`);
+    if (save) localStorage.setItem(STORE_KEY, String(r));
+  };
+  const saved = Number(localStorage.getItem(STORE_KEY));
+  set(saved >= MIN_RATE && saved <= MAX_RATE ? saved : 1, false);
+
+  /** Where the playhead is, 0 to 1, `ahead` seconds of wall time from now. */
+  const progress = (ahead: number) => (audio.currentTime + (audio.paused ? 0 : ahead * rate())) / (duration() || 1);
+
   const dial = document.createElement('div');
   dial.className = 'listen-dial';
   dial.setAttribute('aria-hidden', 'true');
@@ -35,7 +60,7 @@ export function initRateDial({ box, seek, button, still, rate, progress, set }: 
     [0.5, 1, 1.5, 2, 2.5, 3].map((r) => `<span style="--at:${frac(r)}">${r}×</span>`).join('') +
     '</div><i class="listen-dial-thumb"></i>';
   box.append(dial);
-  const thumb = dial.querySelector<HTMLElement>('.listen-dial-thumb')!;
+  const thumb = req<HTMLElement>(dial, '.listen-dial-thumb');
 
   let down: { x: number; id: number; rate: number } | null = null;
   let open = false;
@@ -54,7 +79,7 @@ export function initRateDial({ box, seek, button, still, rate, progress, set }: 
     dial.style.width = `${seek.offsetWidth}px`;
     dial.style.top = `${seek.offsetTop}px`;
     dial.style.height = `${seek.offsetHeight}px`;
-    const from = progress();
+    const from = progress(0);
     dial.style.setProperty('--o', String(from));
     dial.classList.add('is-dragging');
     place(from);
@@ -125,11 +150,10 @@ export function initRateDial({ box, seek, button, still, rate, progress, set }: 
   // A long press would otherwise open the touch callout or context menu.
   button.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  // Runs before the button's own click handler, which is added later.
-  button.addEventListener('click', (e) => {
-    if (!swallowClick) return;
-    swallowClick = false;
-    e.stopImmediatePropagation();
+  // The click that ends a hold or swipe isn't a step to the next preset.
+  button.addEventListener('click', () => {
+    if (swallowClick) swallowClick = false;
+    else set(nextPreset(rate()), true);
   });
 
   button.addEventListener('keydown', (e) => {

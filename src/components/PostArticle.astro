@@ -1,4 +1,5 @@
 ---
+import { clock } from '../scripts/blog/clock';
 import { isoDate, longDate } from '../lib/blog';
 
 /** One post as the feed shows it: the header (title, dek, spec strip) over the rendered body. The
@@ -17,7 +18,6 @@ interface Props {
   class?: string;
 }
 const { id, title, summary, date, tags, minutes, number, audio, class: className } = Astro.props;
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 ---
 <article id={id} class:list={['post', className]} data-title={title} aria-labelledby={`${id}-title`}>
   <header class="post-head">
