@@ -4,6 +4,7 @@ import '../styles/fx.css';
 import '../styles/prose.css';
 import '../styles/blog.css';
 import '../styles/listen.css';
+import '../styles/page-transition.css';
 import '@fontsource-variable/source-serif-4/opsz-italic.css';
 import { render } from 'astro:content';
 import SMark from './SMark.astro';
@@ -38,6 +39,9 @@ const cards = listed.map((post) => ({ post, minutes: minutes.get(post.id)! }));
 const unlisted = feed.some((post) => post.data.unlisted);
 const blogName = 'Frequency Modulation';
 const title = `${blogName} · ${site.name}`;
+// Fetch the landing page's HTML on hover, so the morph back starts without a network wait. Not a
+// prerender: the landing page's intro animations would play out unseen.
+const speculation = { prefetch: [{ where: { href_matches: '/' }, eagerness: 'moderate' }] };
 ---
 <!doctype html>
 <html lang="en">
@@ -53,6 +57,7 @@ const title = `${blogName} · ${site.name}`;
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#F0F2EF" data-light="#F0F2EF" data-dark="#111311" />
+    <script is:inline type="speculationrules" set:html={JSON.stringify(speculation)} />
     <script is:inline>
       // Before first paint, so a dark system setting never flashes paper. The landing page sets the
       // same class from its effects slider.
@@ -74,7 +79,7 @@ const title = `${blogName} · ${site.name}`;
         <div class="side-head">
           <header class="masthead">
             <a class="masthead-mark" href="/" tabindex="-1" aria-hidden="true">
-              <SMark fit="tight" />
+              <SMark />
             </a>
             <div>
               <p class="masthead-title">{blogName}</p>

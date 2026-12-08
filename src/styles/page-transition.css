@@ -1,0 +1,154 @@
+/* Page-to-page morph between the landing page and the blog (cross-document view transitions).
+   Both pages load this file; both must opt in. The S and the name fly between their two places,
+   everything else fades. During a cross-document transition the NEW page's CSS styles the
+   pseudo-elements, so the landing page's rules here run on the way back and the blog's on the way
+   in. Blog page turns set html[data-turn] (turns.ts) and keep their own rules in blog.css. */
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+:root {
+  --page-ease: cubic-bezier(0.7, 0, 0.2, 1);
+  --page-time: 720ms;
+}
+
+#name {
+  view-transition-name: name;
+}
+.specimen-mark,
+.masthead-mark .s-mark {
+  view-transition-name: mark;
+}
+/* A view-transition-name on an inline box is ignored once it could fragment. */
+.masthead-by a {
+  display: inline-block;
+  view-transition-name: name;
+}
+
+html:not([data-turn])::view-transition-group(mark),
+html:not([data-turn])::view-transition-group(name) {
+  animation-duration: var(--page-time);
+  animation-timing-function: var(--page-ease);
+}
+/* The landing page's SVG box is the grid cell, wider than its viewBox. Contain keeps the S centered
+   and the same size in both snapshots, so the two strokes line up while they crossfade. */
+html:not([data-turn])::view-transition-old(mark),
+html:not([data-turn])::view-transition-new(mark) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* Text scales by height and stays anchored left. */
+html:not([data-turn])::view-transition-old(name),
+html:not([data-turn])::view-transition-new(name) {
+  height: 100%;
+  width: auto;
+}
+/* Snapshots are bitmaps, so the blog's small S and name blur when scaled up. The landing page's
+   large, sharp snapshot carries most of the flight in both directions. */
+html:has(> body.blog-page):not([data-turn])::view-transition-old(mark),
+html:has(> body.blog-page):not([data-turn])::view-transition-old(name) {
+  animation: page-hand-off var(--page-time) linear both;
+}
+html:has(> body.blog-page):not([data-turn])::view-transition-new(mark),
+html:has(> body.blog-page):not([data-turn])::view-transition-new(name) {
+  animation: page-take-over var(--page-time) linear both;
+}
+html:not(:has(> body.blog-page))::view-transition-old(mark),
+html:not(:has(> body.blog-page))::view-transition-old(name) {
+  animation: page-fade-out calc(var(--page-time) * 0.3) linear both;
+}
+html:not(:has(> body.blog-page))::view-transition-new(mark),
+html:not(:has(> body.blog-page))::view-transition-new(name) {
+  animation: page-fade-in calc(var(--page-time) * 0.3) linear both;
+}
+
+/* Landing page to blog. */
+html:has(> body.blog-page):not([data-turn])::view-transition-old(root) {
+  animation: page-out 260ms var(--ease-out) both;
+}
+html:has(> body.blog-page):not([data-turn])::view-transition-new(root) {
+  animation: page-fade-in 300ms var(--ease-out) 120ms both;
+}
+html:has(> body.blog-page):not([data-turn])::view-transition-new(side) {
+  animation: page-from-left 560ms var(--ease-out) 220ms both;
+}
+html:has(> body.blog-page):not([data-turn])::view-transition-new(feed) {
+  animation: page-rise 640ms var(--ease-out) 300ms both;
+}
+
+/* Blog to landing page. */
+html:not(:has(> body.blog-page))::view-transition-old(side) {
+  animation: page-to-left 300ms var(--ease-out) both;
+}
+html:not(:has(> body.blog-page))::view-transition-old(feed) {
+  animation: page-sink 300ms var(--ease-out) both;
+}
+html:not(:has(> body.blog-page))::view-transition-old(root) {
+  animation: page-fade-out 260ms var(--ease-out) both;
+}
+html:not(:has(> body.blog-page))::view-transition-new(root) {
+  animation: page-rise 640ms var(--ease-out) 260ms both;
+}
+
+@keyframes page-hand-off {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes page-take-over {
+  0%,
+  55% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    scale: 0.985;
+  }
+}
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+}
+@keyframes page-sink {
+  to {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+}
+@keyframes page-from-left {
+  from {
+    opacity: 0;
+    translate: -1.5rem 0;
+  }
+}
+@keyframes page-to-left {
+  to {
+    opacity: 0;
+    translate: -1.5rem 0;
+  }
+}

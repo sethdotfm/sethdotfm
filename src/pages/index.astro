@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import '../styles/fx.css';
+import '../styles/page-transition.css';
 import ContactIcon from '../components/ContactIcon.astro';
 import SMark from '../components/SMark.astro';
 import { site } from '../content/site';
@@ -8,6 +9,8 @@ import { effects } from '../scripts/effect-list';
 import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
 import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 
+// Render the blog in the background after a short hover on its link, so the morph starts at once.
+const speculation = { prerender: [{ where: { href_matches: '/blog' }, eagerness: 'moderate' }] };
 const introText = site.intro.map((part) => (typeof part === 'string' ? part : part.text)).join('');
 ---
 <!doctype html>
@@ -31,8 +34,21 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
           document.fonts.load('200 1em "Source Serif 4 Variable"'),
           document.fonts.load('1em "Hanken Grotesk Variable"'),
         ]).then(show, show);
+        // Arriving by a page morph (page-transition.css): the new snapshot is taken at the first
+        // frame, so the text can't wait for fonts (the blog loaded them) and the S can't start
+        // unwritten. The weight starts at the blog mark's 400 and the intro tween runs from there.
+        addEventListener('pagereveal', (e) => {
+          if (!e.viewTransition) return;
+          show();
+          root.classList.add('arrived');
+          const input = document.getElementById('weight');
+          if (!input) return;
+          input.value = '400';
+          root.style.setProperty('--w', '400');
+        });
       })();
     </script>
+    <script is:inline type="speculationrules" set:html={JSON.stringify(speculation)} />
     <meta name="description" content={introText} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
@@ -166,8 +182,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         input.dispatchEvent(new Event('input'));
       });
 
-      const from = Number(input.value);
-      const to = Number(input.dataset.target ?? from);
+      const to = Number(input.dataset.target ?? input.value);
       sync();
       // The weight intro waits for the fonts, so it plays when the text is visible.
       const fontsShown = new Promise<void>((resolve) => {
@@ -178,8 +193,10 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       });
       let touched = false;
       stopIntro = () => (touched = true);
-      if (to !== from) fontsShown.then(() => {
-        if (touched) return;
+      // Read the start late: a page morph's arrival (head script) may have moved it.
+      fontsShown.then(() => {
+        const from = Number(input.value);
+        if (touched || to === from) return;
         stopIntro = tween(
           500,
           (k) => {
@@ -198,6 +215,9 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       }
       :global(.fonts-pending) .draw :global(path) {
         animation-play-state: paused;
+      }
+      :global(.arrived) .draw :global(path) {
+        animation: none;
       }
       :global(body) {
         display: flex;
