@@ -26,7 +26,7 @@ export function buildRows(list: HTMLOListElement, posts: HTMLElement[]) {
     /** Rows that have a post in the feed. */
     listed: all.filter(isListed),
     /** Undefined for a post with no row of its own. */
-    ofPost: (i: number) => byId.get(posts[i].id),
+    ofPost: (i: number) => (posts[i] ? byId.get(posts[i].id) : undefined),
     /** In list order, which is rank order while a search is active. */
     shown: () => [...list.children].flatMap((li) => byLi.get(li) ?? []).filter((r) => !r.li.hidden),
     reveal({ li }: Row) {

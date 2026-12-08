@@ -214,7 +214,7 @@ Flat. Nothing has a shadow. Depth comes from size and from one hairline rule abo
 
 ## Shapes
 
-Geometry is round and hand-drawn only where Seth drew it. The mark uses round caps and round joins. The slider thumb is a circle (1.125rem). Everything else is rectilinear with no corner radius; the only radius is 2px on the focus ring. The slider track is a 1px line, vertical on desktop.
+Geometry is round and hand-drawn only where Seth drew it. The mark uses round caps and round joins. The slider thumb is a circle (1.125rem). Everything else is rectilinear with no corner radius, apart from the 2px focus ring and the blog's tag filter pills. The slider track is a 1px line, vertical on desktop.
 
 ### The S mark
 - **Path data is never edited.** Two paths, copied from `brand/s-mark.svg`. Only stroke width and color change. Color is `currentColor`, almost always forest.
@@ -231,6 +231,10 @@ Components are plain elements with rules and type, not boxes.
 - The global `a` rule is the primary link: forest, weight 600, never wraps, with a 1px underline (offset 0.22em) that is transparent at rest. Hover fades the color to ink and the underline in over 340ms.
 - Contact links change three things: ink text, no underline at any time, and the row layout. Hover fades them to forest over 340ms. The icon sits inside the link and turns forest with it. All three look the same; email is first.
 - Secondary links (`quiet: true` on an intro part in site.ts, class `quiet` in CSS) keep the text color and weight, wrap normally, and show a 1px dotted underline in stone. Hover turns them forest with a solid-color underline. Use them for things worth following but not worth highlighting, like a blog post.
+
+### Tag filter pills
+- The blog's filters (`.pill`, list in `src/content/tags.ts`). A filter isn't a link, so it gets its own shape: a fully rounded 1px rule outline, sans 0.8125rem in stone. Hover turns the text ink and the outline stone. Pressed turns both forest. This is the one exception to the rectilinear rule and to keeping forest off buttons.
+- Tags inside a post stay quiet links (dotted underline) even though clicking one presses its pill.
 
 ### Contact list
 - A hairline above and below each row. Two columns: a 2.5rem column holding a 22px (1.375rem) filled icon in stone (envelope, GitHub, LinkedIn; the icon carries the accessible name), then the link. Icons are filled shapes, no strokes.

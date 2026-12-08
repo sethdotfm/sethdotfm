@@ -164,6 +164,50 @@ body.blog-page {
     transition: none !important;
   }
 }
+/* The pills, the list and its empty note: the column between masthead and search, and the
+   drop-down under the bar on phones. */
+.results {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Filters, not links, so they break the square-corner rule on purpose (DESIGN.md, Tag filter pills). */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+.pill {
+  min-height: 1.75rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: none;
+  color: var(--stone);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    color 340ms var(--ease-out),
+    border-color 340ms var(--ease-out);
+}
+.pill:focus-visible {
+  outline-offset: 2px;
+}
+.pill:hover {
+  color: var(--ink);
+  border-color: var(--stone);
+}
+.pill[aria-pressed='true'] {
+  color: var(--forest);
+  border-color: var(--forest);
+}
+.pills + .cards {
+  margin-top: 1rem;
+}
 .cards {
   flex: 1;
   min-height: 0;
@@ -587,23 +631,30 @@ html[data-turn]::view-transition-new(side) {
     border-bottom-color: transparent !important;
   }
   /* On phones the list opens under the search field while it is in use. */
-  .cards,
-  .empty {
+  .results {
     position: absolute;
     top: 100%;
     left: calc(-1 * var(--gutter));
     right: calc(-1 * var(--gutter));
     max-height: 60svh;
-    margin: 0;
     padding: 0 var(--gutter);
     background: var(--paper);
     border-bottom: 1px solid var(--rule);
   }
+  .pills {
+    margin-top: 1rem;
+  }
+  .cards {
+    margin: 0;
+  }
+  .pills + .cards {
+    margin-top: 1rem;
+  }
   .empty {
     padding-block: 1rem;
   }
-  .side:not(.open) .cards,
-  .side:not(.open) .empty {
+  .results:not(:has(.pills, .cards > li:not([hidden]), .empty:not([hidden]))),
+  .side:not(.open) .results {
     display: none;
   }
   /* The feed is its own stacking context (view-transition-name), so it, not the turn, must

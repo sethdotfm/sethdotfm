@@ -11,6 +11,7 @@ import SMark from './SMark.astro';
 import Turn from './Turn.astro';
 import PostArticle from './PostArticle.astro';
 import { site } from '../content/site';
+import { featuredTags } from '../content/tags';
 import { isoDate, readingMinutes, recording, sentences, type Post } from '../lib/blog';
 import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
 import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
@@ -36,6 +37,8 @@ const posts = await Promise.all(
   }),
 );
 const cards = listed.map((post) => ({ post, minutes: minutes.get(post.id)! }));
+const tagKey = (tag: string) => tag.toLowerCase();
+const pills = featuredTags.filter((tag) => listed.some((post) => post.data.tags.some((t) => tagKey(t) === tagKey(tag))));
 const unlisted = feed.some((post) => post.data.unlisted);
 const blogName = 'Frequency Modulation';
 const title = `${blogName} · ${site.name}`;
@@ -87,31 +90,41 @@ const speculation = { prefetch: [{ where: { href_matches: '/' }, eagerness: 'mod
             </div>
           </header>
         </div>
-        <ol id="cards" class="cards">
-          {cards.map(({ post, minutes }) => (
-            <li>
-              <a
-                class="card"
-                href={`/blog#${post.id}`}
-                data-id={post.id}
-                data-title={post.data.title}
-                data-hay={[post.data.title, ...post.data.tags, isoDate(post.data.date)].join(' ')}
-              >
-                <time class="card-date" datetime={isoDate(post.data.date)}>{isoDate(post.data.date)}</time>
-                <span class="card-time">{minutes} min</span>
-                <span class="card-title">{post.data.title}</span>
-                {post.data.tags.length > 0 && (
-                  <span class="card-tags">
-                    {post.data.tags.map((tag) => <span>{tag}</span>)}
-                  </span>
-                )}
-                <span class="card-quote" hidden></span>
-                <span class="card-progress" aria-hidden="true"></span>
-              </a>
-            </li>
-          ))}
-        </ol>
-        <p class="empty" hidden>No posts match.</p>
+        <div class="results">
+          {pills.length > 0 && (
+            <div class="pills" role="group" aria-label="Filter posts by tag">
+              {pills.map((tag) => (
+                <button type="button" class="pill" data-filter={tagKey(tag)} aria-pressed="false" aria-controls="cards">{tag}</button>
+              ))}
+            </div>
+          )}
+          <ol id="cards" class="cards">
+            {cards.map(({ post, minutes }) => (
+              <li>
+                <a
+                  class="card"
+                  href={`/blog#${post.id}`}
+                  data-id={post.id}
+                  data-title={post.data.title}
+                  data-hay={[post.data.title, ...post.data.tags, isoDate(post.data.date)].join(' ')}
+                  data-tags={JSON.stringify(post.data.tags.map(tagKey))}
+                >
+                  <time class="card-date" datetime={isoDate(post.data.date)}>{isoDate(post.data.date)}</time>
+                  <span class="card-time">{minutes} min</span>
+                  <span class="card-title">{post.data.title}</span>
+                  {post.data.tags.length > 0 && (
+                    <span class="card-tags">
+                      {post.data.tags.map((tag) => <span>{tag}</span>)}
+                    </span>
+                  )}
+                  <span class="card-quote" hidden></span>
+                  <span class="card-progress" aria-hidden="true"></span>
+                </a>
+              </li>
+            ))}
+          </ol>
+          <p class="empty" hidden>No posts match.</p>
+        </div>
         <script is:inline type="application/json" id="post-text" set:html={JSON.stringify(Object.fromEntries(listed.map((post) => [post.id, sentences(post.body)]))).replace(/</g, '\\u003c')} />
         <div class="search">
           <button class="search-toggle" type="button" aria-label="Search posts" aria-controls="q" aria-expanded="false">
