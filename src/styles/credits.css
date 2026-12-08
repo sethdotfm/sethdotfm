@@ -338,17 +338,24 @@
   gap: 0.3rem;
   color: var(--stone);
 }
-/* After the title so the byline stays flush left. */
+/* The text column's top right corner, clear of the title and byline. */
+.entry {
+  position: relative;
+}
 .entry-pin {
+  position: absolute;
+  top: 0.4rem;
+  right: calc(var(--note-w) + var(--gap));
   display: inline-flex;
-  margin-left: 0.3em;
   color: var(--stone);
-  vertical-align: 0.35em;
 }
 .entry-pin svg {
-  width: 0.4em;
-  height: 0.4em;
+  width: 1rem;
+  height: 1rem;
   fill: currentColor;
+}
+.entry:has(> .entry-pin) .entry-title {
+  padding-right: 1.75rem;
 }
 .visually-hidden {
   position: absolute;
@@ -609,6 +616,9 @@
     display: flex;
     flex-direction: column;
     padding-right: 0;
+  }
+  .entry-pin {
+    right: 0;
   }
   .aside,
   .prose .aside {
