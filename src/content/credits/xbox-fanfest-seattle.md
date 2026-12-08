@@ -9,6 +9,11 @@ image:
   src: ./xbox-fanfest-seattle.jpg
   alt: A crowd lit green watches drones draw Vault Boy giving a thumbs up, with a Master Chief cosplayer in the foreground.
   caption: The drone show over MoPOP.
+video:
+  src: /credits/xbox-fanfest-seattle.mp4
+  poster: /credits/xbox-fanfest-seattle-poster.jpg
+  alt: The sizzle reel. Drones draw the Xbox logo, Master Chief and a Forza car over Seattle and the Space Needle.
+  caption: The sizzle reel.
 note: Booked on a Friday, loading in the next Tuesday.
 draft: true
 ---
@@ -24,6 +29,8 @@ I was hired to cover the crowd on the lawn so they could hear the show. Then the
 I programmed MeyerPro's Ross Ultrix and Carbonite flypack and ran about 2 km of tactical fiber to connect the house AV, our flypack and our portable audio. Clear-Com FreeSpeak covered all three museum floors with wireless intercom.
 
 The cameras were Sony FR7s. Each one needs a single Ethernet cable for power, control and high-resolution NDI video, so I could put them anywhere on a network that was already growing.
+
+![Five of the crew grinning in a selfie in front of game art, Xbox lanyards on.](./xbox-fanfest-seattle-crew.jpg)
 
 ## One Dante network
 

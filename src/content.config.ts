@@ -41,6 +41,8 @@ const credits = defineCollection({
       summary: z.string().optional(),
       // The src is a file next to the entry. Without one the page draws a labeled stand-in.
       image: z.object({ src: image().optional(), alt: z.string(), caption: z.string().optional() }).optional(),
+      // A muted loop that plays like a GIF; the files live in public/, so src and poster are site paths.
+      video: z.object({ src: z.string(), poster: z.string(), alt: z.string(), caption: z.string().optional() }).optional(),
       // A YouTube video id. Without one the page draws a labeled stand-in.
       youtube: z.object({ id: z.string().optional(), title: z.string() }).optional(),
       // Seth's own aside, shown in the notes column.

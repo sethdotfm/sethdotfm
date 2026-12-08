@@ -9,7 +9,11 @@ const GLIDE_WINDOW_MS = 900;
 
 /** Keys and index behavior are specified in DESIGN.md, Credits. */
 export function initCredits() {
-  const glide = createGlide(matchMedia('(prefers-reduced-motion: reduce)'));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const glide = createGlide(reduce);
+  // Loops autoplay in the markup so they run without this script; reduced motion holds them on the poster.
+  if (reduce.matches) for (const v of document.querySelectorAll<HTMLVideoElement>('video.loop')) v.pause();
+  clampEntries(reduce);
   const items = new Map(
     [...document.querySelectorAll<HTMLAnchorElement>('.tree-item')].map((a) => [a.dataset.id!, a]),
   );
@@ -184,4 +188,39 @@ export function initCredits() {
     }
     e.preventDefault();
   });
+}
+
+/** A write-up this much taller than the clamp opens in full; hiding a few lines isn't worth a click. */
+const CLAMP_SLACK = 1.4;
+
+/** Long write-ups on /credits start clamped (`--clamp` in credits.css) behind a Continue reading button. */
+function clampEntries(reduce: MediaQueryList) {
+  for (const prose of document.querySelectorAll<HTMLElement>('.entry:not(.entry-page) .entry-prose')) {
+    prose.classList.add('is-clamped');
+    const clamp = parseFloat(getComputedStyle(prose).maxHeight);
+    if (prose.scrollHeight < clamp * CLAMP_SLACK) {
+      prose.classList.remove('is-clamped');
+      continue;
+    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'entry-more';
+    button.textContent = 'Continue reading…';
+    button.setAttribute('aria-expanded', 'false');
+    prose.after(button);
+    button.addEventListener('click', () => {
+      const open = () => {
+        prose.classList.remove('is-clamped', 'is-opening');
+        prose.style.maxHeight = '';
+        button.remove();
+        prose.tabIndex = -1;
+        prose.focus({ preventScroll: true });
+      };
+      if (reduce.matches) return open();
+      prose.classList.add('is-opening');
+      prose.style.maxHeight = `${prose.scrollHeight}px`;
+      button.setAttribute('aria-expanded', 'true');
+      prose.addEventListener('transitionend', open, { once: true });
+    });
+  }
 }

@@ -78,6 +78,12 @@ const Title = page ? 'h1' : 'h2';
         {d.image.caption && <figcaption>{d.image.caption}</figcaption>}
       </figure>
     )}
+    {d.video && (
+      <figure>
+        <video class="loop" src={d.video.src} poster={d.video.poster} aria-label={d.video.alt} autoplay muted loop playsinline preload="metadata"></video>
+        {d.video.caption && <figcaption>{d.video.caption}</figcaption>}
+      </figure>
+    )}
     {d.youtube && (
       <figure class="embed">
         {d.youtube.id ? (
