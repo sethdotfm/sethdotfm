@@ -5,6 +5,7 @@ import '../styles/global.css';
 import '../styles/fx.css';
 import '../styles/prose.css';
 import '../styles/credits.css';
+import '../styles/page-transition.css';
 import '@fontsource-variable/source-serif-4/opsz-italic.css';
 import PageHead from './PageHead.astro';
 import SMark from './SMark.astro';
@@ -17,15 +18,19 @@ interface Props {
   rail: string;
 }
 const { title, description, rail } = Astro.props;
+// Fetch the landing page's HTML on hover, so the morph back starts without a network wait (as on the blog).
+const speculation = { prefetch: [{ where: { href_matches: '/' }, eagerness: 'moderate' }] };
 ---
 <!doctype html>
 <html lang="en">
-  <PageHead title={title} description={description} />
+  <PageHead title={title} description={description}>
+    <script is:inline type="speculationrules" set:html={JSON.stringify(speculation)} />
+  </PageHead>
   <body class="credits-page">
     <div class="credits">
       <aside class="rail" aria-label={rail}>
         <a class="rail-lockup" href="/">
-          <SMark fit="tight" />
+          <SMark />
           <span>{site.name}</span>
         </a>
         <slot name="rail" />

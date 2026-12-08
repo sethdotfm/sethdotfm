@@ -36,8 +36,12 @@
   text-decoration: none;
 }
 .rail-lockup .s-mark {
-  height: 2rem;
+  /* The specimen box at the tight box's 2rem, so the S matches the landing page's mark through the
+     page morph (page-transition.css). The margins keep the tight footprint. */
+  --tight-h: 2rem;
+  height: calc(var(--tight-h) * 374 / 318);
   width: auto;
+  margin: calc(var(--tight-h) * -28 / 318);
   color: var(--forest);
 }
 

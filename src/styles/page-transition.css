@@ -1,8 +1,9 @@
-/* Page-to-page morph between the landing page and the blog (cross-document view transitions).
-   Both pages load this file; both must opt in. The S and the name fly between their two places,
-   everything else fades. During a cross-document transition the NEW page's CSS styles the
-   pseudo-elements, so the landing page's rules here run on the way back and the blog's on the way
-   in. Blog page turns set html[data-turn] (turns.ts) and keep their own rules in blog.css. */
+/* Page-to-page morph between the landing page and the inner pages, the blog and Credits
+   (cross-document view transitions). Every page that loads this file opts in. The S and the name fly
+   between their two places, everything else fades. During a cross-document transition the NEW page's
+   CSS styles the pseudo-elements, so the landing page's rules here run on the way back and an inner
+   page's on the way in. Blog page turns set html[data-turn] (turns.ts) and keep their own rules in
+   blog.css. Between two Credits pages the lockup holds still and the column rises. */
 
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
@@ -19,13 +20,20 @@
   view-transition-name: name;
 }
 .specimen-mark,
-.masthead-mark .s-mark {
+.masthead-mark .s-mark,
+.rail-lockup .s-mark {
   view-transition-name: mark;
 }
 /* A view-transition-name on an inline box is ignored once it could fragment. */
 .masthead-by a {
   display: inline-block;
   view-transition-name: name;
+}
+.rail-lockup span {
+  view-transition-name: name;
+}
+.credits .flow {
+  view-transition-name: flow;
 }
 
 html:not([data-turn])::view-transition-group(mark),
@@ -47,50 +55,55 @@ html:not([data-turn])::view-transition-new(name) {
   height: 100%;
   width: auto;
 }
-/* Snapshots are bitmaps, so the blog's small S and name blur when scaled up. The landing page's
+/* Snapshots are bitmaps, so an inner page's small S and name blur when scaled up. The landing page's
    large, sharp snapshot carries most of the flight in both directions. */
-html:has(> body.blog-page):not([data-turn])::view-transition-old(mark),
-html:has(> body.blog-page):not([data-turn])::view-transition-old(name) {
+html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition-old(mark),
+html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition-old(name) {
   animation: page-hand-off var(--page-time) linear both;
 }
-html:has(> body.blog-page):not([data-turn])::view-transition-new(mark),
-html:has(> body.blog-page):not([data-turn])::view-transition-new(name) {
+html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition-new(mark),
+html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition-new(name) {
   animation: page-take-over var(--page-time) linear both;
 }
-html:not(:has(> body.blog-page))::view-transition-old(mark),
-html:not(:has(> body.blog-page))::view-transition-old(name) {
+html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-old(mark),
+html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-old(name) {
   animation: page-fade-out calc(var(--page-time) * 0.3) linear both;
 }
-html:not(:has(> body.blog-page))::view-transition-new(mark),
-html:not(:has(> body.blog-page))::view-transition-new(name) {
+html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-new(mark),
+html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-new(name) {
   animation: page-fade-in calc(var(--page-time) * 0.3) linear both;
 }
 
-/* Landing page to blog. */
-html:has(> body.blog-page):not([data-turn])::view-transition-old(root) {
+/* Landing page to an inner page. */
+html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition-old(root) {
   animation: page-out 260ms var(--ease-out) both;
 }
-html:has(> body.blog-page):not([data-turn])::view-transition-new(root) {
+html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition-new(root) {
   animation: page-fade-in 300ms var(--ease-out) 120ms both;
 }
-html:has(> body.blog-page):not([data-turn])::view-transition-new(side) {
+html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition-new(side) {
   animation: page-from-left 560ms var(--ease-out) 220ms both;
 }
-html:has(> body.blog-page):not([data-turn])::view-transition-new(feed) {
+html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition-new(feed),
+html:has(> body.credits-page)::view-transition-new(flow) {
   animation: page-rise 640ms var(--ease-out) 300ms both;
 }
-
-/* Blog to landing page. */
-html:not(:has(> body.blog-page))::view-transition-old(side) {
-  animation: page-to-left 300ms var(--ease-out) both;
-}
-html:not(:has(> body.blog-page))::view-transition-old(feed) {
-  animation: page-sink 300ms var(--ease-out) both;
-}
-html:not(:has(> body.blog-page))::view-transition-old(root) {
+html:has(> body.credits-page)::view-transition-old(flow) {
   animation: page-fade-out 260ms var(--ease-out) both;
 }
-html:not(:has(> body.blog-page))::view-transition-new(root) {
+
+/* An inner page to the landing page. */
+html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-old(side) {
+  animation: page-to-left 300ms var(--ease-out) both;
+}
+html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-old(feed),
+html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-old(flow) {
+  animation: page-sink 300ms var(--ease-out) both;
+}
+html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-old(root) {
+  animation: page-fade-out 260ms var(--ease-out) both;
+}
+html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-new(root) {
   animation: page-rise 640ms var(--ease-out) 260ms both;
 }
 

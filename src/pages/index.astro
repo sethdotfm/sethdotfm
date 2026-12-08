@@ -9,8 +9,8 @@ import { effects } from '../scripts/effect-list';
 import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
 import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 
-// Render the blog in the background after a short hover on its link, so the morph starts at once.
-const speculation = { prerender: [{ where: { href_matches: '/blog' }, eagerness: 'moderate' }] };
+// Render an inner page in the background after a short hover on its link, so the morph starts at once.
+const speculation = { prerender: [{ where: { href_matches: ['/blog', '/credits', '/credits/*'] }, eagerness: 'moderate' }] };
 const introText = site.intro.map((part) => (typeof part === 'string' ? part : part.text)).join('');
 ---
 <!doctype html>
