@@ -9,9 +9,11 @@ html {
   transition: background-color 500ms var(--ease-out), color 500ms var(--ease-out);
 }
 
-/* Changes into and out of pixel set the colors immediately and fade out the old background (fx.ts). */
-html.fx-snap {
-  transition: none;
+/* Changes into and out of pixel, and scheme changes under a running effect, set the colors
+   immediately (fx.ts): links and controls have color transitions of their own. */
+html.fx-snap,
+html.fx-snap * {
+  transition: none !important;
 }
 /* pixel.ts reads positions and colors once per draw, so under pixel they change without a transition. */
 .fx-pixel :is(.fx-target, .fx-target *) {

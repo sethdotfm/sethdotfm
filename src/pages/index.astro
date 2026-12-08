@@ -26,8 +26,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       // A time limit, so a slow or failed font load still shows the page.
       (() => {
         const root = document.documentElement;
-        // A page morph reveals the page before the slider's script below runs, so a dark system
-        // would show the light paper for a frame. The slider still sets its stop there.
+        // In the head, so a page morph never reveals the light paper for a frame. fx.ts takes over.
         if (matchMedia('(prefers-color-scheme: dark)').matches) root.classList.add('fx-dark');
         if (!document.fonts) return;
         root.classList.add('fonts-pending');
@@ -56,7 +55,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <!-- The hex value of --paper in global.css and fx.css. fx.ts changes it at the dark stop. -->
+    <!-- The hex value of --paper in global.css and fx.css. fx.ts keeps it with the scheme. -->
     <meta name="theme-color" content="#F0F2EF" data-light="#F0F2EF" data-dark="#111311" />
   </head>
   <body>
@@ -130,11 +129,8 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
                 const home = Math.floor(Math.random() * (effects.length + 1));
                 effects.splice(home, 0, 'none');
                 input.dataset.stops = effects.join(' ');
-                // If the system uses dark mode, the page opens on the dark stop, not on normal.
-                const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-                input.value = String(dark ? effects.indexOf('dark') : home);
-                if (!dark) return;
-                document.documentElement.classList.add('fx-dark');
+                input.value = String(home);
+                if (!matchMedia('(prefers-color-scheme: dark)').matches) return;
                 const meta = document.querySelector('meta[name="theme-color"]');
                 meta.content = meta.dataset.dark;
               })();

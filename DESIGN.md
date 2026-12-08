@@ -143,7 +143,7 @@ The mark is Seth's own drawing. The system exists to show it, never to restyle i
 - One shared weight axis drives stroke and serif weight.
 - Hairline rules instead of boxes.
 - The S writes itself once on load.
-- A hidden effects slider restyles the whole page, from a dark theme to a 3D orbit.
+- A hidden effects slider restyles the whole page, from flipping light and dark to a 3D orbit.
 
 ## Colors
 
@@ -159,7 +159,7 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 - **Rule** (#CFD2CE, oklch(0.86 0.006 140)): every hairline and the effects slider track.
 
 ### Dark
-The dark effect stop (and a dark system setting on load) swaps the same five roles in `src/styles/fx.css`. Forest lifts to a pale sage so the mark and links hold contrast on near-black.
+A dark system setting swaps the same five roles in `src/styles/fx.css` (`fx-dark` on `<html>`), under every effect, and the landing page's invert stop shows the other scheme. Forest lifts to a pale sage so the mark and links hold contrast on near-black.
 - **Paper dark** (oklch(0.185 0.006 155)), **Ink dark** (oklch(0.93 0.004 125)), **Forest dark** (oklch(0.76 0.075 155)), **Stone dark** (oklch(0.7 0.01 150)), **Rule dark** (oklch(0.33 0.008 150)).
 
 ### Named rules
@@ -245,7 +245,7 @@ Components are plain elements with rules and type, not boxes.
 
 ### Effects slider
 - Deliberately unlabeled on screen (its accessible name is "Effects"). A 1px rule-colored track under the mark with a 0.875rem paper thumb outlined in forest, which fills forest on hover. Stone dots below mark each stop.
-- Stops: none, pixel, dark, mirror, split, runes, scatter, orbit. The none stop lands somewhere new on each load; a dark system setting opens on dark, and the browser's theme color follows the dark stop. Each stop toggles `fx-<name>` on `<html>`; the list lives in `src/scripts/effect-list.ts`.
+- Stops: none, pixel, invert, mirror, split, runes, scatter, orbit. The none stop lands somewhere new on each load. Every stop follows the system's light or dark scheme, live; invert flips it (its accessible value reads Dark or Light), and the browser's theme color follows. A scheme change under a running effect restarts it with the new colors. Each stop toggles `fx-<name>` on `<html>`; the list lives in `src/scripts/effect-list.ts`.
 - Effects never touch either slider, so a visitor can always slide back.
 
 ### Focus
