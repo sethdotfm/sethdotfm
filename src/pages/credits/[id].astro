@@ -18,7 +18,7 @@ const { c, shows } = Astro.props as { c: Credit; shows: Credit[] };
 const { headings } = await render(c);
 const sections = [
   ...headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, text: h.text })),
-  ...(shows.length ? [{ id: 'shows-here', text: 'Shows here' }] : []),
+  ...(shows.length ? [{ id: 'related-credits', text: 'Related credits' }] : []),
 ];
 ---
 <CreditsShell
@@ -49,8 +49,8 @@ const sections = [
 
   <CreditEntry c={c} page />
   {shows.length > 0 && (
-    <section class="shows" aria-labelledby="shows-here">
-      <h2 class="shows-title" id="shows-here">Shows here</h2>
+    <section class="shows" aria-labelledby="related-credits">
+      <h2 class="shows-title" id="related-credits">Related credits</h2>
       <ul class="refs">
         {shows.map((s) => (
           <li>
