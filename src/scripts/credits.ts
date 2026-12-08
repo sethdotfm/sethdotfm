@@ -10,11 +10,20 @@ const GLIDE_WINDOW_MS = 900;
 /** Keys and index behavior are specified in DESIGN.md, Credits. */
 export function initCredits() {
   const glide = createGlide(matchMedia('(prefers-reduced-motion: reduce)'));
-  const entries = [...document.querySelectorAll<HTMLElement>('.entry')];
   const items = new Map(
     [...document.querySelectorAll<HTMLAnchorElement>('.tree-item')].map((a) => [a.dataset.id!, a]),
   );
+  // The stops keys and the index step through: entries on /credits, section headings on a project page.
+  const entries = [...items.keys()].flatMap((id) => document.getElementById(id) ?? []);
   const years = [...document.querySelectorAll<HTMLAnchorElement>('.tree-year')];
+  // A heading's section runs to the next heading beside it, or to the end of what holds it.
+  const bottom = (i: number) => {
+    const el = entries[i];
+    if (el.matches('.entry')) return el.getBoundingClientRect().bottom;
+    const next = entries[i + 1];
+    if (next?.parentElement === el.parentElement) return next.getBoundingClientRect().top;
+    return el.parentElement!.getBoundingClientRect().bottom;
+  };
 
   // The entry last jumped to. It stays current until the reader scrolls by hand: a short entry, or
   // the last one, lands above the reading line and would otherwise never light up.
@@ -26,13 +35,15 @@ export function initCredits() {
     const line = innerHeight / 3;
     const atEnd = scrollY >= document.documentElement.scrollHeight - innerHeight - 2;
     let reading: HTMLElement | undefined;
-    for (const el of entries) {
-      const r = el.getBoundingClientRect();
-      const p = atEnd ? 1 : Math.min(1, Math.max(0, (line - r.top) / r.height));
+    entries.forEach((el, i) => {
+      const top = el.getBoundingClientRect().top;
+      const p = atEnd ? 1 : Math.min(1, Math.max(0, (line - top) / Math.max(1, bottom(i) - top)));
       items.get(el.id)?.style.setProperty('--p', p.toFixed(3));
-      if (r.top <= line) reading = el;
-    }
-    const current = entries[aimed] ?? (atEnd ? entries.at(-1) : reading) ?? entries[0];
+      if (top <= line) reading = el;
+    });
+    // Above the first section heading the reader is in the intro, which has no index row.
+    const first = entries[0]?.matches('.entry') ? entries[0] : undefined;
+    const current = entries[aimed] ?? (atEnd ? entries.at(-1) : reading) ?? first;
     for (const [id, a] of items) {
       if (id === current?.id) a.setAttribute('aria-current', 'location');
       else a.removeAttribute('aria-current');
@@ -105,7 +116,7 @@ export function initCredits() {
   };
   toggle?.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
 
-  // The index, venue links and show lists all glide.
+  // Hash links in the index and the write-ups glide.
   document.querySelector('.credits')?.addEventListener('click', (e) => {
     const me = e as MouseEvent;
     const a = (me.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
@@ -115,8 +126,11 @@ export function initCredits() {
     e.preventDefault();
     setOpen(false);
     // A year aims at its first entry.
-    const entry = target.closest<HTMLElement>('.entry') ?? target.querySelector<HTMLElement>('.entry');
-    if (entry) aim(entries.indexOf(entry));
+    const stop = entries.includes(target)
+      ? target
+      : (target.closest<HTMLElement>('.entry') ?? target.querySelector<HTMLElement>('.entry'));
+    const i = stop ? entries.indexOf(stop) : -1;
+    if (i >= 0) aim(i);
     jump(target, a.hash);
   });
 

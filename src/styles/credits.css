@@ -1,4 +1,4 @@
-/* The credits page (src/pages/credits.astro). Like blog.css: plain CSS keyed to the page's classes,
+/* The credits page (src/pages/credits.astro) and ongoing credits' pages (src/pages/credits/[id].astro). Like blog.css: plain CSS keyed to the page's classes,
    and links need `.credits` to beat the global `a:hover` color. */
 
 .credits {
@@ -142,6 +142,30 @@
   display: none;
 }
 
+/* Ongoing credits' pages, above the years; and the way back from one of those pages. */
+.tree-projects {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0 0 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+.credits a.tree-project,
+.credits a.rail-back {
+  display: block;
+  padding-block: 0.3rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.credits a.tree-project:hover,
+.credits a.rail-back:hover {
+  color: var(--forest);
+}
+.credits a.rail-back {
+  align-self: flex-start;
+  margin-top: 1.5rem;
+  font-size: 0.9375rem;
+}
+
 .flow {
   min-width: 0;
   max-width: 72rem;
@@ -169,6 +193,75 @@
   color: var(--stone);
 }
 
+/* Ongoing credits as cards under the dek: hairline frames, no fill. The whole card is the link. */
+.ongoing {
+  margin-top: clamp(2rem, 5vh, 3rem);
+}
+.ongoing-label {
+  margin: 0 0 0.75rem;
+  color: var(--stone);
+  font-size: 0.75rem;
+}
+.cards {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  max-width: 56rem;
+  margin: 0;
+  padding: 0;
+}
+.credits a.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  height: 100%;
+  padding: 1.1rem 1.25rem 1.2rem;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  text-decoration: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .credits a.card,
+  .card-title {
+    transition: border-color 340ms var(--ease-out), color 340ms var(--ease-out);
+  }
+}
+.credits a.card:hover {
+  border-color: var(--forest);
+}
+.card:hover .card-title {
+  color: var(--forest);
+}
+.card-title {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+.card-role {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.card-summary {
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin-top: auto;
+  padding-top: 0.3rem;
+  color: var(--stone);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .year + .year {
   margin-top: clamp(3rem, 8vw, 6rem);
 }
@@ -181,9 +274,19 @@
   line-height: 1;
   letter-spacing: -0.02em;
 }
+/* Arriving from another page by hash (a show from its studio's page) lands where the script's
+   jumps do. */
+.year,
+.entry,
+.entry-prose h2,
+.shows-title {
+  scroll-margin-top: 1.5rem;
+}
 /* Jumps focus their target for assistive tech; the eased scroll already shows where it went. */
 .year:focus,
-.entry:focus {
+.entry:focus,
+.entry-prose h2:focus,
+.shows-title:focus {
   outline: none;
 }
 
@@ -241,6 +344,35 @@
 .entry-prose > figure:first-child {
   margin-top: 0;
 }
+/* An ongoing credit's own page: its title sits at the page heading's size, its summary as the dek. */
+.entry-page .entry-title {
+  font-size: clamp(3rem, 7.2vw, 6rem);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+.entry-page .flow-dek {
+  margin-top: 1rem;
+}
+.entry-page .entry-byline {
+  margin-top: 1.25rem;
+}
+.entry-page .entry-prose {
+  margin-top: 2rem;
+}
+.shows {
+  max-width: 43rem;
+  margin-top: clamp(3rem, 7vw, 5rem);
+}
+.shows-title {
+  margin: 0 0 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
 /* A labeled box in the media's place until the entry names a file or video. */
 .stand-in {
   display: grid;
@@ -414,6 +546,26 @@
   .tree-folder + .tree-folder {
     margin-top: 0.5rem;
   }
+  .tree-projects {
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  /* The way back stays in the bar, beside the toggle. */
+  .credits a.rail-back {
+    grid-area: 1 / 2;
+    margin: 0;
+  }
+  .rail-back + .tree-toggle {
+    grid-area: 1 / 3;
+  }
+  .rail:has(.rail-back) {
+    grid-template-columns: 1fr auto auto;
+  }
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .credits a.tree-project,
+  .credits a.rail-back,
   .credits a.tree-year,
   .credits a.tree-item {
     display: flex;
@@ -423,7 +575,9 @@
   }
   /* Native hash jumps clear the bar; the script measures it for its own. */
   .year,
-  .entry {
+  .entry,
+  .entry-prose h2,
+  .shows-title {
     scroll-margin-top: 5rem;
   }
   /* Asides fall into the text where they were written, between hairlines. */

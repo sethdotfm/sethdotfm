@@ -1,0 +1,94 @@
+---
+// One credit: on /credits under its year, or on its own page at /credits/<id> when ongoing.
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import { linkLabel, since, type Credit } from '../lib/credits';
+
+interface Props {
+  c: Credit;
+  /** The credit its `venue` names, when that is another credit. */
+  venue?: Credit;
+  /** h1 on the credit's own page, h2 on /credits. */
+  page?: boolean;
+}
+const { c, venue, page = false } = Astro.props;
+const { Content } = await render(c);
+const d = c.data;
+const notes = d.note || d.quote || d.links.length > 0;
+const Title = page ? 'h1' : 'h2';
+---
+<article class:list={['entry', { 'entry-page': page }]} id={page ? undefined : c.id} aria-labelledby={`${c.id}-title`}>
+  {/* Front matter notes float level with the title; asides in the body float level with their own spot. */}
+  {notes && (
+    <aside class="aside notes" aria-label={`Notes on ${d.title}`}>
+      {d.note && (
+        <div>
+          <p class="notes-label">Note</p>
+          <p class="note">{d.note}</p>
+        </div>
+      )}
+      {d.quote && (
+        <blockquote class="notes-quote">
+          <p>{d.quote.text}</p>
+          <footer>{d.quote.who}</footer>
+        </blockquote>
+      )}
+      {d.links.length > 0 && (
+        <div>
+          <p class="notes-label">References</p>
+          <ul class="refs">
+            {d.links.map((l) => (
+              <li>
+                <span class="ref-kind">{linkLabel[l.kind]}</span>
+                <a class="quiet" href={l.href}>{l.label}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </aside>
+  )}
+  <Title class="entry-title" id={`${c.id}-title`}>{d.title}</Title>
+  {page && d.summary && <p class="flow-dek">{d.summary}</p>}
+  <p class="entry-byline">
+    <span class="entry-role">{d.role}</span>
+    {venue ? (
+      <a class="entry-org quiet" href={`/credits/${venue.id}`}>{venue.data.title}</a>
+    ) : (
+      d.venue && <span class="entry-org">{d.venue}</span>
+    )}
+    {d.org && <span class="entry-org">{venue || d.venue ? `for ${d.org}` : d.org}</span>}
+    {d.ongoing && <span class="entry-org">{since(d.date)}</span>}
+  </p>
+  <div class="prose entry-prose">
+    <Content />
+    {d.image && (
+      <figure>
+        {d.image.src ? (
+          <Image src={d.image.src} alt={d.image.alt} widths={[720, 1080, 1440]} sizes="(max-width: 960px) 100vw, 50vw" />
+        ) : (
+          <div class="stand-in" role="img" aria-label={d.image.alt}>Image</div>
+        )}
+        {d.image.caption && <figcaption>{d.image.caption}</figcaption>}
+      </figure>
+    )}
+    {d.youtube && (
+      <figure class="embed">
+        {d.youtube.id ? (
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${d.youtube.id}`}
+            title={d.youtube.title}
+            loading="lazy"
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            allowfullscreen
+          ></iframe>
+        ) : (
+          <div class="stand-in" role="img" aria-label={`Video: ${d.youtube.title}`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L18.6 12Z" /></svg>
+          </div>
+        )}
+        <figcaption>{d.youtube.title}</figcaption>
+      </figure>
+    )}
+  </div>
+</article>

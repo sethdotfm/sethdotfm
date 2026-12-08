@@ -1,211 +1,88 @@
 ---
-import '../styles/global.css';
-import '../styles/fx.css';
-import '../styles/prose.css';
-import '../styles/credits.css';
-import '@fontsource-variable/source-serif-4/opsz-italic.css';
-import { Image } from 'astro:assets';
-import { render } from 'astro:content';
-import SMark from '../components/SMark.astro';
+import CreditsShell from '../components/CreditsShell.astro';
+import CreditEntry from '../components/CreditEntry.astro';
 import { site } from '../content/site';
-import { byYear, getCredits, linkLabel, since, type Credit } from '../lib/credits';
-import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
-import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
+import { byYear, getCredits, showCount, showsAt, since } from '../lib/credits';
 
 const all = await getCredits();
 const byId = new Map(all.map((c) => [c.id, c]));
+// Ongoing work grows without end, so it gets a card here and its own page, not a place in the years.
 const ongoing = all.filter((c) => c.data.ongoing);
-const groups: { id: string; label: string; items: Credit[] }[] = [
-  ...(ongoing.length ? [{ id: 'ongoing', label: 'Ongoing', items: ongoing }] : []),
-  ...byYear(all.filter((c) => !c.data.ongoing)).map(({ year, items }) => ({ id: String(year), label: String(year), items })),
-];
-const years = await Promise.all(
-  groups.map(async (g) => ({
-    ...g,
-    items: await Promise.all(items(g.items)),
-  })),
-);
-function items(cs: Credit[]) {
-  return cs.map(async (c) => ({ c, Content: (await render(c)).Content, shows: all.filter((s) => s.data.venue === c.id) }));
-}
+const years = byYear(all.filter((c) => !c.data.ongoing));
 const { cv } = site;
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{`Credits · ${site.name}`}</title>
-    <meta name="description" content={`Projects ${site.name} has worked on.`} />
-    <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#F0F2EF" data-light="#F0F2EF" data-dark="#111311" />
-    <script is:inline>
-      // Same as BlogPage.astro: before first paint, so a dark system setting never flashes paper.
-      (() => {
-        const dark = matchMedia('(prefers-color-scheme: dark)');
-        const meta = document.querySelector('meta[name="theme-color"]');
-        const set = () => {
-          document.documentElement.classList.toggle('fx-dark', dark.matches);
-          meta.content = dark.matches ? meta.dataset.dark : meta.dataset.light;
-        };
-        set();
-        dark.addEventListener('change', set);
-      })();
-    </script>
-  </head>
-  <body class="credits-page">
-    <div class="credits">
-      <aside class="rail" aria-label="Credits index">
-        <a class="rail-lockup" href="/">
-          <SMark fit="tight" />
-          <span>{site.name}</span>
-        </a>
-        {cv.listed && (
-          <div class="cv">
-            <p class="cv-label">Curriculum vitae</p>
-            {cv.view && <a href={cv.view}>View CV</a>}
-            {cv.download && <a class="quiet" href={cv.download} download>Download PDF</a>}
-            {cv.updated && <p class="cv-updated">Updated {cv.updated}</p>}
-          </div>
-        )}
-        <button class="tree-toggle" type="button" aria-expanded="false" aria-controls="credits-index">Index</button>
-        <nav class="tree" id="credits-index" aria-label="Credits by year">
-          <ol>
-            {years.map(({ id, label, items }) => (
-              <li class="tree-folder">
-                <a class="tree-year" href={`#${id}`} data-year={id}>{label}</a>
-                <ol>
-                  {items.map(({ c }) => (
-                    <li>
-                      <a class="tree-item" href={`#${c.id}`} data-id={c.id}>
-                        {c.data.title}
-                        <span class="tree-progress" aria-hidden="true"></span>
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      </aside>
-
-      <main class="flow">
-        <header class="flow-head">
-          <h1>Credits</h1>
-          <!-- PLACEHOLDER: Seth's own line about what's here. -->
-          <p class="flow-dek">Projects I've worked on and can talk about.</p>
-        </header>
-        {years.length === 0 && <p class="empty">No credits yet.</p>}
-        {years.map(({ id, label, items }) => (
-          <section class="year" id={id} aria-label={label}>
-            <p class="year-label" aria-hidden="true">{label}</p>
-            {items.map(({ c, Content, shows }) => {
-              const d = c.data;
-              const venue = d.venue ? byId.get(d.venue) : undefined;
-              const notes = d.note || d.quote || d.links.length > 0 || shows.length > 0;
-              return (
-                <article class="entry" id={c.id} aria-labelledby={`${c.id}-title`}>
-                  {/* Front matter notes float level with the title; asides in the body float level with their own spot. */}
-                  {notes && (
-                    <aside class="aside notes" aria-label={`Notes on ${d.title}`}>
-                      {d.note && (
-                        <div>
-                          <p class="notes-label">Note</p>
-                          <p class="note">{d.note}</p>
-                        </div>
-                      )}
-                      {d.quote && (
-                        <blockquote class="notes-quote">
-                          <p>{d.quote.text}</p>
-                          <footer>{d.quote.who}</footer>
-                        </blockquote>
-                      )}
-                      {shows.length > 0 && (
-                        <div>
-                          <p class="notes-label">Shows here</p>
-                          <ul class="refs">
-                            {shows.map((s) => (
-                              <li>
-                                <span class="ref-kind">{s.data.date.getUTCFullYear()}</span>
-                                <a class="quiet" href={`#${s.id}`}>{s.data.title}</a>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                      {d.links.length > 0 && (
-                        <div>
-                          <p class="notes-label">References</p>
-                          <ul class="refs">
-                            {d.links.map((l) => (
-                              <li>
-                                <span class="ref-kind">{linkLabel[l.kind]}</span>
-                                <a class="quiet" href={l.href}>{l.label}</a>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </aside>
-                  )}
-                  <h2 class="entry-title" id={`${c.id}-title`}>{d.title}</h2>
-                  <p class="entry-byline">
-                    <span class="entry-role">{d.role}</span>
-                    {venue ? (
-                      <a class="entry-org quiet" href={`#${venue.id}`}>{venue.data.title}</a>
-                    ) : (
-                      d.venue && <span class="entry-org">{d.venue}</span>
-                    )}
-                    {d.org && <span class="entry-org">{venue || d.venue ? `for ${d.org}` : d.org}</span>}
-                    {d.ongoing && <span class="entry-org">{since(d.date)}</span>}
-                  </p>
-                  <div class="prose entry-prose">
-                    <Content />
-                    {d.image && (
-                      <figure>
-                        {d.image.src ? (
-                          <Image src={d.image.src} alt={d.image.alt} widths={[720, 1080, 1440]} sizes="(max-width: 960px) 100vw, 50vw" />
-                        ) : (
-                          <div class="stand-in" role="img" aria-label={d.image.alt}>Image</div>
-                        )}
-                        {d.image.caption && <figcaption>{d.image.caption}</figcaption>}
-                      </figure>
-                    )}
-                    {d.youtube && (
-                      <figure class="embed">
-                        {d.youtube.id ? (
-                          <iframe
-                            src={`https://www.youtube-nocookie.com/embed/${d.youtube.id}`}
-                            title={d.youtube.title}
-                            loading="lazy"
-                            allow="encrypted-media; picture-in-picture; fullscreen"
-                            allowfullscreen
-                          ></iframe>
-                        ) : (
-                          <div class="stand-in" role="img" aria-label={`Video: ${d.youtube.title}`}>
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L18.6 12Z" /></svg>
-                          </div>
-                        )}
-                        <figcaption>{d.youtube.title}</figcaption>
-                      </figure>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </section>
+<CreditsShell title={`Credits · ${site.name}`} description={`Projects ${site.name} has worked on.`} rail="Credits index">
+  <Fragment slot="rail">
+    {cv.listed && (
+      <div class="cv">
+        <p class="cv-label">Curriculum vitae</p>
+        {cv.view && <a href={cv.view}>View CV</a>}
+        {cv.download && <a class="quiet" href={cv.download} download>Download PDF</a>}
+        {cv.updated && <p class="cv-updated">Updated {cv.updated}</p>}
+      </div>
+    )}
+    <button class="tree-toggle" type="button" aria-expanded="false" aria-controls="credits-index">Index</button>
+    <nav class="tree" id="credits-index" aria-label="Credits">
+      {ongoing.length > 0 && (
+        <ul class="tree-projects">
+          {ongoing.map((c) => (
+            <li><a class="tree-project" href={`/credits/${c.id}`}>{c.data.title}</a></li>
+          ))}
+        </ul>
+      )}
+      <ol>
+        {years.map(({ year, items }) => (
+          <li class="tree-folder">
+            <a class="tree-year" href={`#${year}`} data-year={year}>{year}</a>
+            <ol>
+              {items.map((c) => (
+                <li>
+                  <a class="tree-item" href={`#${c.id}`} data-id={c.id}>
+                    {c.data.title}
+                    <span class="tree-progress" aria-hidden="true"></span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </li>
         ))}
-      </main>
-    </div>
+      </ol>
+    </nav>
+  </Fragment>
 
-    <script>
-      import { initCredits } from '../scripts/credits';
-      initCredits();
-    </script>
-  </body>
-</html>
+  <header class="flow-head">
+    <h1>Credits</h1>
+    <!-- PLACEHOLDER: Seth's own line about what's here. -->
+    <p class="flow-dek">Projects I've worked on and can talk about.</p>
+    {ongoing.length > 0 && (
+      <section class="ongoing" aria-labelledby="ongoing-label">
+        <p class="ongoing-label" id="ongoing-label">Ongoing</p>
+        <ul class="cards">
+          {ongoing.map((c) => {
+            const shows = showCount(showsAt(all, c.id).length);
+            return (
+              <li>
+                <a class="card" href={`/credits/${c.id}`}>
+                  <span class="card-title">{c.data.title}</span>
+                  <span class="card-role">{c.data.role}</span>
+                  {c.data.summary && <span class="card-summary">{c.data.summary}</span>}
+                  <span class="card-meta">
+                    <span>{since(c.data.date)}</span>
+                    {shows && <span>{shows}</span>}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )}
+  </header>
+  {years.length === 0 && <p class="empty">No credits yet.</p>}
+  {years.map(({ year, items }) => (
+    <section class="year" id={String(year)} aria-label={String(year)}>
+      <p class="year-label" aria-hidden="true">{year}</p>
+      {items.map((c) => <CreditEntry c={c} venue={c.data.venue ? byId.get(c.data.venue) : undefined} />)}
+    </section>
+  ))}
+</CreditsShell>

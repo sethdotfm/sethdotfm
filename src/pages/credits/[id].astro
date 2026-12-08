@@ -1,0 +1,64 @@
+---
+// An ongoing credit's own page. Its write-up can run long, so its ## sections are the index.
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import CreditsShell from '../../components/CreditsShell.astro';
+import CreditEntry from '../../components/CreditEntry.astro';
+import { site } from '../../content/site';
+import { getCredits, showsAt, type Credit } from '../../lib/credits';
+
+export const getStaticPaths = (async () => {
+  const all = await getCredits();
+  return all
+    .filter((c) => c.data.ongoing)
+    .map((c) => ({ params: { id: c.id }, props: { c, shows: showsAt(all, c.id) } }));
+}) satisfies GetStaticPaths;
+
+const { c, shows } = Astro.props as { c: Credit; shows: Credit[] };
+const { headings } = await render(c);
+const sections = [
+  ...headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, text: h.text })),
+  ...(shows.length ? [{ id: 'shows-here', text: 'Shows here' }] : []),
+];
+---
+<CreditsShell
+  title={`${c.data.title} · Credits · ${site.name}`}
+  description={c.data.summary ?? `${c.data.title}, a project ${site.name} works on.`}
+  rail={`${c.data.title} index`}
+>
+  <Fragment slot="rail">
+    <a class="rail-back quiet" href="/credits">← Credits</a>
+    {sections.length > 0 && (
+      <>
+        <button class="tree-toggle" type="button" aria-expanded="false" aria-controls="project-index">Index</button>
+        <nav class="tree" id="project-index" aria-label="Sections">
+          <ol>
+            {sections.map((s) => (
+              <li>
+                <a class="tree-item" href={`#${s.id}`} data-id={s.id}>
+                  {s.text}
+                  <span class="tree-progress" aria-hidden="true"></span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </>
+    )}
+  </Fragment>
+
+  <CreditEntry c={c} page />
+  {shows.length > 0 && (
+    <section class="shows" aria-labelledby="shows-here">
+      <h2 class="shows-title" id="shows-here">Shows here</h2>
+      <ul class="refs">
+        {shows.map((s) => (
+          <li>
+            <span class="ref-kind">{s.data.date.getUTCFullYear()}</span>
+            <a class="quiet" href={`/credits#${s.id}`}>{s.data.title}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+</CreditsShell>

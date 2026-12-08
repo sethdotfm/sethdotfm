@@ -2,11 +2,10 @@
 import '../styles/global.css';
 import '../styles/fx.css';
 import '../styles/cv.css';
+import PageHead from '../components/PageHead.astro';
 import SMark from '../components/SMark.astro';
 import { site } from '../content/site';
 import { cv } from '../content/cv';
-import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
-import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 
 const { contact } = cv;
 const range = (a: { start: string; end: string }) => `${a.start} – ${a.end}`;
@@ -22,33 +21,9 @@ const person = {
 ---
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{`CV · ${site.name}`}</title>
-    {!site.cv.listed && <meta name="robots" content="noindex" />}
-    <meta name="description" content={`${site.name}'s curriculum vitae.`} />
-    <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#F0F2EF" data-light="#F0F2EF" data-dark="#111311" />
+  <PageHead title={`CV · ${site.name}`} description={`${site.name}'s curriculum vitae.`} noindex={!site.cv.listed}>
     <script type="application/ld+json" set:html={JSON.stringify(person)} />
-    <script is:inline>
-      // Same as BlogPage.astro: before first paint, so a dark system setting never flashes paper.
-      (() => {
-        const dark = matchMedia('(prefers-color-scheme: dark)');
-        const meta = document.querySelector('meta[name="theme-color"]');
-        const set = () => {
-          document.documentElement.classList.toggle('fx-dark', dark.matches);
-          meta.content = dark.matches ? meta.dataset.dark : meta.dataset.light;
-        };
-        set();
-        dark.addEventListener('change', set);
-      })();
-    </script>
-  </head>
+  </PageHead>
   <body class="cv-page">
     <nav class="cv-bar" aria-label="Site">
       <a class="cv-lockup" href="/">

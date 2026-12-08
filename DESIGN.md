@@ -133,7 +133,7 @@ components:
 
 The page treats Seth's S as a type specimen. The glyph is large and drawn in forest green. One weight slider thickens the mark and the serif name together, so the mark and the wordmark read as one family. Paper, ink and hairlines carry everything else.
 
-The system is flat and quiet. There are no cards, shadows or filled panels. Structure comes from hairline rules, type size and white space. Green marks only the S, the slider and links, so it stays rare.
+The system is flat and quiet. There are no shadows or filled panels, and the only cards are the hairline frames of ongoing work on Credits. Structure comes from hairline rules, type size and white space. Green marks only the S, the slider and links, so it stays rare.
 
 The mark is Seth's own drawing. The system exists to show it, never to restyle it.
 
@@ -276,16 +276,19 @@ Components are plain elements with rules and type, not boxes.
 
 ## Credits
 
-`/credits` is the portfolio: one entry per project, newest first, grouped by year. Entries are Markdown in `src/content/credits` (AGENTS.md has the fields).
+`/credits` is the portfolio: one entry per project, newest first, grouped by year. Long-running work (a studio, a lab) is marked `ongoing` and kept out of the years: it gets a card at the top and its own page, so its growing write-up never pushes the shows down. Entries are Markdown in `src/content/credits` (AGENTS.md has the fields).
 
-- **Index.** A sticky, full-height rail at the window's left edge behind a 1px rule, like the blog's sidebar. The lockup sits at its top and links home. Under it each year is a folder: the year (sans 600, 0.75rem, stone, ink while one of its entries is being read), then its projects (sans 0.9375rem, ink, forest on hover and while being read) hanging off a 1px rule spine, indented 0.9rem.
+- **Ongoing cards.** Under the dek, a stone "Ongoing" label (sans 0.75rem) over the cards, two to a row up to 56rem and stacked at 960px and below. A card is a 1px rule frame on paper, square, no fill or shadow, and the whole card links to the credit's page: the title (serif 1.5rem), the role (sans 700 caps, 0.08em tracking), the one-line `summary` (serif 1rem), then "Since Mon YYYY" and the show count ("1 show", left out at none) in stone. On hover the frame and title turn forest.
+- **Index.** A sticky, full-height rail at the window's left edge behind a 1px rule, like the blog's sidebar. The lockup sits at its top and links home. Under it come plain links to the ongoing credits' pages (sans 0.9375rem, ink, forest on hover) over a hairline. Then each year is a folder: the year (sans 600, 0.75rem, stone, ink while one of its entries is being read), then its projects (sans 0.9375rem, ink, forest on hover and while being read) hanging off a 1px rule spine, indented 0.9rem.
 - **Reading progress.** Each project's stretch of the spine fills top to bottom with a 2px line as its entry's top passes a third of the way down the window. The entry being read is forest; finished ones stay stone. The page's end fills them all and makes the last entry current. After a jump the entry jumped to stays current, even when it is too short to reach the reading line, until the reader scrolls by hand (wheel, touch, scrollbar or a native scroll key).
 - **Keys.** As on the blog: `j`/`k` or the side arrows step to the next or previous entry, `G` goes to the last and `gg` to the top, `d`/`u` glide half a screen. Quick presses step on from the entry being glided to. `gg` needs both presses within 500ms with no other key between.
 - **Jumps.** Clicking a year or project glides there with the blog's eased scroll (`src/scripts/blog/glide.ts`: ease in and out, 480 to 900ms by distance) and lands it 24px from the top. Reduced motion jumps, and the index's color change is instant. Cmd-, Ctrl-, Shift-, Alt- and middle-clicks keep the browser's own behavior.
 - **CV.** Under the lockup, above the index, between hairlines: "Curriculum vitae" (readout, stone), "View CV" (primary link), "Download PDF" (quiet link), and an optional "Updated" date. The values live in `site.ts`.
 - **Entries.** Each year opens with its number (serif, clamp(2.25rem, 4vw, 3.5rem)) over a hairline. An entry has the title (serif, clamp(1.75rem, 3vw, 2.5rem)), a byline with the role (sans 700 caps, 0.08em tracking) and the org in stone, the Markdown write-up as body prose (no lede), then the image or YouTube embed at the column's width. Notes sit in a right margin (clamp(12rem, 20vw, 19rem)) reserved by the entry's padding; the text column beside it is at most 43rem, and nothing in it is narrower, so every aside lands on the same margin edge. Each aside floats into it level with the spot it was written at in the write-up, as a sidenote; one that would overlap an earlier aside drops below it. The front matter group floats by the title: Seth's note (serif 1rem), the quote (italic, hanging off a 1px forest line, attribution in caption stone), then references as hairline rows with a stone kind label (LinkedIn, Blog post, Video, Link) and a quiet link.
+- **Venues.** A show whose `venue` is an ongoing credit's id names it in the byline as a quiet link to that credit's page.
+- **Project pages.** `/credits/<id>` for each ongoing credit, in the same frame. The rail has the lockup, a "← Credits" link, then the write-up's `##` sections and "Shows here" as the index, with the same spine, reading progress, jumps and keys (each section runs from its heading to the next). The column holds the full entry: the title at the Credits heading's size, the `summary` as the dek, the byline with "Since", the write-up with its margin asides and `##` sections, the image or video, and the front matter notes beside the title. "Shows here" closes the page under a hairline: sans 600 heading, then hairline rows of year and a quiet link to the show on `/credits`.
 - **Stand-ins.** An image or video without a file draws a 16:9 box in the prose image placeholder tint, labeled in stone.
-- **Phones (960px and below).** The rail becomes a sticky bar across the top, paper behind it and a hairline below: the lockup, and an "Index" toggle (dotted underline) at the right. The toggle opens a panel under the bar with the CV links, then the index, its rows 44px tall; picking a project closes it, and so does Esc. Jumps land below the bar. Asides drop into the text where they were written, between hairlines, and the front matter group closes the entry.
+- **Phones (960px and below).** The rail becomes a sticky bar across the top, paper behind it and a hairline below: the lockup, "← Credits" on a project page, and an "Index" toggle (dotted underline) at the right. The toggle opens a panel under the bar with the CV links, then the index (ongoing links first), its rows 44px tall; picking a project closes it, and so does Esc. Jumps land below the bar. Asides drop into the text where they were written, between hairlines, and the front matter group closes the entry.
 
 ## CV
 
@@ -308,7 +311,7 @@ Components are plain elements with rules and type, not boxes.
 
 ### Don't:
 - **Don't** redraw, round off or recolor the S beyond forest and ink.
-- **Don't** use cards, shadows, filled panels or rounded containers.
+- **Don't** use shadows, filled panels or rounded containers, or cards beyond the hairline-framed ongoing cards on Credits.
 - **Don't** set body copy or headings in stone or forest.
 - **Don't** center a name over a stack of links; the hero is asymmetric on purpose.
 - **Don't** add decorative imagery or gradients. Icons only label a function, as the contact icons do: filled 24-unit shapes in stone, no strokes.

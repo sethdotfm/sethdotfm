@@ -1,0 +1,43 @@
+---
+// The frame /credits and each ongoing credit's page share: head, the rail with the lockup, the main
+// column and the script. Pages fill the rail below the lockup and the column.
+import '../styles/global.css';
+import '../styles/fx.css';
+import '../styles/prose.css';
+import '../styles/credits.css';
+import '@fontsource-variable/source-serif-4/opsz-italic.css';
+import PageHead from './PageHead.astro';
+import SMark from './SMark.astro';
+import { site } from '../content/site';
+
+interface Props {
+  title: string;
+  description: string;
+  /** The rail's accessible name. */
+  rail: string;
+}
+const { title, description, rail } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <PageHead title={title} description={description} />
+  <body class="credits-page">
+    <div class="credits">
+      <aside class="rail" aria-label={rail}>
+        <a class="rail-lockup" href="/">
+          <SMark fit="tight" />
+          <span>{site.name}</span>
+        </a>
+        <slot name="rail" />
+      </aside>
+      <main class="flow">
+        <slot />
+      </main>
+    </div>
+
+    <script>
+      import { initCredits } from '../scripts/credits';
+      initCredits();
+    </script>
+  </body>
+</html>

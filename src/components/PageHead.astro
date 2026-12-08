@@ -1,0 +1,40 @@
+---
+// The <head> the blog, Credits and CV pages share. The landing page keeps its own: its effects
+// slider sets the dark class itself.
+import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
+import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
+
+interface Props {
+  title: string;
+  description: string;
+  noindex?: boolean;
+}
+const { title, description, noindex = false } = Astro.props;
+---
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  {noindex && <meta name="robots" content="noindex" />}
+  <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="theme-color" content="#F0F2EF" data-light="#F0F2EF" data-dark="#111311" />
+  <slot />
+  <script is:inline>
+    // Before first paint, so a dark system setting never flashes paper.
+    (() => {
+      const dark = matchMedia('(prefers-color-scheme: dark)');
+      const meta = document.querySelector('meta[name="theme-color"]');
+      const set = () => {
+        document.documentElement.classList.toggle('fx-dark', dark.matches);
+        meta.content = dark.matches ? meta.dataset.dark : meta.dataset.light;
+      };
+      set();
+      dark.addEventListener('change', set);
+    })();
+  </script>
+</head>

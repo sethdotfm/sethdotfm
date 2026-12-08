@@ -19,7 +19,8 @@ const blog = defineCollection({
   }),
 });
 
-// One project Seth can talk about per file; the file name is the id and URL hash on /credits.
+// One project Seth can talk about per file; the file name is the id and URL hash on /credits, and an
+// ongoing credit's page at /credits/<id>.
 const credits = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/credits' }),
   schema: ({ image }) =>
@@ -28,12 +29,14 @@ const credits = defineCollection({
       role: z.string(),
       // Who it was for.
       org: z.string().optional(),
-      // Where it ran: another credit's id (an Ongoing venue, which then lists this credit) or plain text.
+      // Where it ran: another credit's id (an ongoing credit, whose page then lists this one) or plain text.
       venue: z.string().optional(),
       // Sorts the page, newest first; the page shows only the year. For an ongoing credit, its start.
       date: z.coerce.date(),
-      // Long-running work (a studio, a lab) pins to the Ongoing section above the years.
+      // Long-running work (a studio, a lab) gets a card above the years and its own page.
       ongoing: z.boolean().default(false),
+      // One line for an ongoing credit's card and the dek of its page.
+      summary: z.string().optional(),
       // The src is a file next to the entry. Without one the page draws a labeled stand-in.
       image: z.object({ src: image().optional(), alt: z.string(), caption: z.string().optional() }).optional(),
       // A YouTube video id. Without one the page draws a labeled stand-in.
