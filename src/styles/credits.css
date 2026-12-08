@@ -219,6 +219,9 @@
   padding: 1.1rem 1.25rem 1.2rem;
   border: 1px solid var(--rule);
   color: var(--ink);
+  /* The whole card is one link: undo global.css's single-line, semibold link text. */
+  font-weight: 400;
+  white-space: normal;
   text-decoration: none;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -227,10 +230,12 @@
     transition: border-color 340ms var(--ease-out), color 340ms var(--ease-out);
   }
 }
-.credits a.card:hover {
+.credits a.card:hover,
+.credits a.card:focus-visible {
   border-color: var(--forest);
 }
-.card:hover .card-title {
+.card:hover .card-title,
+.card:focus-visible .card-title {
   color: var(--forest);
 }
 .card-title {
@@ -246,6 +251,8 @@
   text-transform: uppercase;
 }
 .card-summary {
+  max-width: 34em;
+  margin-top: 0.15rem;
   font-family: var(--serif);
   font-size: 1rem;
   line-height: 1.45;
