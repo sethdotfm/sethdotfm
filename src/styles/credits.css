@@ -287,6 +287,8 @@
   flex-direction: column;
   gap: 1.75rem;
   padding-top: 0.15rem;
+  /* Labels and references are sans; .note and the quote set the serif themselves. */
+  font-family: var(--sans);
 }
 .notes-label {
   margin: 0 0 0.4rem;
