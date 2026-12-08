@@ -168,8 +168,7 @@ body.blog-page {
   display: flex;
   flex-direction: column;
 }
-/* Tag pills keep the system's square corners and hairlines (DESIGN.md, Shapes); pressed turns
-   the text and rule forest. */
+/* Filters, not links, so they break the square-corner rule on purpose (DESIGN.md, Tag filter pills). */
 .pills {
   display: flex;
   flex-wrap: wrap;
@@ -180,6 +179,7 @@ body.blog-page {
   min-height: 1.75rem;
   padding: 0.25rem 0.7rem;
   border: 1px solid var(--rule);
+  border-radius: 999px;
   background: none;
   color: var(--stone);
   font: inherit;
@@ -189,6 +189,9 @@ body.blog-page {
   transition:
     color 340ms var(--ease-out),
     border-color 340ms var(--ease-out);
+}
+.pill:focus-visible {
+  outline-offset: 2px;
 }
 .pill:hover {
   color: var(--ink);
