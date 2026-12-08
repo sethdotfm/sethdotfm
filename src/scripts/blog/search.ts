@@ -33,6 +33,16 @@ function highlight(el: Element, text: string, hits: number[]) {
 
 export function createSearch({ side, input, list, empty, rows, text, current, go }: Options) {
   const toggle = req<HTMLButtonElement>(side, '.search-toggle');
+  const pills = [...side.querySelectorAll<HTMLButtonElement>('.pill')];
+  // The pressed pill's tag, lowercase; empty when none is pressed. It narrows the text query.
+  let tag = '';
+  const tagsOf = (row: Row): string[] => {
+    try {
+      return JSON.parse(row.card.dataset.tags ?? '[]');
+    } catch {
+      return [];
+    }
+  };
   // The row Enter opens. Arrows move it and open each post on the way.
   let cursor: Row | undefined;
   const setCursor = (row?: Row) => {
@@ -56,6 +66,7 @@ export function createSearch({ side, input, list, empty, rows, text, current, go
 
   // An empty query matches every row with score 0, so the list returns to its original order.
   const match = (q: string, row: Row) => {
+    if (tag && !tagsOf(row).includes(tag)) return { row, hit: null, said: null };
     const head: FuzzyHit | null = q ? fuzzy(q, row.card.dataset.hay ?? '') : { score: 0, hits: [] };
     const said: Quote | null = q ? quote(q, text[row.id] ?? []) : null;
     const hit = head || said ? { score: (head?.score ?? 0) + (said ? BODY_BONUS : 0), hits: head?.hits ?? [] } : null;
@@ -76,7 +87,7 @@ export function createSearch({ side, input, list, empty, rows, text, current, go
     }
     empty.hidden = ranked.some((r) => r.hit);
     // A cleared query keeps the current post's row in view rather than jumping to the top.
-    if (q) list.scrollTop = 0;
+    if (q || tag) list.scrollTop = 0;
     else {
       const row = rows.ofPost(current());
       if (row) rows.reveal(row);
@@ -89,20 +100,28 @@ export function createSearch({ side, input, list, empty, rows, text, current, go
     filter();
   };
 
+  const setTag = (t: string) => {
+    tag = t;
+    for (const p of pills) p.setAttribute('aria-pressed', String(p.dataset.filter === tag));
+    filter();
+  };
+  for (const p of pills) p.addEventListener('click', () => setTag(p.dataset.filter === tag ? '' : (p.dataset.filter ?? '')));
+
   toggle.addEventListener('click', () => {
     if (side.classList.contains('searching') && !input.value) return searching(false);
     focus();
   });
   input.addEventListener('input', () => (filter(), open(true)));
   input.addEventListener('focus', () => (searching(true), open(true)));
-  // An empty field folds back into the icon.
-  input.addEventListener('blur', () =>
+  // When focus leaves the sidebar the list closes and an empty field folds back into the icon.
+  const settle = () =>
     setTimeout(() => {
       if (side.contains(document.activeElement) && document.activeElement !== toggle) return;
       open(false);
       if (!input.value) searching(false);
-    }, BLUR_MS),
-  );
+    }, BLUR_MS);
+  input.addEventListener('blur', settle);
+  for (const p of pills) p.addEventListener('blur', settle);
 
   list.addEventListener('click', (e) => {
     const row = rows.byId.get(closestTo<HTMLElement>(e, '.card')?.dataset.id ?? '');
@@ -147,9 +166,16 @@ export function createSearch({ side, input, list, empty, rows, text, current, go
     focus,
     clear,
     keys,
-    /** Sets the query, as when a tag is clicked. */
-    set(q: string) {
-      input.value = q;
+    /** Shows a post tag's posts: its pill when it has one, otherwise a text query. */
+    showTag(t: string) {
+      const key = t.toLowerCase();
+      if (pills.some((p) => p.dataset.filter === key)) {
+        input.value = '';
+        setTag(key);
+        input.focus();
+        return;
+      }
+      input.value = t;
       filter();
       input.focus();
     },

@@ -8,9 +8,8 @@ const CHORD_MS = 500;
 /** Turn-button fill added per scrolling key press, so three presses turn the page. */
 const KEY_PULL = 0.34;
 
-interface Options {
-  input: HTMLInputElement;
-  search: ReturnType<typeof createSearch>;
+/** Post navigation, absent when the feed has no posts. */
+interface Nav {
   glide: ReturnType<typeof createGlide>;
   pull: ReturnType<typeof createPull>;
   go: (i: number) => void;
@@ -21,10 +20,42 @@ interface Options {
   visible: () => number[];
 }
 
+interface Options {
+  input: HTMLInputElement;
+  search: ReturnType<typeof createSearch>;
+  nav?: Nav;
+}
+
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
-export function initKeys({ input, search, glide, pull, go, count, target, visible }: Options) {
+export function initKeys({ input, search, nav }: Options) {
+  const navKey = nav && navKeys(nav);
+  /** Returns true when the key was handled, so the browser's own action is suppressed. */
+  const handle = (e: KeyboardEvent): boolean => {
+    if (e.key === '/') {
+      search.focus();
+      return true;
+    }
+    if (e.key === 'Escape' && input.value) {
+      search.clear();
+      return true;
+    }
+    return navKey?.(e) ?? false;
+  };
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && document.activeElement !== input) {
+      e.preventDefault();
+      return search.focus();
+    }
+    if (e.target === input) return search.keys(e);
+    if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
+    if (handle(e)) e.preventDefault();
+  });
+}
+
+function navKeys({ glide, pull, go, count, target, visible }: Nav) {
   // Next or previous among the posts the search leaves visible, in list order.
   const step = (dir: Dir) => {
     const order = visible();
@@ -37,8 +68,7 @@ export function initKeys({ input, search, glide, pull, go, count, target, visibl
   };
 
   let lastG = 0;
-  /** Returns true when the key was handled, so the browser's own action is suppressed. */
-  const handle = (e: KeyboardEvent): boolean => {
+  return (e: KeyboardEvent): boolean => {
     switch (e.key) {
       case 'j':
       case 'ArrowRight':
@@ -81,25 +111,8 @@ export function initKeys({ input, search, glide, pull, go, count, target, visibl
         if (!pull.atEdge(-1)) return false;
         pull.nudge(KEY_PULL, -1);
         return true;
-      case '/':
-        search.focus();
-        return true;
-      case 'Escape':
-        if (!input.value) return false;
-        search.clear();
-        return true;
       default:
         return false;
     }
   };
-
-  document.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && document.activeElement !== input) {
-      e.preventDefault();
-      return search.focus();
-    }
-    if (e.target === input) return search.keys(e);
-    if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
-    if (handle(e)) e.preventDefault();
-  });
 }

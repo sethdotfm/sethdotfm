@@ -32,15 +32,25 @@ export function initBlog() {
   new ResizeObserver(() => blog.style.setProperty('--bar-h', `${side.offsetHeight}px`)).observe(side);
   const feed = req<HTMLElement>(document, '.feed');
   const posts = [...feed.querySelectorAll<HTMLElement>('.post')];
-  if (!posts.length) return;
-
-  const text = readPostText();
-  const buttons: Record<Dir, HTMLAnchorElement> = { 1: req(feed, '.turn-next'), [-1]: req(feed, '.turn-prev') };
   const rows = buildRows(list, posts);
+  let current = Math.max(0, posts.findIndex((p) => p.classList.contains('is-shown')));
+  const search = createSearch({
+    side,
+    input,
+    list,
+    empty: req<HTMLElement>(side, '.empty'),
+    rows,
+    text: readPostText(),
+    current: () => current,
+    go: (i) => go(i),
+  });
+  // An empty feed still gets search and its shortcuts, so / and Cmd-K never fall through to the browser.
+  if (!posts.length) return initKeys({ input, search });
+
+  const buttons: Record<Dir, HTMLAnchorElement> = { 1: req(feed, '.turn-next'), [-1]: req(feed, '.turn-prev') };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const read = posts.map(() => 0);
   const baseTitle = document.title;
-  let current = Math.max(0, posts.findIndex((p) => p.classList.contains('is-shown')));
 
   const glide = createGlide(still);
   const listen = initListen(posts, still);
@@ -125,17 +135,6 @@ export function initBlog() {
     });
   }
 
-  const search = createSearch({
-    side,
-    input,
-    list,
-    empty: req<HTMLElement>(side, '.empty'),
-    rows,
-    text,
-    current: () => current,
-    go,
-  });
-
   // The URL keeps naming the post.
   const footnote = (e: MouseEvent, a: HTMLAnchorElement) => {
     const target = document.getElementById(decode(a.hash.slice(1)));
@@ -150,7 +149,7 @@ export function initBlog() {
     const jump = closestTo<HTMLAnchorElement>(e, '.prose a[href^="#"]');
     if (jump && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return footnote(e, jump);
     const tag = closestTo<HTMLElement>(e, '[data-tag]')?.dataset.tag;
-    if (tag) search.set(tag);
+    if (tag) search.showTag(tag);
   });
 
   // A link to another post, or to an id inside one, opens that post.
@@ -165,7 +164,7 @@ export function initBlog() {
   };
   addEventListener('hashchange', openHash);
 
-  initKeys({ input, search, glide, pull, go, count: posts.length, target: turns.target, visible });
+  initKeys({ input, search, nav: { glide, pull, go, count: posts.length, target: turns.target, visible } });
 
   document.documentElement.classList.add('paged');
   show(current);
