@@ -100,11 +100,11 @@ export function createSearch({ side, input, list, empty, rows, text, current, go
     filter();
   };
 
-  const setTag = (t: string) => {
+  const pressTag = (t: string) => {
     tag = t;
     for (const p of pills) p.setAttribute('aria-pressed', String(p.dataset.filter === tag));
-    filter();
   };
+  const setTag = (t: string) => (pressTag(t), filter());
   for (const p of pills) p.addEventListener('click', () => setTag(p.dataset.filter === tag ? '' : (p.dataset.filter ?? '')));
 
   toggle.addEventListener('click', () => {
@@ -175,6 +175,7 @@ export function createSearch({ side, input, list, empty, rows, text, current, go
         input.focus();
         return;
       }
+      pressTag('');
       input.value = t;
       filter();
       input.focus();

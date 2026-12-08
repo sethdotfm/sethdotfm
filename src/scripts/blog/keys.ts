@@ -41,6 +41,8 @@ export function initKeys({ input, search, nav }: Options) {
       search.clear();
       return true;
     }
+    // Space on a focused pill or tag presses it rather than pulling the turn.
+    if (e.key === ' ' && e.target instanceof HTMLButtonElement) return false;
     return navKey?.(e) ?? false;
   };
 
