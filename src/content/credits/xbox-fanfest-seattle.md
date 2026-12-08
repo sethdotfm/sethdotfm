@@ -15,13 +15,12 @@ video:
   poster: /credits/xbox-fanfest-seattle-poster.jpg
   alt: Drones draw the XBOX logo, Master Chief and a Forza car over Seattle and the Space Needle.
   caption: Selected scenes from the transmission.
-note: Booked on a Friday, loading in the next Tuesday.
 draft: true
 ---
 
-I built the live stream, network and audio for XBOX's drone show at MoPOP in four days. More than 250,000 people watched live, and it passed 5 million views in 24 hours.
+My team and I built the live stream, network, and audio systems for XBOX's 25th Anniversaty drone show in three days. More than 250,000 people watched live, and it passed 5 million views in 24 hours.
 
-## How it grew
+## Where it started
 
 I was booked as the audio lead for 600 fans on the lawn. By load-in the job had four cameras, a technical director and a broadcast to build.
 
@@ -40,3 +39,15 @@ The best events are made better with friends!
 </aside>
 
 ![Five of the crew grinning in a selfie in front of game art, XBOX lanyards on.](./xbox-fanfest-seattle-crew.jpg)
+
+## Two parking spaces
+
+<aside class="aside">
+
+![Seth gives a thumbs up beside a long row of road cases, consoles and monitors in a concrete loading dock.](./xbox-fanfest-seattle-control.jpg)
+
+All of production control, front to back.
+
+</aside>
+
+We found out on site that the whole production control area had to fit in two standard parking spaces in the loading dock. That meant local and broadcast audio, playback, PIXERA, projection, the technical director, engineering, the transmission producer and the executive producer. Flexibility!
