@@ -21,15 +21,10 @@ const { cv } = site;
         {cv.updated && <p class="cv-updated">Updated {cv.updated}</p>}
       </div>
     )}
-    <button class="tree-toggle" type="button" aria-expanded="false" aria-controls="credits-index">Index</button>
+    {(cv.listed || years.length > 0) && (
+      <button class="tree-toggle" type="button" aria-expanded="false" aria-controls="credits-index">Index</button>
+    )}
     <nav class="tree" id="credits-index" aria-label="Credits">
-      {ongoing.length > 0 && (
-        <ul class="tree-projects">
-          {ongoing.map((c) => (
-            <li><a class="tree-project" href={`/credits/${c.id}`}>{c.data.title}</a></li>
-          ))}
-        </ul>
-      )}
       <ol>
         {years.map(({ year, items }) => (
           <li class="tree-folder">

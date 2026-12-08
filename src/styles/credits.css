@@ -146,28 +146,18 @@
   display: none;
 }
 
-/* Ongoing credits' pages, above the years; and the way back from one of those pages. */
-.tree-projects {
-  list-style: none;
-  margin: 0 0 1.5rem;
-  padding: 0 0 1rem;
-  border-bottom: 1px solid var(--rule);
-}
-.credits a.tree-project,
+/* The way back from an ongoing credit's page. */
 .credits a.rail-back {
   display: block;
-  padding-block: 0.3rem;
-  color: var(--ink);
-  text-decoration: none;
-}
-.credits a.tree-project:hover,
-.credits a.rail-back:hover {
-  color: var(--forest);
-}
-.credits a.rail-back {
   align-self: flex-start;
   margin-top: 1.5rem;
+  padding-block: 0.3rem;
+  color: var(--ink);
   font-size: 0.9375rem;
+  text-decoration: none;
+}
+.credits a.rail-back:hover {
+  color: var(--forest);
 }
 
 .flow {
@@ -562,10 +552,6 @@
   .tree-folder + .tree-folder {
     margin-top: 0.5rem;
   }
-  .tree-projects {
-    margin-bottom: 0.5rem;
-    padding-bottom: 0.5rem;
-  }
   /* The way back stays in the bar, beside the toggle. */
   .credits a.rail-back {
     grid-area: 1 / 2;
@@ -580,7 +566,6 @@
   .cards {
     grid-template-columns: minmax(0, 1fr);
   }
-  .credits a.tree-project,
   .credits a.rail-back,
   .credits a.tree-year,
   .credits a.tree-item {
