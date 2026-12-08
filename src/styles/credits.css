@@ -810,3 +810,12 @@
     }
   }
 }
+/* The page stays put behind an open modal. */
+html:has(.lightbox[open]) {
+  overflow: hidden;
+  /* Holds the scrollbar's width so the page doesn't shift where scrollbars take space. */
+  scrollbar-gutter: stable;
+}
+.lightbox {
+  overscroll-behavior: contain;
+}
