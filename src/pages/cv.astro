@@ -26,6 +26,7 @@ const person = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{`CV · ${site.name}`}</title>
+    {!site.cv.listed && <meta name="robots" content="noindex" />}
     <meta name="description" content={`${site.name}'s curriculum vitae.`} />
     <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />

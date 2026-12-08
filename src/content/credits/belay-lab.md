@@ -10,6 +10,7 @@ links:
   - kind: post
     label: Kitchen sink
     href: /blog/kitchen-sink
+draft: true
 ---
 
 Making AI technology safe for showtime. PLACEHOLDER: a sentence on the current work.

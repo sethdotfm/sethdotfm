@@ -8,6 +8,7 @@ note: PLACEHOLDER aside, what Seth would do differently next time.
 links:
   - kind: linkedin
     label: PLACEHOLDER LinkedIn article
+draft: true
 ---
 
 PLACEHOLDER: an entry with a picture and a write-up on LinkedIn. A longer paragraph to test how a credit with more to say holds together next to the short ones, running to three or four lines at the text measure.

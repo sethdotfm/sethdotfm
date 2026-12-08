@@ -14,6 +14,7 @@ links:
   - kind: post
     label: Kitchen sink
     href: /blog/kitchen-sink
+draft: true
 ---
 
 PLACEHOLDER: a multi-camera live show with an LED volume, streamed to several platforms at once. Two or three sentences on the hard part.

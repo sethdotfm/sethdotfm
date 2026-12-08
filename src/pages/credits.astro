@@ -54,12 +54,14 @@ const { cv } = site;
           <SMark fit="tight" />
           <span>{site.name}</span>
         </a>
-        <div class="cv">
-          <p class="cv-label">Curriculum vitae</p>
-          <a href={cv.view}>View CV</a>
-          <a class="quiet" href={cv.download} download>Download PDF</a>
-          {cv.updated && <p class="cv-updated">Updated {cv.updated}</p>}
-        </div>
+        {cv.listed && (
+          <div class="cv">
+            <p class="cv-label">Curriculum vitae</p>
+            {cv.view && <a href={cv.view}>View CV</a>}
+            {cv.download && <a class="quiet" href={cv.download} download>Download PDF</a>}
+            {cv.updated && <p class="cv-updated">Updated {cv.updated}</p>}
+          </div>
+        )}
         <button class="tree-toggle" type="button" aria-expanded="false" aria-controls="credits-index">Index</button>
         <nav class="tree" id="credits-index" aria-label="Credits by year">
           <ol>
