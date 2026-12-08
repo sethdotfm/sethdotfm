@@ -187,6 +187,9 @@
 .entry {
   --note-w: clamp(12rem, 20vw, 19rem);
   display: flow-root;
+  /* The text column is the blog's measure at most. Nothing inside may be narrower than it, or an
+     inline aside floats from that box's edge and stops short of the margin. */
+  max-width: calc(43rem + var(--note-w) + var(--gap));
   padding-right: calc(var(--note-w) + var(--gap));
 }
 .entry + .entry {
@@ -228,9 +231,6 @@
 }
 .prose.entry-prose > p:first-child + * {
   margin-top: 1.1em;
-}
-.entry-prose p {
-  max-width: 40rem;
 }
 .entry-prose > figure:first-child {
   margin-top: 0;
