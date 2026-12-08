@@ -1,4 +1,5 @@
 import { createGlide } from './blog/glide';
+import { initLightbox } from './lightbox';
 
 /** Where a jump lands its target, in px from the top of the window. */
 const LAND_PX = 24;
@@ -66,6 +67,7 @@ export function initCredits() {
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue);
   clampEntries(reduce, queue);
+  initLightbox('.entry-media img, .entry-media video, .entry-prose img');
   update();
 
   // Under 960px the rail is a sticky bar across the top (credits.css), so jumps land below it.

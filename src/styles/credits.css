@@ -721,3 +721,92 @@
 .prose .aside:has(+ figure, + p > img:only-child) {
   margin-top: 2.25rem;
 }
+
+/* Photos and loops open full size in a modal (src/scripts/lightbox.ts). */
+.zoomable {
+  cursor: zoom-in;
+}
+.zoomable:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.lightbox {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: clamp(1rem, 4vw, 3rem);
+  border: 0;
+  background: transparent;
+  color: oklch(0.96 0.004 125);
+}
+.lightbox[open] {
+  display: grid;
+  place-items: center;
+}
+.lightbox::backdrop {
+  background: oklch(0.12 0.005 125 / 0.92);
+}
+.lightbox figure {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  margin: 0;
+}
+.lightbox :is(img, video) {
+  display: block;
+  max-width: min(100%, 90vw);
+  max-height: calc(100dvh - 8rem);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.lightbox figcaption {
+  color: oklch(0.96 0.004 125 / 0.75);
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.lightbox-close {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lightbox,
+  .lightbox::backdrop {
+    transition: opacity 250ms ease, overlay 250ms allow-discrete, display 250ms allow-discrete;
+    opacity: 0;
+  }
+  .lightbox[open],
+  .lightbox[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .lightbox[open],
+    .lightbox[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  .lightbox figure {
+    transition: scale 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    scale: 0.96;
+  }
+  .lightbox[open] figure {
+    scale: 1;
+  }
+  @starting-style {
+    .lightbox[open] figure {
+      scale: 0.96;
+    }
+  }
+}
