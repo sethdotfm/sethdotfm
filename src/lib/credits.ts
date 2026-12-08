@@ -23,7 +23,7 @@ export function byYear(credits: Credit[]) {
 /** Credits that ran at an ongoing credit (their `venue` is its id), newest first. */
 export const showsAt = (all: Credit[], id: string) => all.filter((c) => c.data.venue === id);
 
-/** "1 show", "3 shows"; empty for none. */
-export const showCount = (n: number) => (n ? `${n} ${n === 1 ? 'show' : 'shows'}` : '');
+/** "1 related credit", "3 related credits"; empty for none. */
+export const relatedCount = (n: number) => (n ? `${n} related ${n === 1 ? 'credit' : 'credits'}` : '');
 
 export const linkLabel = { linkedin: 'LinkedIn', post: 'Blog post', video: 'Video', web: 'Link' } as const;
