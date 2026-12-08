@@ -2,6 +2,7 @@
 
 Astro, static output. `npm run dev` serves on 4321.
 
+- Write XBOX in all caps everywhere it's published (copy, titles, alt text); that's the official styling.
 - Product facts live in PRODUCT.md, visual decisions in DESIGN.md. The landing page's direction contract is `.impeccable/surfaces/src-pages-index-astro.md`.
 - `src/content/site.ts` holds the intro and contact links, which are Seth's own words. Keep each `PLACEHOLDER` note until its item is real.
 - The S mark's path data is Seth's drawing. Never edit the curves. Only stroke width and color change.
