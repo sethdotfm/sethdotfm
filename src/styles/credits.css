@@ -333,6 +333,9 @@
   text-transform: uppercase;
 }
 .entry-org {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   color: var(--stone);
 }
 .entry-pin {
@@ -619,18 +622,41 @@
   }
 }
 
-.entry-prose video.loop {
+/* The key photo and loop sit side by side at half the text column, above the write-up and its clamp. */
+.entry-media {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+.entry-media figure {
+  margin: 0;
+}
+.entry-media :is(img, video) {
+  display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 1;
+  object-fit: cover;
   background: #000;
 }
+.entry-media figcaption {
+  margin-top: 0.6rem;
+  color: var(--stone);
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+}
+.entry-icon {
+  width: 0.8125rem;
+  height: 0.8125rem;
+  flex: none;
+  fill: currentColor;
+}
 
-/* Clamped on /credits by the script, so without it every write-up shows in full. Clipping only y
+/* Clamped on /credits by the script just past the lead paragraph, so without it every write-up shows in full. Clipping only y
    lets body asides still reach the notes margin, and clipped overflow adds no page height. */
 .entry-prose.is-clamped {
-  --clamp: 22rem;
   position: relative;
-  max-height: var(--clamp);
   overflow-x: visible;
   overflow-y: clip;
 }
@@ -638,7 +664,7 @@
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: 7rem;
+  height: 3rem;
   background: linear-gradient(transparent, var(--paper));
   pointer-events: none;
   transition: opacity 300ms ease;

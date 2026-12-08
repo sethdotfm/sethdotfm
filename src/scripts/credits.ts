@@ -190,18 +190,25 @@ export function initCredits() {
   });
 }
 
-/** A write-up this much taller than the clamp opens in full; hiding a few lines isn't worth a click. */
-const CLAMP_SLACK = 1.4;
+/** Hidden text shorter than this many px opens in full; a few lines aren't worth a click. */
+const CLAMP_MIN_HIDDEN = 120;
+/** How far past the lead paragraph the clamp runs, in px, so the fade covers what comes next. */
+const CLAMP_FADE = 48;
 
-/** Long write-ups on /credits start clamped (`--clamp` in credits.css) behind a Continue reading button. */
+/** Long write-ups on /credits show their lead paragraph and a Continue reading button. */
 function clampEntries(reduce: MediaQueryList, onOpen: () => void) {
   for (const prose of document.querySelectorAll<HTMLElement>('.entry:not(.entry-page) .entry-prose')) {
+    const lead = prose.firstElementChild as HTMLElement | null;
+    if (!lead) continue;
+    // is-clamped makes the prose the lead's offsetParent, so measure with it on.
     prose.classList.add('is-clamped');
-    const clamp = parseFloat(getComputedStyle(prose).maxHeight);
-    if (prose.scrollHeight < clamp * CLAMP_SLACK) {
+    const fit = () => (prose.style.maxHeight = `${lead.offsetTop + lead.offsetHeight + CLAMP_FADE}px`);
+    if (prose.scrollHeight - lead.offsetTop - lead.offsetHeight - CLAMP_FADE < CLAMP_MIN_HIDDEN) {
       prose.classList.remove('is-clamped');
       continue;
     }
+    fit();
+    addEventListener('resize', fit);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'entry-more';
@@ -209,6 +216,7 @@ function clampEntries(reduce: MediaQueryList, onOpen: () => void) {
     button.setAttribute('aria-expanded', 'false');
     prose.after(button);
     button.addEventListener('click', () => {
+      removeEventListener('resize', fit);
       const open = () => {
         prose.classList.remove('is-clamped', 'is-opening');
         prose.style.maxHeight = '';

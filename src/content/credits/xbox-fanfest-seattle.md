@@ -1,41 +1,41 @@
 ---
 title: XBOX FanFest Seattle
-role: Broadcast Engineer, Network Engineer and Audio Lead
-org: XBOX, through MeyerPro
+role: Broadcast EIC & Network Engineer
+org: XBOX
 venue: Museum of Pop Culture, Seattle
 date: 2026-11-10
 pinned: true
 image:
   src: ./xbox-fanfest-seattle.jpg
   alt: A crowd lit green watches drones draw Vault Boy giving a thumbs up, with a Master Chief cosplayer in the foreground.
-  caption: The drone show over MoPOP.
+  caption: Vault Boy gives Master Chief a big thumbs up.
 video:
   src: /credits/xbox-fanfest-seattle.mp4
   poster: /credits/xbox-fanfest-seattle-poster.jpg
-  alt: The sizzle reel. Drones draw the XBOX logo, Master Chief and a Forza car over Seattle and the Space Needle.
-  caption: The sizzle reel.
+  alt: Drones draw the XBOX logo, Master Chief and a Forza car over Seattle and the Space Needle.
+  caption: Selected scenes from the transmission.
 note: Booked on a Friday, loading in the next Tuesday.
 draft: true
 ---
 
-The job was audio for 600 fans outside MoPOP watching a drone show. By show night it was a four-camera live stream, and 250,000 people watched it live.
+I built the live stream, network and audio for XBOX's drone show at MoPOP in four days. More than 250,000 people watched live, and it passed 5 million views in 24 hours.
 
-## The brief kept growing
+## How it grew
 
-I was hired to cover the crowd on the lawn so they could hear the show. Then the client added a camera. Then three more, and a technical director. I came in as the audio lead and ended up building the broadcast as well.
+I was booked as the audio lead for 600 fans on the lawn. By load-in the job had four cameras, a technical director and a broadcast to build.
 
 ## The build
 
-I programmed MeyerPro's Ross Ultrix and Carbonite flypack and ran about 2 km of tactical fiber to connect the house AV, our flypack and our portable audio. Clear-Com FreeSpeak covered all three museum floors with wireless intercom.
+- Programmed a MeyerPro Ross Ultrix and Carbonite flypack.
+- Ran about 2 km of tactical fiber between house AV, the flypack and portable audio.
+- Put Sony FR7 cameras anywhere on the network, since each needs only one Ethernet cable for power, control and NDI video.
+- Ran one Dante network for intercom, IFB, PA, transmission and monitoring.
+- Covered three museum floors with Clear-Com FreeSpeak.
 
-The cameras were Sony FR7s. Each one needs a single Ethernet cable for power, control and high-resolution NDI video, so I could put them anywhere on a network that was already growing.
+<aside class="aside">
+
+The best events are made better with friends!
+
+</aside>
 
 ![Five of the crew grinning in a selfie in front of game art, XBOX lanyards on.](./xbox-fanfest-seattle-crew.jpg)
-
-## One Dante network
-
-House, rental and broadcast audio shared one Dante network. It carried intercom, IFB, the PA, the transmission feed and monitoring.
-
-## The result
-
-More than 250,000 people watched live, and the stream passed 5 million views within 24 hours across TikTok, Facebook and X.
