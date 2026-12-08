@@ -338,13 +338,16 @@
   gap: 0.3rem;
   color: var(--stone);
 }
+/* After the title so the byline stays flush left. */
 .entry-pin {
   display: inline-flex;
-  align-items: center;
+  margin-left: 0.3em;
+  color: var(--stone);
+  vertical-align: 0.35em;
 }
 .entry-pin svg {
-  width: 0.875rem;
-  height: 0.875rem;
+  width: 0.4em;
+  height: 0.4em;
   fill: currentColor;
 }
 .visually-hidden {

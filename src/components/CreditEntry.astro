@@ -53,15 +53,17 @@ const clientIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="tru
       )}
     </aside>
   )}
-  <Title class="entry-title" id={`${c.id}-title`}>{d.title}</Title>
-  {page && d.summary && <p class="flow-dek">{d.summary}</p>}
-  <p class="entry-byline">
+  <Title class="entry-title" id={`${c.id}-title`}>
+    {d.title}
     {d.pinned && !page && (
       <span class="entry-pin">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.5h6l-1 4.5 2.5 2.5v1.5H8.75V15h-1.5v-5H3.5V8.5L6 6Z" /></svg>
         <span class="visually-hidden">Pinned</span>
       </span>
     )}
+  </Title>
+  {page && d.summary && <p class="flow-dek">{d.summary}</p>}
+  <p class="entry-byline">
     <span class="entry-role">{d.role}</span>
     {venue ? (
       <a class="entry-org quiet" href={`/credits/${venue.id}`}><Fragment set:html={venueIcon} /><span class="visually-hidden">Venue: </span>{venue.data.title}</a>
