@@ -24,6 +24,18 @@ My team and I built the live stream, network, and audio systems for XBOX's 25th 
 
 I was booked as the audio lead for 600 fans on the lawn. By load-in the job had four cameras, a technical director and a broadcast to build.
 
+## Two parking spaces
+
+<aside class="aside">
+
+![Seth gives a thumbs up beside a long row of road cases, consoles and monitors in a concrete loading dock.](./xbox-fanfest-seattle-control.jpg)
+
+All of production control, front to back.
+
+</aside>
+
+We found out on site that the whole production control area had to fit in two standard parking spaces in the loading dock. That meant local and broadcast audio, playback, PIXERA, projection, the technical director, engineering, the transmission producer and the executive producer. Flexibility!
+
 ## The build
 
 - Programmed a MeyerPro Ross Ultrix and Carbonite flypack.
@@ -39,15 +51,3 @@ The best events are made better with friends!
 </aside>
 
 ![Five of the crew grinning in a selfie in front of game art, XBOX lanyards on.](./xbox-fanfest-seattle-crew.jpg)
-
-## Two parking spaces
-
-<aside class="aside">
-
-![Seth gives a thumbs up beside a long row of road cases, consoles and monitors in a concrete loading dock.](./xbox-fanfest-seattle-control.jpg)
-
-All of production control, front to back.
-
-</aside>
-
-We found out on site that the whole production control area had to fit in two standard parking spaces in the loading dock. That meant local and broadcast audio, playback, PIXERA, projection, the technical director, engineering, the transmission producer and the executive producer. Flexibility!
