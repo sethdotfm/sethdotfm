@@ -26,6 +26,9 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       // A time limit, so a slow or failed font load still shows the page.
       (() => {
         const root = document.documentElement;
+        // A page morph reveals the page before the slider's script below runs, so a dark system
+        // would show the light paper for a frame. The slider still sets its stop there.
+        if (matchMedia('(prefers-color-scheme: dark)').matches) root.classList.add('fx-dark');
         if (!document.fonts) return;
         root.classList.add('fonts-pending');
         const show = () => root.classList.remove('fonts-pending');
