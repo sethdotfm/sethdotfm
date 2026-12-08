@@ -33,6 +33,8 @@ const credits = defineCollection({
       venue: z.string().optional(),
       // Sorts the page, newest first; the page shows only the year. For an ongoing credit, its start.
       date: z.coerce.date(),
+      // Leads its year with a pin icon. At most 3 per year; byYear in src/lib/credits.ts fails the build past that.
+      pinned: z.boolean().default(false),
       // Long-running work (a studio, a lab) gets a card above the years and its own page.
       ongoing: z.boolean().default(false),
       // One line for an ongoing credit's card and the dek of its page.

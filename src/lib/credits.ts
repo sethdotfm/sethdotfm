@@ -10,14 +10,24 @@ export async function getCredits(): Promise<Credit[]> {
 /** "Since Nov 2025" for an ongoing credit's start. */
 export const since = (d: Date) => `Since ${d.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}`;
 
-/** Credits grouped by year, newest first: the sections of the page and the folders of the index. */
+export const PINS_PER_YEAR = 3;
+
+/** Credits grouped by year, newest first: the sections of the page and the folders of the index.
+ *  Pinned credits lead their year; the rest keep the input's order. */
 export function byYear(credits: Credit[]) {
   const years = new Map<number, Credit[]>();
   for (const c of credits) {
     const y = c.data.date.getUTCFullYear();
     years.set(y, [...(years.get(y) ?? []), c]);
   }
-  return [...years].map(([year, items]) => ({ year, items }));
+  return [...years].map(([year, items]) => {
+    const pinned = items.filter((c) => c.data.pinned);
+    if (pinned.length > PINS_PER_YEAR) {
+      const ids = pinned.map((c) => c.id).join(', ');
+      throw new Error(`Credits: ${year} has ${pinned.length} pinned (${ids}). The limit is ${PINS_PER_YEAR} per year.`);
+    }
+    return { year, items: [...pinned, ...items.filter((c) => !c.data.pinned)] };
+  });
 }
 
 /** Credits that ran at an ongoing credit (their `venue` is its id), newest first. */
