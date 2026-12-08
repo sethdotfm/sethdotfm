@@ -7,7 +7,8 @@ import { byYear, getCredits, relatedCount, relatedTo, since } from '../lib/credi
 const all = await getCredits();
 const byId = new Map(all.map((c) => [c.id, c]));
 // Ongoing work grows without end, so it gets a card here and its own page, not a place in the years.
-const ongoing = all.filter((c) => c.data.ongoing);
+// The longest-running comes first.
+const ongoing = all.filter((c) => c.data.ongoing).reverse();
 const years = byYear(all.filter((c) => !c.data.ongoing));
 const { cv } = site;
 ---
