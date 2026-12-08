@@ -41,8 +41,6 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
     <meta name="theme-color" content="#F0F2EF" data-light="#F0F2EF" data-dark="#111311" />
   </head>
   <body>
-    <!-- pixel.ts adds the pixel filters here. -->
-    <svg class="fx-defs" aria-hidden="true" width="0" height="0"></svg>
     <main>
       <section class="hero" aria-labelledby="name">
         <div class="intro">
@@ -458,11 +456,6 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         border-radius: 50%;
         background: var(--stone);
         opacity: 0.6;
-      }
-      .fx-defs {
-        position: absolute;
-        width: 0;
-        height: 0;
       }
 
       /* Short landscape screens (phones turned on their side) keep two columns. A stacked layout does

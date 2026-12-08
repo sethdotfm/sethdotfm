@@ -9,18 +9,24 @@ html {
   transition: background-color 500ms var(--ease-out), color 500ms var(--ease-out);
 }
 
-/* Firefox draws SVG filters on the CPU. With the S's smoothing filter below it, the first frame
-   stops for hundreds of ms. The pixel cells hide the rounded cusps, so the S drops its filter. */
-.fx-pixel .specimen-mark g {
-  filter: none;
-}
 /* Changes into and out of pixel set the colors immediately and fade out the old background (fx.ts). */
 html.fx-snap {
   transition: none;
 }
-/* Each frame of a transform under the pixel filter runs the filter again, about a second a frame on a phone. */
-.fx-pixel .fx-target {
+/* pixel.ts reads positions and colors once per draw, so under pixel they change without a transition. */
+.fx-pixel :is(.fx-target, .fx-target *) {
   transition: none;
+}
+.fx-pixel-canvas {
+  position: absolute;
+  pointer-events: none;
+}
+/* Transparent, as under orbit, so the links still take clicks and keyboard focus. */
+.fx-pixel-ready.fx-pixel .fx-target {
+  opacity: 0;
+}
+.fx-pixel-ready.fx-pixel .fx-target:has(:focus-visible) {
+  opacity: 1;
 }
 .fx-fade {
   position: fixed;
