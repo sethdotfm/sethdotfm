@@ -195,17 +195,17 @@
 
 /* Ongoing credits as cards under the dek: hairline frames, no fill. The whole card is the link. */
 .ongoing {
-  margin-top: clamp(2rem, 5vh, 3rem);
+  margin-top: clamp(3rem, 8vh, 4.5rem);
 }
-/* A smaller echo of the year headings: ink over a hairline the width of the cards. */
+/* The year headings' style a step smaller, so the cards read as a section like the years below. */
 .ongoing-label {
-  max-width: 56rem;
-  margin: 0 0 1rem;
+  margin: 0 0 clamp(1.25rem, 3vw, 1.75rem);
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--rule);
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-family: var(--serif);
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 .cards {
   list-style: none;
