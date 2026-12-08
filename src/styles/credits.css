@@ -695,3 +695,8 @@
 .entry-more:hover {
   border-bottom-color: currentColor;
 }
+/* An aside before a picture floats from the top of that picture's margin; this lines it up with the
+   picture itself. Keep in step with prose.css's media margin. */
+.prose .aside:has(+ figure, + p > img:only-child) {
+  margin-top: 2.25rem;
+}

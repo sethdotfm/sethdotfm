@@ -78,7 +78,7 @@ const { cv } = site;
   {years.map(({ year, items }) => (
     <section class="year" id={String(year)} aria-label={String(year)}>
       <p class="year-label" aria-hidden="true">{year}</p>
-      {items.map((c) => <CreditEntry c={c} venue={c.data.venue ? byId.get(c.data.venue) : undefined} />)}
+      {items.map((c) => <CreditEntry c={c} venue={c.data.venue ? byId.get(c.data.venue) : undefined} under={c.data.under ? byId.get(c.data.under) : undefined} />)}
     </section>
   ))}
 </CreditsShell>

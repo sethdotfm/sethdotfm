@@ -31,6 +31,8 @@ const credits = defineCollection({
       org: z.string().optional(),
       // Where it ran: another credit's id (an ongoing credit, whose page then lists this one) or plain text.
       venue: z.string().optional(),
+      // An ongoing credit's id this work belongs to, though it ran elsewhere; its page then lists this one.
+      under: z.string().optional(),
       // Sorts the page, newest first; the page shows only the year. For an ongoing credit, its start.
       date: z.coerce.date(),
       // Leads its year with a pin icon. At most 3 per year; byYear in src/lib/credits.ts fails the build past that.

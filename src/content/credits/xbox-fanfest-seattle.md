@@ -3,6 +3,7 @@ title: XBOX FanFest Seattle
 role: Broadcast EIC & Network Engineer
 org: XBOX
 venue: Museum of Pop Culture, Seattle
+under: xbox-studio
 date: 2026-11-10
 pinned: true
 image:

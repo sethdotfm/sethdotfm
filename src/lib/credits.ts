@@ -30,8 +30,8 @@ export function byYear(credits: Credit[]) {
   });
 }
 
-/** Credits that ran at an ongoing credit (their `venue` is its id), newest first. */
-export const relatedTo = (all: Credit[], id: string) => all.filter((c) => c.data.venue === id);
+/** Credits that ran at or belong to an ongoing credit (their `venue` or `under` is its id), newest first. */
+export const relatedTo = (all: Credit[], id: string) => all.filter((c) => c.data.venue === id || c.data.under === id);
 
 /** "1 related credit", "3 related credits"; empty for none. */
 export const relatedCount = (n: number) => (n ? `${n} related ${n === 1 ? 'credit' : 'credits'}` : '');

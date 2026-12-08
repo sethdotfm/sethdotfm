@@ -8,15 +8,18 @@ interface Props {
   c: Credit;
   /** The credit its `venue` names, when that is another credit. */
   venue?: Credit;
+  /** The ongoing credit its `under` names. */
+  under?: Credit;
   /** h1 on the credit's own page, h2 on /credits. */
   page?: boolean;
 }
-const { c, venue, page = false } = Astro.props;
+const { c, venue, under, page = false } = Astro.props;
 const { Content } = await render(c);
 const d = c.data;
 const notes = d.note || d.quote || d.links.length > 0;
 const Title = page ? 'h1' : 'h2';
 const venueIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15Zm0-6.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" /></svg>';
+const underIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5a1 1 0 0 1 1-1h5l7 7-6 6-7-7Zm3 3a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" /></svg>';
 const clientIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4a1 1 0 0 1 1 1v1.5h3a1 1 0 0 1 1 1V13a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1h3V3a1 1 0 0 1 1-1Zm.5 1.5v1h3v-1ZM2.5 8.2V12.5h11V8.2a14 14 0 0 1-11 0Z" /></svg>';
 ---
 <article class:list={['entry', { 'entry-page': page }]} id={page ? undefined : c.id} aria-labelledby={`${c.id}-title`}>
@@ -66,6 +69,7 @@ const clientIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="tru
       d.venue && <span class="entry-org"><Fragment set:html={venueIcon} /><span class="visually-hidden">Venue: </span>{d.venue}</span>
     )}
     {d.org && <span class="entry-org"><Fragment set:html={clientIcon} /><span class="visually-hidden">Client: </span>{d.org}</span>}
+    {under && <a class="entry-org quiet" href={`/credits/${under.id}`}><Fragment set:html={underIcon} /><span class="visually-hidden">Part of </span>{under.data.title}</a>}
     {d.ongoing && <span class="entry-org">{since(d.date)}</span>}
   </p>
   {(d.image || d.video) && (
