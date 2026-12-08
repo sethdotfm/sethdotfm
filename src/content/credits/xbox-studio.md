@@ -1,9 +1,10 @@
 ---
-# PLACEHOLDER: the role and org come from site.ts; the write-up, note, image and link are stand-ins.
+# PLACEHOLDER: the roles and dates are Seth's; the write-up, image and link are stand-ins.
 title: XBOX Studio
-role: Engineer in Charge
+role: Studio Production Engineer in Charge
 org: MeyerPro for Microsoft
-date: 2026-01-01
+date: 2025-11-01
+note: Broadcast Engineer from Nov 2025, then Studio Production Engineer in Charge since Sep 2026.
 image:
   alt: PLACEHOLDER image of the studio floor
   caption: PLACEHOLDER caption for the studio image.
