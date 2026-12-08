@@ -675,6 +675,8 @@
 /* Clamped on /credits by the script just past the lead paragraph, so without it every write-up shows in full. Clipping only y
    lets body asides still reach the notes margin, and clipped overflow adds no page height. */
 .entry-prose.is-clamped {
+  /* Its own float context, or hidden asides still stretch the entry, which contains floats. */
+  display: flow-root;
   position: relative;
   overflow-x: visible;
   overflow-y: clip;
