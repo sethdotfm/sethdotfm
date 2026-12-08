@@ -197,10 +197,15 @@
 .ongoing {
   margin-top: clamp(2rem, 5vh, 3rem);
 }
+/* A smaller echo of the year headings: ink over a hairline the width of the cards. */
 .ongoing-label {
-  margin: 0 0 0.75rem;
-  color: var(--stone);
-  font-size: 0.75rem;
+  max-width: 56rem;
+  margin: 0 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 .cards {
   list-style: none;
