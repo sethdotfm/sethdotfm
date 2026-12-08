@@ -54,6 +54,12 @@ const { cv } = site;
           <SMark fit="tight" />
           <span>{site.name}</span>
         </a>
+        <div class="cv">
+          <p class="cv-label">Curriculum vitae</p>
+          <a href={cv.view}>View CV</a>
+          <a class="quiet" href={cv.download} download>Download PDF</a>
+          {cv.updated && <p class="cv-updated">Updated {cv.updated}</p>}
+        </div>
         <nav class="tree" aria-label="Credits by year">
           <ol>
             {years.map(({ year, items }) => (
@@ -73,12 +79,6 @@ const { cv } = site;
             ))}
           </ol>
         </nav>
-        <div class="cv">
-          <p class="cv-label">Curriculum vitae</p>
-          <a href={cv.view}>View CV</a>
-          <a class="quiet" href={cv.download} download>Download PDF</a>
-          {cv.updated && <p class="cv-updated">Updated {cv.updated}</p>}
-        </div>
       </aside>
 
       <main class="flow">
@@ -96,46 +96,9 @@ const { cv } = site;
               const notes = d.note || d.quote || d.links.length > 0;
               return (
                 <article class="entry" id={c.id} aria-labelledby={`${c.id}-title`}>
-                  <div class="entry-main">
-                    <h2 class="entry-title" id={`${c.id}-title`}>{d.title}</h2>
-                    <p class="entry-byline">
-                      <span class="entry-role">{d.role}</span>
-                      {d.org && <span class="entry-org">{d.org}</span>}
-                    </p>
-                    <div class="prose entry-prose">
-                      <Content />
-                      {d.image && (
-                        <figure>
-                          {d.image.src ? (
-                            <Image src={d.image.src} alt={d.image.alt} widths={[720, 1080, 1440]} sizes="(max-width: 960px) 100vw, 50vw" />
-                          ) : (
-                            <div class="stand-in" role="img" aria-label={d.image.alt}>Image</div>
-                          )}
-                          {d.image.caption && <figcaption>{d.image.caption}</figcaption>}
-                        </figure>
-                      )}
-                      {d.youtube && (
-                        <figure class="embed">
-                          {d.youtube.id ? (
-                            <iframe
-                              src={`https://www.youtube-nocookie.com/embed/${d.youtube.id}`}
-                              title={d.youtube.title}
-                              loading="lazy"
-                              allow="encrypted-media; picture-in-picture; fullscreen"
-                              allowfullscreen
-                            ></iframe>
-                          ) : (
-                            <div class="stand-in" role="img" aria-label={`Video: ${d.youtube.title}`}>
-                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L18.6 12Z" /></svg>
-                            </div>
-                          )}
-                          <figcaption>{d.youtube.title}</figcaption>
-                        </figure>
-                      )}
-                    </div>
-                  </div>
+                  {/* Front matter notes float level with the title; asides in the body float level with their own spot. */}
                   {notes && (
-                    <aside class="notes" aria-label={`Notes on ${d.title}`}>
+                    <aside class="aside notes" aria-label={`Notes on ${d.title}`}>
                       {d.note && (
                         <div>
                           <p class="notes-label">Note</p>
@@ -163,6 +126,42 @@ const { cv } = site;
                       )}
                     </aside>
                   )}
+                  <h2 class="entry-title" id={`${c.id}-title`}>{d.title}</h2>
+                  <p class="entry-byline">
+                    <span class="entry-role">{d.role}</span>
+                    {d.org && <span class="entry-org">{d.org}</span>}
+                  </p>
+                  <div class="prose entry-prose">
+                    <Content />
+                    {d.image && (
+                      <figure>
+                        {d.image.src ? (
+                          <Image src={d.image.src} alt={d.image.alt} widths={[720, 1080, 1440]} sizes="(max-width: 960px) 100vw, 50vw" />
+                        ) : (
+                          <div class="stand-in" role="img" aria-label={d.image.alt}>Image</div>
+                        )}
+                        {d.image.caption && <figcaption>{d.image.caption}</figcaption>}
+                      </figure>
+                    )}
+                    {d.youtube && (
+                      <figure class="embed">
+                        {d.youtube.id ? (
+                          <iframe
+                            src={`https://www.youtube-nocookie.com/embed/${d.youtube.id}`}
+                            title={d.youtube.title}
+                            loading="lazy"
+                            allow="encrypted-media; picture-in-picture; fullscreen"
+                            allowfullscreen
+                          ></iframe>
+                        ) : (
+                          <div class="stand-in" role="img" aria-label={`Video: ${d.youtube.title}`}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L18.6 12Z" /></svg>
+                          </div>
+                        )}
+                        <figcaption>{d.youtube.title}</figcaption>
+                      </figure>
+                    )}
+                  </div>
                 </article>
               );
             })}

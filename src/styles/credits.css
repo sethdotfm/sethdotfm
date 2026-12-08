@@ -45,7 +45,7 @@
 .tree {
   flex: 1;
   min-height: 0;
-  margin-top: 2rem;
+  margin-top: 1.5rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -111,16 +111,16 @@
   background: var(--forest);
 }
 
-/* The CV waits at the foot of the index, out of the way of the list. */
+/* The CV sits under the lockup, above the index, between hairlines. */
 .cv {
   flex: none;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.3rem;
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--rule);
+  margin-top: 1.75rem;
+  padding-block: 1rem 1.1rem;
+  border-block: 1px solid var(--rule);
   font-size: 0.9375rem;
 }
 .cv-label,
@@ -181,10 +181,13 @@
   outline: none;
 }
 
+/* The notes margin sits right of the text, reserved by padding; asides float into it level with
+   wherever they appear in the entry (Tufte-style sidenotes). flow-root keeps a long aside inside
+   its entry. */
 .entry {
-  display: grid;
-  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
-  column-gap: var(--gap);
+  --note-w: clamp(12rem, 20vw, 19rem);
+  display: flow-root;
+  padding-right: calc(var(--note-w) + var(--gap));
 }
 .entry + .entry {
   margin-top: clamp(3rem, 7vw, 5rem);
@@ -248,13 +251,42 @@
   fill: currentColor;
 }
 
-/* Seth's notes, quotes and references, level with the title behind a rule the height of the entry. */
+/* Seth's asides: the front matter group by the title, or `<aside class="aside">` blocks and
+   `<span class="aside">` runs in the write-up, beside the spot they sit at. A later aside that would
+   overlap an earlier one drops below it. */
+.aside {
+  float: right;
+  clear: right;
+  display: block;
+  width: var(--note-w);
+  margin: 0 calc(-1 * (var(--note-w) + var(--gap))) 1.25rem 0;
+  font-family: var(--serif);
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.55;
+  text-align: left;
+  hyphens: manual;
+  text-wrap: pretty;
+}
+.prose .aside {
+  margin-top: 0.3em;
+}
+.prose .aside > * {
+  margin: 0;
+}
+.prose .aside > * + * {
+  margin-top: 0.8em;
+}
+.prose .aside p {
+  text-align: left;
+  hyphens: manual;
+}
 .notes {
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
-  padding: 0.55rem 0 0 var(--gap);
-  border-left: 1px solid var(--rule);
+  padding-top: 0.15rem;
 }
 .notes-label {
   margin: 0 0 0.4rem;
@@ -306,12 +338,6 @@
   font-size: 0.75rem;
 }
 
-@media (max-width: 1200px) {
-  .entry {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  }
-}
-
 /* Phones and narrow windows: the index folds away and the CV sits in a bar under the lockup,
    like the blog's top bar. */
 @media (max-width: 960px) {
@@ -345,13 +371,23 @@
   .cv-updated {
     display: none;
   }
+  /* Asides fall into the text where they were written, between hairlines. */
   .entry {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    padding-right: 0;
   }
+  .aside,
+  .prose .aside {
+    float: none;
+    width: auto;
+    margin: 1.25rem 0;
+    padding: 0.9rem 0;
+    border-block: 1px solid var(--rule);
+  }
+  /* The front matter group comes first in the markup to float by the title; here it closes the entry. */
   .notes {
-    margin-top: 1.75rem;
-    padding: 1.25rem 0 0;
-    border-left: 0;
-    border-top: 1px solid var(--rule);
+    order: 1;
+    margin-bottom: 0;
   }
 }

@@ -13,4 +13,4 @@ links:
     label: PLACEHOLDER LinkedIn article
 ---
 
-An extended reality broadcast and cinema space in the greater Seattle area. PLACEHOLDER: a paragraph on what the room does and what Seth runs there.
+An extended reality broadcast and cinema space in the greater Seattle area. PLACEHOLDER: a paragraph on what the room does and what Seth runs there. It runs long enough to show an aside tied to the middle of a paragraph. <span class="aside">PLACEHOLDER inline aside, tied to this sentence rather than the top of the entry.</span> The paragraph carries on after the aside, and the aside stays level with the line it was written on.

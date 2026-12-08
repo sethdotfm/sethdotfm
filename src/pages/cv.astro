@@ -1,0 +1,136 @@
+---
+import '../styles/global.css';
+import '../styles/fx.css';
+import '../styles/cv.css';
+import SMark from '../components/SMark.astro';
+import { site } from '../content/site';
+import { cv } from '../content/cv';
+import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
+import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
+
+const { contact } = cv;
+const range = (a: { start: string; end: string }) => `${a.start} – ${a.end}`;
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: cv.name,
+  jobTitle: cv.headline,
+  email: contact.email,
+  address: { '@type': 'PostalAddress', addressLocality: contact.location },
+  sameAs: [contact.linkedinHref],
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`CV · ${site.name}`}</title>
+    <meta name="description" content={`${site.name}'s curriculum vitae.`} />
+    <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#F0F2EF" data-light="#F0F2EF" data-dark="#111311" />
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
+    <script is:inline>
+      // Same as BlogPage.astro: before first paint, so a dark system setting never flashes paper.
+      (() => {
+        const dark = matchMedia('(prefers-color-scheme: dark)');
+        const meta = document.querySelector('meta[name="theme-color"]');
+        const set = () => {
+          document.documentElement.classList.toggle('fx-dark', dark.matches);
+          meta.content = dark.matches ? meta.dataset.dark : meta.dataset.light;
+        };
+        set();
+        dark.addEventListener('change', set);
+      })();
+    </script>
+  </head>
+  <body class="cv-page">
+    <nav class="cv-bar" aria-label="Site">
+      <a class="cv-lockup" href="/">
+        <SMark fit="tight" />
+        <span>{site.name}</span>
+      </a>
+      <div class="cv-bar-links">
+        <a class="quiet" href="/credits">Credits</a>
+        {site.cv.download && <a href={site.cv.download} download>Download PDF</a>}
+      </div>
+    </nav>
+
+    <main class="cv-doc">
+      <header class="cv-head">
+        <h1>{cv.name}</h1>
+        <p class="cv-headline">{cv.headline}</p>
+        <ul class="cv-contact">
+          <li><span class="cv-label">Email</span> <a href={contact.emailHref}>{contact.email}</a></li>
+          <li><span class="cv-label">Phone</span> {contact.phone}</li>
+          <li><span class="cv-label">Location</span> {contact.location}</li>
+          <li><span class="cv-label">LinkedIn</span> <a href={contact.linkedinHref}>{contact.linkedin}</a></li>
+        </ul>
+      </header>
+
+      <section aria-labelledby="summary">
+        <h2 id="summary">Summary</h2>
+        <p>{cv.summary}</p>
+      </section>
+
+      <section aria-labelledby="experience">
+        <h2 id="experience">Experience</h2>
+        {cv.experience.map((r) => (
+          <article class="entry">
+            <div class="entry-head">
+              <h3>{r.title}</h3>
+              <p class="dates">{range(r)}</p>
+            </div>
+            <p class="meta">{r.company}, {r.location}</p>
+            <ul>{r.bullets.map((b) => <li>{b}</li>)}</ul>
+          </article>
+        ))}
+      </section>
+
+      <section aria-labelledby="skills">
+        <h2 id="skills">Skills</h2>
+        <ul class="skills">
+          {cv.skills.map((s) => <li><span class="skill-group">{s.group}:</span> {s.items.join(', ')}</li>)}
+        </ul>
+      </section>
+
+      {cv.projects.length > 0 && (
+        <section aria-labelledby="projects">
+          <h2 id="projects">Selected Projects</h2>
+          {cv.projects.map((p) => (
+            <article class="entry">
+              <h3>{p.name}</h3>
+              <p>{p.description}</p>
+              {p.href && <p class="meta"><a class="quiet" href={p.href}>{p.href}</a></p>}
+            </article>
+          ))}
+          <p class="more">More at <a class="quiet" href="/credits">seth.fm/credits</a>.</p>
+        </section>
+      )}
+
+      <section aria-labelledby="education">
+        <h2 id="education">Education</h2>
+        {cv.education.map((e) => (
+          <article class="entry">
+            <div class="entry-head">
+              <h3>{e.degree}</h3>
+              <p class="dates">{range(e)}</p>
+            </div>
+            <p class="meta">{e.school}, {e.location}</p>
+          </article>
+        ))}
+      </section>
+
+      {cv.certifications.length > 0 && (
+        <section aria-labelledby="certifications">
+          <h2 id="certifications">Certifications</h2>
+          <ul>{cv.certifications.map((c) => <li>{c}</li>)}</ul>
+        </section>
+      )}
+    </main>
+  </body>
+</html>

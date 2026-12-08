@@ -15,8 +15,8 @@ export const site = {
     link('make AI technology safe for showtime', undefined, { quiet: true }),
     '.',
   ] as Part[],
-  // PLACEHOLDER: no CV file exists yet. Put the PDF in public/ and set both hrefs; `updated` shows under them.
-  cv: { view: undefined, download: undefined, updated: undefined } as { view?: string; download?: string; updated?: string },
+  // PLACEHOLDER: the CV content in cv.ts is not real yet. `npm run cv:pdf` writes the PDF; `updated` shows under the links.
+  cv: { view: '/cv', download: '/seth-williams-cv.pdf', updated: undefined } as { view?: string; download?: string; updated?: string },
   pages: [{ text: 'Blog', href: '/blog' }] as { text: string; href: string }[],
   // `label` is the accessible name of the icon.
   contacts: [

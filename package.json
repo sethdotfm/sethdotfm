@@ -9,6 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "wordmark": "node scripts/build-wordmark.mjs",
+    "cv:pdf": "node scripts/build-cv-pdf.mjs",
     "orbit-fonts": "node scripts/build-orbit-fonts.mjs",
     "align": "python3 scripts/align.py",
     "setup:align": "sh scripts/setup-align.sh"
