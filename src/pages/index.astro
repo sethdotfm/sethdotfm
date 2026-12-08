@@ -38,11 +38,14 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         ]).then(show, show);
         // Arriving by a page morph (page-transition.css): the new snapshot is taken at the first
         // frame, so the text can't wait for fonts (the blog loaded them) and the S can't start
-        // unwritten. The weight starts at the blog mark's 400 and the intro tween runs from there.
+        // unwritten. The weight starts at the inner pages' mark weight, 400, and the intro tween waits
+        // for the morph to end, since the new snapshot is live and would change weight mid-flight.
         addEventListener('pagereveal', (e) => {
           if (!e.viewTransition) return;
           show();
-          root.classList.add('arrived');
+          root.classList.add('arrived', 'morphing');
+          const done = () => root.classList.remove('morphing');
+          e.viewTransition.finished.then(done, done);
           const input = document.getElementById('weight');
           if (!input) return;
           input.value = '400';
@@ -174,13 +177,15 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
 
       const to = Number(input.dataset.target ?? input.value);
       sync();
-      // The weight intro waits for the fonts, so it plays when the text is visible.
-      const fontsShown = new Promise<void>((resolve) => {
-        const shown = () => !root.classList.contains('fonts-pending');
+      // The weight intro waits for the fonts, so it plays when the text is visible, and for an
+      // arriving page morph to end (head script). pagereveal fires before the first frame's
+      // callbacks, so after one frame `morphing` is set if the page arrived by a morph.
+      const fontsShown = new Promise<void>((resolve) => requestAnimationFrame(() => {
+        const shown = () => !root.classList.contains('fonts-pending') && !root.classList.contains('morphing');
         if (shown()) return resolve();
         const watch = new MutationObserver(() => shown() && (watch.disconnect(), resolve()));
         watch.observe(root, { attributes: true, attributeFilter: ['class'] });
-      });
+      }));
       let touched = false;
       stopIntro = () => (touched = true);
       // Read the start late: a page morph's arrival (head script) may have moved it.

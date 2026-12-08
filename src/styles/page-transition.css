@@ -56,7 +56,9 @@ html:not([data-turn])::view-transition-new(name) {
   width: auto;
 }
 /* Snapshots are bitmaps, so an inner page's small S and name blur when scaled up. The landing page's
-   large, sharp snapshot carries most of the flight in both directions. */
+   large, sharp snapshot carries the flight out to an inner page until its middle, where the motion is
+   fastest: the two pages draw the name at different weights and optical sizes, and a crossfade
+   near the end, where the motion is slowest, reads as the font changing. */
 html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition-old(mark),
 html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition-old(name) {
   animation: page-hand-off var(--page-time) linear both;
@@ -109,18 +111,20 @@ html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-new(root) 
 
 @keyframes page-hand-off {
   0%,
-  65% {
+  30% {
     opacity: 1;
   }
+  60%,
   100% {
     opacity: 0;
   }
 }
 @keyframes page-take-over {
   0%,
-  55% {
+  25% {
     opacity: 0;
   }
+  55%,
   100% {
     opacity: 1;
   }
