@@ -23,7 +23,10 @@ export const site = {
     download?: string;
     updated?: string;
   },
-  pages: [{ text: 'Blog', href: '/blog' }] as { text: string; href: string }[],
+  pages: [
+    { text: 'Blog', href: '/blog' },
+    { text: 'Credits', href: '/credits' },
+  ] as { text: string; href: string }[],
   // `label` is the accessible name of the icon.
   contacts: [
     // Keep email first.
