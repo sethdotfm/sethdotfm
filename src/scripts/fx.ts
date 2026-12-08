@@ -4,6 +4,7 @@ import type { Effect } from './effect';
 import { effects, type EffectKey } from './effect-list';
 import { EASE_OUT, still } from './motion';
 import { orbit } from './orbit';
+import { pixel } from './pixel';
 import { runes } from './runes';
 import { scatter } from './scatter';
 
@@ -11,7 +12,7 @@ const root = document.documentElement;
 const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 
 const behaviors: Partial<Record<EffectKey, Effect>> = {
-  pixel: { snapColors: true },
+  pixel,
   runes,
   scatter,
   orbit,

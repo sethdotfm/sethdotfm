@@ -11,9 +11,6 @@ html {
 
 /* Firefox draws SVG filters on the CPU. With the S's smoothing filter below it, the first frame
    stops for hundreds of ms. The pixel cells hide the rounded cusps, so the S drops its filter. */
-.fx-pixel .fx-target {
-  filter: url(#fx-pixel);
-}
 .fx-pixel .specimen-mark g {
   filter: none;
 }
@@ -177,6 +174,13 @@ html.fx-dark {
 .fx-scatter .fx-ch {
   display: inline-block;
   will-change: transform;
+}
+/* Without these a drag scrolls, then the browser cancels the pointer and the letters stop. */
+.fx-scatter main {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .fx-scatter .fx-ch {
