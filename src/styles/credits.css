@@ -625,13 +625,14 @@
   background: #000;
 }
 
-/* Clamped on /credits by the script, so without it every write-up shows in full. clip-path, not
-   overflow, so body asides still reach the notes margin. */
+/* Clamped on /credits by the script, so without it every write-up shows in full. Clipping only y
+   lets body asides still reach the notes margin, and clipped overflow adds no page height. */
 .entry-prose.is-clamped {
   --clamp: 22rem;
   position: relative;
   max-height: var(--clamp);
-  clip-path: inset(0 -100vw 0 -100vw);
+  overflow-x: visible;
+  overflow-y: clip;
 }
 .entry-prose.is-clamped::after {
   content: '';

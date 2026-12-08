@@ -13,7 +13,6 @@ export function initCredits() {
   const glide = createGlide(reduce);
   // Loops autoplay in the markup so they run without this script; reduced motion holds them on the poster.
   if (reduce.matches) for (const v of document.querySelectorAll<HTMLVideoElement>('video.loop')) v.pause();
-  clampEntries(reduce);
   const items = new Map(
     [...document.querySelectorAll<HTMLAnchorElement>('.tree-item')].map((a) => [a.dataset.id!, a]),
   );
@@ -66,6 +65,7 @@ export function initCredits() {
   };
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue);
+  clampEntries(reduce, queue);
   update();
 
   // Under 960px the rail is a sticky bar across the top (credits.css), so jumps land below it.
@@ -194,7 +194,7 @@ export function initCredits() {
 const CLAMP_SLACK = 1.4;
 
 /** Long write-ups on /credits start clamped (`--clamp` in credits.css) behind a Continue reading button. */
-function clampEntries(reduce: MediaQueryList) {
+function clampEntries(reduce: MediaQueryList, onOpen: () => void) {
   for (const prose of document.querySelectorAll<HTMLElement>('.entry:not(.entry-page) .entry-prose')) {
     prose.classList.add('is-clamped');
     const clamp = parseFloat(getComputedStyle(prose).maxHeight);
@@ -215,6 +215,7 @@ function clampEntries(reduce: MediaQueryList) {
         button.remove();
         prose.tabIndex = -1;
         prose.focus({ preventScroll: true });
+        onOpen();
       };
       if (reduce.matches) return open();
       prose.classList.add('is-opening');
