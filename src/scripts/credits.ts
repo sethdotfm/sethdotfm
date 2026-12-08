@@ -105,7 +105,8 @@ export function initCredits() {
   };
   toggle?.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
 
-  document.querySelector('.tree')?.addEventListener('click', (e) => {
+  // The index, venue links and show lists all glide.
+  document.querySelector('.credits')?.addEventListener('click', (e) => {
     const me = e as MouseEvent;
     const a = (me.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
     if (!a || me.button !== 0 || me.metaKey || me.ctrlKey || me.shiftKey || me.altKey) return;

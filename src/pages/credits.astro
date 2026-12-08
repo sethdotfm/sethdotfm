@@ -8,16 +8,26 @@ import { Image } from 'astro:assets';
 import { render } from 'astro:content';
 import SMark from '../components/SMark.astro';
 import { site } from '../content/site';
-import { byYear, getCredits, linkLabel } from '../lib/credits';
+import { byYear, getCredits, linkLabel, since, type Credit } from '../lib/credits';
 import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
 import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 
+const all = await getCredits();
+const byId = new Map(all.map((c) => [c.id, c]));
+const ongoing = all.filter((c) => c.data.ongoing);
+const groups: { id: string; label: string; items: Credit[] }[] = [
+  ...(ongoing.length ? [{ id: 'ongoing', label: 'Ongoing', items: ongoing }] : []),
+  ...byYear(all.filter((c) => !c.data.ongoing)).map(({ year, items }) => ({ id: String(year), label: String(year), items })),
+];
 const years = await Promise.all(
-  byYear(await getCredits()).map(async ({ year, items }) => ({
-    year,
-    items: await Promise.all(items.map(async (c) => ({ c, Content: (await render(c)).Content }))),
+  groups.map(async (g) => ({
+    ...g,
+    items: await Promise.all(items(g.items)),
   })),
 );
+function items(cs: Credit[]) {
+  return cs.map(async (c) => ({ c, Content: (await render(c)).Content, shows: all.filter((s) => s.data.venue === c.id) }));
+}
 const { cv } = site;
 ---
 <!doctype html>
@@ -65,9 +75,9 @@ const { cv } = site;
         <button class="tree-toggle" type="button" aria-expanded="false" aria-controls="credits-index">Index</button>
         <nav class="tree" id="credits-index" aria-label="Credits by year">
           <ol>
-            {years.map(({ year, items }) => (
+            {years.map(({ id, label, items }) => (
               <li class="tree-folder">
-                <a class="tree-year" href={`#${year}`} data-year={year}>{year}</a>
+                <a class="tree-year" href={`#${id}`} data-year={id}>{label}</a>
                 <ol>
                   {items.map(({ c }) => (
                     <li>
@@ -91,12 +101,13 @@ const { cv } = site;
           <p class="flow-dek">Projects I've worked on and can talk about.</p>
         </header>
         {years.length === 0 && <p class="empty">No credits yet.</p>}
-        {years.map(({ year, items }) => (
-          <section class="year" id={String(year)} aria-label={String(year)}>
-            <p class="year-label" aria-hidden="true">{year}</p>
-            {items.map(({ c, Content }) => {
+        {years.map(({ id, label, items }) => (
+          <section class="year" id={id} aria-label={label}>
+            <p class="year-label" aria-hidden="true">{label}</p>
+            {items.map(({ c, Content, shows }) => {
               const d = c.data;
-              const notes = d.note || d.quote || d.links.length > 0;
+              const venue = d.venue ? byId.get(d.venue) : undefined;
+              const notes = d.note || d.quote || d.links.length > 0 || shows.length > 0;
               return (
                 <article class="entry" id={c.id} aria-labelledby={`${c.id}-title`}>
                   {/* Front matter notes float level with the title; asides in the body float level with their own spot. */}
@@ -113,6 +124,19 @@ const { cv } = site;
                           <p>{d.quote.text}</p>
                           <footer>{d.quote.who}</footer>
                         </blockquote>
+                      )}
+                      {shows.length > 0 && (
+                        <div>
+                          <p class="notes-label">Shows here</p>
+                          <ul class="refs">
+                            {shows.map((s) => (
+                              <li>
+                                <span class="ref-kind">{s.data.date.getUTCFullYear()}</span>
+                                <a class="quiet" href={`#${s.id}`}>{s.data.title}</a>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
                       )}
                       {d.links.length > 0 && (
                         <div>
@@ -132,7 +156,13 @@ const { cv } = site;
                   <h2 class="entry-title" id={`${c.id}-title`}>{d.title}</h2>
                   <p class="entry-byline">
                     <span class="entry-role">{d.role}</span>
-                    {d.org && <span class="entry-org">{d.org}</span>}
+                    {venue ? (
+                      <a class="entry-org quiet" href={`#${venue.id}`}>{venue.data.title}</a>
+                    ) : (
+                      d.venue && <span class="entry-org">{d.venue}</span>
+                    )}
+                    {d.org && <span class="entry-org">{venue || d.venue ? `for ${d.org}` : d.org}</span>}
+                    {d.ongoing && <span class="entry-org">{since(d.date)}</span>}
                   </p>
                   <div class="prose entry-prose">
                     <Content />

@@ -26,10 +26,14 @@ const credits = defineCollection({
     z.object({
       title: z.string(),
       role: z.string(),
-      // Who it was for or where it ran.
+      // Who it was for.
       org: z.string().optional(),
-      // Sorts the page, newest first; the page shows only the year.
+      // Where it ran: another credit's id (an Ongoing venue, which then lists this credit) or plain text.
+      venue: z.string().optional(),
+      // Sorts the page, newest first; the page shows only the year. For an ongoing credit, its start.
       date: z.coerce.date(),
+      // Long-running work (a studio, a lab) pins to the Ongoing section above the years.
+      ongoing: z.boolean().default(false),
       // The src is a file next to the entry. Without one the page draws a labeled stand-in.
       image: z.object({ src: image().optional(), alt: z.string(), caption: z.string().optional() }).optional(),
       // A YouTube video id. Without one the page draws a labeled stand-in.

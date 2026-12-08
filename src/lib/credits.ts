@@ -7,6 +7,9 @@ export async function getCredits(): Promise<Credit[]> {
   return credits.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 }
 
+/** "Since Nov 2025" for an ongoing credit's start. */
+export const since = (d: Date) => `Since ${d.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}`;
+
 /** Credits grouped by year, newest first: the sections of the page and the folders of the index. */
 export function byYear(credits: Credit[]) {
   const years = new Map<number, Credit[]>();
