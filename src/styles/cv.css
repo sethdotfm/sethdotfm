@@ -141,6 +141,11 @@
   .cv-bar {
     flex-wrap: wrap;
   }
+  .cv-bar-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 /* Ink on white at US Letter, whatever the system theme. Links keep their text (URLs are written out in the

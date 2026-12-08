@@ -60,7 +60,8 @@ const { cv } = site;
           <a class="quiet" href={cv.download} download>Download PDF</a>
           {cv.updated && <p class="cv-updated">Updated {cv.updated}</p>}
         </div>
-        <nav class="tree" aria-label="Credits by year">
+        <button class="tree-toggle" type="button" aria-expanded="false" aria-controls="credits-index">Index</button>
+        <nav class="tree" id="credits-index" aria-label="Credits by year">
           <ol>
             {years.map(({ year, items }) => (
               <li class="tree-folder">

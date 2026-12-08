@@ -86,7 +86,11 @@
   line-height: 1.35;
   white-space: normal;
   text-decoration: none;
-  transition: color 340ms var(--ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .credits a.tree-item {
+    transition: color 340ms var(--ease-out);
+  }
 }
 .credits a.tree-item:hover,
 .credits a.tree-item[aria-current] {
@@ -95,8 +99,7 @@
 .tree-item:focus-visible {
   outline-offset: 0;
 }
-/* script/credits.ts sets --p from 0 to 1 as the entry is read. Read entries keep a stone line;
-   the one being read is forest. */
+/* --p (0 to 1) comes from src/scripts/credits.ts. */
 .tree-progress {
   position: absolute;
   top: 0;
@@ -134,6 +137,9 @@
 }
 .cv-updated {
   margin-top: 0.3rem;
+}
+.tree-toggle {
+  display: none;
 }
 
 .flow {
@@ -346,32 +352,79 @@
   .credits {
     display: block;
   }
+  /* A sticky bar: the lockup and a toggle for a panel with the CV links and the index. */
   .rail {
-    position: static;
+    position: sticky;
+    z-index: 2;
     height: auto;
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1rem 0 0.9rem;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 0.5rem var(--gutter);
     border-right: 0;
     border-bottom: 1px solid var(--rule);
+    background: var(--paper);
   }
-  .tree {
+  .tree-toggle {
+    grid-area: 1 / 2;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0 0 1rem;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9375rem;
+    text-decoration: underline 1px dotted var(--stone);
+    text-underline-offset: 0.22em;
+    cursor: pointer;
+  }
+  .rail:not(.is-open) .cv,
+  .rail:not(.is-open) .tree {
     display: none;
+  }
+  .cv,
+  .tree {
+    grid-column: 1 / -1;
   }
   .cv {
     flex-direction: row;
-    align-items: baseline;
-    gap: 1rem;
-    margin: 0;
+    gap: 1.5rem;
+    margin: 0.5rem 0 0;
     padding: 0;
-    border: 0;
+    border-bottom: 0;
   }
   .cv-label,
   .cv-updated {
     display: none;
+  }
+  .credits .cv a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .tree {
+    max-height: calc(100svh - 9rem);
+    margin: 0;
+    padding-block: 0.5rem 1rem;
+    border-top: 1px solid var(--rule);
+  }
+  .tree-folder + .tree-folder {
+    margin-top: 0.5rem;
+  }
+  .credits a.tree-year,
+  .credits a.tree-item {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 0;
+  }
+  /* Native hash jumps clear the bar; the script measures it for its own. */
+  .year,
+  .entry {
+    scroll-margin-top: 5rem;
   }
   /* Asides fall into the text where they were written, between hairlines. */
   .entry {
