@@ -4,6 +4,7 @@ import type { Effect } from './effect';
 import { effects, type EffectKey } from './effect-list';
 import { EASE_OUT, still } from './motion';
 import { orbit } from './orbit';
+import { pixel } from './pixel';
 import { runes } from './runes';
 import { scatter } from './scatter';
 
@@ -11,14 +12,14 @@ const root = document.documentElement;
 const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 
 const behaviors: Partial<Record<EffectKey, Effect>> = {
-  pixel: { snapColors: true },
+  pixel,
   runes,
   scatter,
   orbit,
 };
 
-// Firefox filters the pixel blocks again on each frame of a color fade. Near the pixel stop, the old
-// background fades out on a separate layer, and the colors below it change immediately.
+// pixel.ts samples the colors once, so they must be final when it draws. Near the pixel stop, the
+// old background fades out on a separate layer, and the colors below it change immediately.
 const switchUnderLayer = (swap: () => void) => {
   const from = getComputedStyle(root).backgroundColor;
   root.classList.add('fx-snap');

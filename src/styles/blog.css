@@ -54,8 +54,12 @@ body.blog-page {
   color: var(--forest);
 }
 .masthead-mark .s-mark {
-  height: 2.75rem;
+  /* The specimen box, which pads the tight box by 28 units a side, so the S matches the landing
+     page's mark through the page morph (page-transition.css). The margins keep the tight footprint. */
+  --tight-h: 2.75rem;
+  height: calc(var(--tight-h) * 374 / 318);
   width: auto;
+  margin: calc(var(--tight-h) * -28 / 318);
 }
 .masthead-title {
   margin: 0;
@@ -159,6 +163,50 @@ body.blog-page {
   .search input {
     transition: none !important;
   }
+}
+/* The pills, the list and its empty note: the column between masthead and search, and the
+   drop-down under the bar on phones. */
+.results {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Filters, not links, so they break the square-corner rule on purpose (DESIGN.md, Tag filter pills). */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+.pill {
+  min-height: 1.75rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: none;
+  color: var(--stone);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    color 340ms var(--ease-out),
+    border-color 340ms var(--ease-out);
+}
+.pill:focus-visible {
+  outline-offset: 2px;
+}
+.pill:hover {
+  color: var(--ink);
+  border-color: var(--stone);
+}
+.pill[aria-pressed='true'] {
+  color: var(--forest);
+  border-color: var(--forest);
+}
+.pills + .cards {
+  margin-top: 1rem;
 }
 .cards {
   flex: 1;
@@ -299,7 +347,8 @@ html:not(.paged) .post + .post {
   margin-top: clamp(3rem, 8vw, 6rem);
   border-top: 1px solid var(--rule);
 }
-/* Turning posts (blog.ts, go). Only the feed moves; the sidebar swaps its current row in place.
+/* Turning posts (blog.ts, go). Scoped to data-turn so page-to-page navigations (page-transition.css)
+   don't pick these up. Only the feed moves; the sidebar swaps its current row in place.
    --dir is 1 toward older posts and -1 toward newer ones. */
 html[data-turn='next'] {
   --dir: 1;
@@ -312,13 +361,13 @@ html[data-turn='prev'] {
 html[data-turn] .prose iframe {
   visibility: hidden;
 }
-::view-transition-group(feed) {
+html[data-turn]::view-transition-group(feed) {
   animation: none;
 }
 /* Both posts move one screen together on one curve, like a page scroll: no fade. The new
    post is painted over the old on paper, so the old one's off-screen part can't show through. */
-::view-transition-old(feed),
-::view-transition-new(feed) {
+html[data-turn]::view-transition-old(feed),
+html[data-turn]::view-transition-new(feed) {
   mix-blend-mode: normal;
   animation-duration: 760ms;
   animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
@@ -329,24 +378,24 @@ html[data-turn-quick]::view-transition-old(feed),
 html[data-turn-quick]::view-transition-new(feed) {
   animation-duration: 380ms;
 }
-::view-transition-old(feed) {
+html[data-turn]::view-transition-old(feed) {
   animation-name: turn-out;
 }
 /* The new post lands at its top, so only its first screen (and the previous turn above it)
    travels; the rest would cover the old post on a turn toward newer posts. */
-::view-transition-new(feed) {
+html[data-turn]::view-transition-new(feed) {
   animation-name: turn-in;
   background: var(--paper);
   clip-path: inset(-8rem 0 calc(100% - 100vh) 0);
 }
-::view-transition-group(side) {
+html[data-turn]::view-transition-group(side) {
   z-index: 1;
   animation: none;
 }
-::view-transition-old(root),
-::view-transition-new(root),
-::view-transition-old(side),
-::view-transition-new(side) {
+html[data-turn]::view-transition-old(root),
+html[data-turn]::view-transition-new(root),
+html[data-turn]::view-transition-old(side),
+html[data-turn]::view-transition-new(side) {
   animation-duration: 320ms;
 }
 /* --turn-from is the scroll offset when the turn began (blog.ts, go). */
@@ -582,23 +631,30 @@ html[data-turn-quick]::view-transition-new(feed) {
     border-bottom-color: transparent !important;
   }
   /* On phones the list opens under the search field while it is in use. */
-  .cards,
-  .empty {
+  .results {
     position: absolute;
     top: 100%;
     left: calc(-1 * var(--gutter));
     right: calc(-1 * var(--gutter));
     max-height: 60svh;
-    margin: 0;
     padding: 0 var(--gutter);
     background: var(--paper);
     border-bottom: 1px solid var(--rule);
   }
+  .pills {
+    margin-top: 1rem;
+  }
+  .cards {
+    margin: 0;
+  }
+  .pills + .cards {
+    margin-top: 1rem;
+  }
   .empty {
     padding-block: 1rem;
   }
-  .side:not(.open) .cards,
-  .side:not(.open) .empty {
+  .results:not(:has(.pills, .cards > li:not([hidden]), .empty:not([hidden]))),
+  .side:not(.open) .results {
     display: none;
   }
   /* The feed is its own stacking context (view-transition-name), so it, not the turn, must
