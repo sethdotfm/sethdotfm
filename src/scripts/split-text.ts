@@ -1,5 +1,5 @@
 // Text only. The links stay real links, because only their text nodes are split.
-export const textTargets = () => [...document.querySelectorAll<HTMLElement>('.name, .lede, .contact-value, .foot-link')];
+export const textTargets = () => [...document.querySelectorAll<HTMLElement>('.name, .lede, .pages, .contact-value')];
 
 const textNodes = (el: HTMLElement) => {
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);

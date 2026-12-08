@@ -176,7 +176,7 @@ html.fx-dark {
   will-change: transform;
 }
 /* Without these a drag scrolls, then the browser cancels the pointer and the letters stop. */
-.fx-scatter :is(main, .foot) {
+.fx-scatter main {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -206,14 +206,14 @@ html.fx-dark {
 .fx-orbit-ready [data-orbit-z]:has(:focus-visible) {
   opacity: 1;
 }
-.fx-orbit :is(main, .foot) {
+.fx-orbit main {
   cursor: grab;
   touch-action: none;
   user-select: none;
 }
-.fx-orbit-dragging :is(main, .foot) {
+.fx-orbit-dragging main {
   cursor: grabbing;
 }
-.fx-orbit-link :is(main, .foot) {
+.fx-orbit-link main {
   cursor: pointer;
 }
