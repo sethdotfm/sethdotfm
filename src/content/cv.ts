@@ -16,8 +16,8 @@ export const cv = {
   contact: {
     email: email.value,
     emailHref: email.href,
-    // PLACEHOLDER: not a real number.
-    phone: '(555) 555-0100',
+    // No phone number: the repo and the site are public, so bots would scrape it. Application
+    // copies with a phone come from a separate private tool.
     location: 'Greater Seattle area',
     linkedin: linkedin.value,
     linkedinHref: linkedin.href,
