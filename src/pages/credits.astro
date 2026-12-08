@@ -2,7 +2,7 @@
 import CreditsShell from '../components/CreditsShell.astro';
 import CreditEntry from '../components/CreditEntry.astro';
 import { site } from '../content/site';
-import { byYear, getCredits, relatedCount, showsAt, since } from '../lib/credits';
+import { byYear, getCredits, relatedCount, relatedTo, since } from '../lib/credits';
 
 const all = await getCredits();
 const byId = new Map(all.map((c) => [c.id, c]));
@@ -54,7 +54,7 @@ const { cv } = site;
         <p class="ongoing-label" id="ongoing-label">Ongoing</p>
         <ul class="cards">
           {ongoing.map((c) => {
-            const shows = relatedCount(showsAt(all, c.id).length);
+            const related = relatedCount(relatedTo(all, c.id).length);
             return (
               <li>
                 <a class="card" href={`/credits/${c.id}`}>
@@ -63,7 +63,7 @@ const { cv } = site;
                   {c.data.summary && <span class="card-summary">{c.data.summary}</span>}
                   <span class="card-meta">
                     <span>{since(c.data.date)}</span>
-                    {shows && <span>{shows}</span>}
+                    {related && <span>{related}</span>}
                   </span>
                 </a>
               </li>

@@ -285,14 +285,14 @@
 .year,
 .entry,
 .entry-prose h2,
-.shows-title {
+.related-title {
   scroll-margin-top: 1.5rem;
 }
 /* Jumps focus their target for assistive tech; the eased scroll already shows where it went. */
 .year:focus,
 .entry:focus,
 .entry-prose h2:focus,
-.shows-title:focus {
+.related-title:focus {
   outline: none;
 }
 
@@ -365,11 +365,11 @@
 .entry-page .entry-prose {
   margin-top: 2rem;
 }
-.shows {
+.related {
   max-width: 43rem;
   margin-top: clamp(3rem, 7vw, 5rem);
 }
-.shows-title {
+.related-title {
   margin: 0 0 1rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--rule);
@@ -578,7 +578,7 @@
   .year,
   .entry,
   .entry-prose h2,
-  .shows-title {
+  .related-title {
     scroll-margin-top: 5rem;
   }
   /* Asides fall into the text where they were written, between hairlines. */

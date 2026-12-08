@@ -5,20 +5,20 @@ import { render } from 'astro:content';
 import CreditsShell from '../../components/CreditsShell.astro';
 import CreditEntry from '../../components/CreditEntry.astro';
 import { site } from '../../content/site';
-import { getCredits, showsAt, type Credit } from '../../lib/credits';
+import { getCredits, relatedTo, type Credit } from '../../lib/credits';
 
 export const getStaticPaths = (async () => {
   const all = await getCredits();
   return all
     .filter((c) => c.data.ongoing)
-    .map((c) => ({ params: { id: c.id }, props: { c, shows: showsAt(all, c.id) } }));
+    .map((c) => ({ params: { id: c.id }, props: { c, related: relatedTo(all, c.id) } }));
 }) satisfies GetStaticPaths;
 
-const { c, shows } = Astro.props as { c: Credit; shows: Credit[] };
+const { c, related } = Astro.props as { c: Credit; related: Credit[] };
 const { headings } = await render(c);
 const sections = [
   ...headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, text: h.text })),
-  ...(shows.length ? [{ id: 'related-credits', text: 'Related credits' }] : []),
+  ...(related.length ? [{ id: 'related-credits', text: 'Related credits' }] : []),
 ];
 ---
 <CreditsShell
@@ -48,11 +48,11 @@ const sections = [
   </Fragment>
 
   <CreditEntry c={c} page />
-  {shows.length > 0 && (
-    <section class="shows" aria-labelledby="related-credits">
-      <h2 class="shows-title" id="related-credits">Related credits</h2>
+  {related.length > 0 && (
+    <section class="related" aria-labelledby="related-credits">
+      <h2 class="related-title" id="related-credits">Related credits</h2>
       <ul class="refs">
-        {shows.map((s) => (
+        {related.map((s) => (
           <li>
             <span class="ref-kind">{s.data.date.getUTCFullYear()}</span>
             <a class="quiet" href={`/credits#${s.id}`}>{s.data.title}</a>
