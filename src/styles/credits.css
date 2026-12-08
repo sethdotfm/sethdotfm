@@ -374,6 +374,12 @@
   font-size: inherit;
   line-height: inherit;
 }
+@media (min-width: 40rem) {
+  .prose.entry-prose > p:first-child {
+    text-align: justify;
+    hyphens: auto;
+  }
+}
 .prose.entry-prose > p:first-child + * {
   margin-top: 1.1em;
 }
