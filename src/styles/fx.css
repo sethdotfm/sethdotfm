@@ -18,6 +18,10 @@ html {
 html.fx-snap {
   transition: none;
 }
+/* Each frame of a transform under the pixel filter runs the filter again, about a second a frame on a phone. */
+.fx-pixel .fx-target {
+  transition: none;
+}
 .fx-fade {
   position: fixed;
   inset: 0;
