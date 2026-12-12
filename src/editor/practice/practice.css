@@ -1,0 +1,176 @@
+/* Vim practice: the editor's columns minus the preview. Levels list like the file list, the goal and
+   score in the tools column. Targets take the note signal, overruns the caution one. */
+
+body.ed.pr {
+  --tools: 23rem;
+  grid-template-columns: var(--files) minmax(0, 1fr) var(--tools);
+}
+@media (max-width: 1279px) {
+  body.ed.pr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pr[data-pane='write'] .ed-write {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 759px) {
+  body.ed.pr[data-pane='write'] {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}
+
+/* Levels */
+.pr-section {
+  padding: 1.1rem 1.25rem 0.4rem;
+  border-bottom: 1px solid var(--rule);
+  color: var(--stone);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pr-levels button {
+  padding-block: 0.7rem;
+}
+.pr-levels .ed-list-title {
+  font-size: 1rem;
+}
+.pr-levels .ed-list-meta {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pr-levels button:disabled {
+  cursor: default;
+}
+.pr-levels button:disabled :is(.ed-list-title, .ed-list-meta) {
+  color: var(--stone);
+  opacity: 0.6;
+}
+.pr-levels button:disabled:hover {
+  background: none;
+}
+.pr-stars {
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+.pr-levels .ed-status.pr-stars {
+  color: var(--ink);
+  font-weight: 400;
+  text-transform: none;
+}
+
+/* The target spot under the cursor's path. */
+.ed-source .pr-spot {
+  border-radius: 2px;
+  background: color-mix(in oklch, var(--note) 38%, transparent);
+  text-decoration: underline 2px var(--note);
+  text-underline-offset: 0.2em;
+}
+.ed-source .pr-gap {
+  display: inline-block;
+  width: 0.6ch;
+  height: 1.2em;
+  vertical-align: text-bottom;
+}
+
+/* Goal */
+.pr-goal {
+  margin: 0;
+  line-height: 1.5;
+}
+.pr-targets {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+.pr-targets li {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--stone);
+}
+.pr-targets li::before {
+  content: '○';
+  width: 1ch;
+}
+.pr-targets li[data-state='current'] {
+  color: var(--ink);
+}
+.pr-targets li[data-state='current']::before {
+  content: '●';
+  color: var(--note);
+}
+.pr-targets li[data-state='done'] {
+  text-decoration: line-through color-mix(in oklch, var(--stone) 60%, transparent);
+}
+.pr-targets li[data-state='done']::before {
+  content: '✓';
+  color: var(--ink);
+}
+/* Flush with the section's foot, so its rule closes the diff. */
+.pr-diff {
+  margin: 0.75rem -1.25rem -1.25rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--rule);
+  font-size: 0.75rem;
+}
+.pr-diff span {
+  padding-inline: 1.25rem;
+}
+.pr-diff mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Score */
+.pr-par {
+  color: var(--stone);
+  font-size: 0.8125rem;
+}
+#stat-keys[data-over='true'] {
+  color: var(--caution);
+}
+.pr-msg {
+  margin-top: 0.75rem;
+  line-height: 1.5;
+}
+.pr-msg:empty {
+  display: none;
+}
+.pr-msg[data-tone='done'] {
+  color: var(--ink);
+}
+.pr-msg[data-tone='caution'] {
+  color: var(--caution);
+}
+.ed-tools section[hidden] {
+  display: none;
+}
+
+/* Ghost: the keys in order, darkening as you follow them. */
+.pr-ghost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.55rem;
+  margin: 0.6rem 0 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  color: var(--stone);
+}
+.pr-ghost[hidden] {
+  display: none;
+}
+.pr-ghost .is-typed {
+  color: var(--ink);
+}
+.pr-keys div {
+  grid-template-columns: 7.5rem 1fr;
+}

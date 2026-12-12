@@ -1,0 +1,106 @@
+---
+// Vim practice (dev only; see integration.mjs), at /editor/practice. Levels on the left, the
+// editor's own Vim setup in the middle, the goal and score on the right. Progress stays in this
+// browser's localStorage; nothing is written to disk.
+import '../styles/global.css';
+import '../styles/fx.css';
+import './editor.css';
+import './practice/practice.css';
+import { KINDS } from './kinds.mjs';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Vim practice</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      (() => {
+        const dark = matchMedia('(prefers-color-scheme: dark)');
+        const set = () => document.documentElement.classList.toggle('fx-dark', dark.matches);
+        set();
+        dark.addEventListener('change', set);
+      })();
+    </script>
+  </head>
+  <body class="ed pr" data-pane="write">
+    <nav class="ed-nav" aria-label="Practice panes">
+      <button type="button" data-pane="posts">Levels</button>
+      <button type="button" data-pane="write" aria-current="true">Practice</button>
+      <button type="button" data-pane="tools">Goal</button>
+    </nav>
+    <aside class="ed-posts" aria-label="Levels">
+      <header class="ed-head">
+        <p class="ed-title">Practice</p>
+        {Object.values(KINDS).map((k) => <a class="ed-switch quiet" href={k.route}>{k.files}</a>)}
+      </header>
+      <ol id="levels" class="ed-list pr-levels"></ol>
+    </aside>
+
+    <section class="ed-write" aria-label="Source">
+      <header class="ed-bar">
+        <span id="file-name" class="ed-file"></span>
+        <span id="level-note" class="ed-note"></span>
+        <button type="button" class="ed-btn" id="retry" data-tip="Start the level again" data-keys="alt+R">Retry</button>
+      </header>
+      <div id="source" class="ed-source"></div>
+    </section>
+
+    <aside class="ed-tools" id="tools" aria-label="Goal">
+      <header class="ed-head">
+        <p class="ed-title" id="level-title">Goal</p>
+      </header>
+      <section>
+        <h2>Goal</h2>
+        <p id="goal" class="pr-goal"></p>
+        <ol id="targets" class="pr-targets"></ol>
+        <pre id="diff" class="ed-diff pr-diff" hidden></pre>
+      </section>
+      <section>
+        <h2>Score <span id="run-state" class="ed-status"></span></h2>
+        <dl class="ed-stats">
+          <div><dt id="keys-label">Keys</dt><dd id="stat-keys">0</dd></div>
+          <div><dt id="time-label">Time</dt><dd id="stat-time">0:00</dd></div>
+          <div><dt id="stars-label">Stars</dt><dd id="stat-stars" class="pr-stars"></dd></div>
+          <div><dt>Best</dt><dd id="stat-best">–</dd></div>
+        </dl>
+        <p id="msg" class="ed-hint pr-msg" role="status"></p>
+        <div class="ed-row">
+          <button type="button" class="ed-btn ed-btn-primary" id="next" data-tip="Next level" data-keys="alt+N" disabled>Next</button>
+        </div>
+      </section>
+      <section id="hint-panel">
+        <h2>Ghost</h2>
+        <p class="ed-hint">The shortest way known. Showing it costs a star this attempt.</p>
+        <p id="ghost" class="pr-ghost" hidden></p>
+        <div class="ed-row">
+          <button type="button" class="ed-btn" id="ghost-btn" data-tip="Show the ghost" data-keys="alt+G">Show ghost</button>
+        </div>
+      </section>
+      <section>
+        <h2>Keys</h2>
+        <dl id="keys" class="ed-snippets pr-keys"></dl>
+      </section>
+      <details class="ed-help">
+        <summary><h2>About practice</h2></summary>
+        <p class="ed-hint">The editor is the real one: same Vim, same snippets, same jk and Y. Every key counts toward par, and the mouse doesn't move the cursor. Three stars at or under par, two a little over, one for finishing.</p>
+        <h3>Keys</h3>
+        <dl class="ed-snippets">
+          <div><dt data-keys="alt+R">alt+R</dt><dd>Retry the level</dd></div>
+          <div><dt data-keys="alt+N">alt+N</dt><dd>Next level</dd></div>
+          <div><dt data-keys="alt+G">alt+G</dt><dd>Show the ghost</dd></div>
+        </dl>
+        <div class="ed-row">
+          <button type="button" class="ed-btn quietbtn" id="reset">Clear progress</button>
+        </div>
+      </details>
+    </aside>
+
+    <script>
+      import { initPractice } from './practice/practice';
+      initPractice();
+    </script>
+  </body>
+</html>

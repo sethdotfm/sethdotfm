@@ -53,6 +53,7 @@ const columns = (n: 1 | 2) =>
       <header class="ed-head">
         <p class="ed-title">{k.files}</p>
         {others.map((o) => <a class="ed-switch quiet" href={o.route}>{o.files}</a>)}
+        <a class="ed-switch quiet" href="/editor/practice" title="Vim practice">Practice</a>
         <button type="button" class="ed-btn" id="new-toggle" aria-expanded="false" aria-controls="new-form">New</button>
         <button type="button" class="ed-icon ed-fold" id="fold-files" aria-controls="files" aria-expanded="true" data-tip={`Hide ${k.files.toLowerCase()}`} data-keys="alt+[" set:html={panel('left', 'fold')} />
       </header>
