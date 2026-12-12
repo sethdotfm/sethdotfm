@@ -909,3 +909,21 @@ body.ed[data-tools='closed'] {
   z-index: 1;
   background: var(--paper);
 }
+/* Folding: each column's contents keep their open width and the column clips them, so header and
+   body slide out together instead of squeezing. Files leave to the left, tools to the right. */
+@media (min-width: 1280px) {
+  .ed-posts {
+    overflow: hidden;
+    align-items: flex-end;
+  }
+  .ed-posts > * {
+    width: 100%;
+    min-width: 17rem;
+  }
+  .ed-tools {
+    overflow-x: hidden;
+  }
+  .ed-tools > * {
+    min-width: calc(19rem - 1px);
+  }
+}

@@ -21,6 +21,7 @@ import { decode, req } from '../scripts/blog/dom';
 import { api } from './client/api';
 import { createHistory } from './client/history';
 import { createSync } from './client/sync';
+import { MAC, labelKeys } from './client/keys';
 import { createLayout } from './client/layout';
 import type { PreviewApi } from './preview';
 
@@ -476,14 +477,17 @@ export function initEditor() {
 
   const layout = createLayout({ remeasure: () => view.requestMeasure() });
 
-  // ⌘ plus a letter moves around: Vim keeps Ctrl, and the browser doesn't reserve these.
+  // Alt (Option) plus a key, matched by physical key: no OS or browser claims these on Mac or
+  // Windows, Vim leaves Alt alone, and requiring no Ctrl keeps AltGr typing out of it. Windows
+  // browsers keep Alt with D, E, F, V, S, B, T and H for their menus, so none of those are used.
   const jumps: Record<string, () => void> = {
-    e: () => (showPane('write'), view.focus()),
-    p: () => (versions.showPreview(), showPane('write'), els.frame.contentWindow?.focus()),
-    d: () => (showPane('write'), void versions.showWorking().then(() => els.diff.focus())),
-    g: () => (showPane('tools'), els.commitMsg.focus()),
-    b: layout.toggleFiles,
-    j: layout.toggleTools,
+    KeyW: () => (showPane('write'), view.focus()),
+    KeyP: () => (versions.showPreview(), showPane('write'), els.frame.contentWindow?.focus()),
+    KeyC: () => (showPane('write'), void versions.showWorking().then(() => els.diff.focus())),
+    KeyM: () => (showPane('tools'), els.commitMsg.focus()),
+    BracketLeft: layout.toggleFiles,
+    BracketRight: layout.toggleTools,
+    KeyA: () => reviewPanel.play(),
   };
   els.commitMsg.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') (e.preventDefault(), view.focus());
@@ -492,26 +496,24 @@ export function initEditor() {
   // Page keys, here and in the preview frame. Capture phase, so they win over Vim's own keys.
   function onKeys(e: KeyboardEvent) {
     const stop = () => (e.preventDefault(), e.stopPropagation());
-    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyJ' || e.code === 'KeyK') && reviewPanel.step(e.code === 'KeyJ' ? 1 : -1)) {
-      return stop();
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      if ((e.code === 'KeyJ' || e.code === 'KeyK') && reviewPanel.step(e.code === 'KeyJ' ? 1 : -1)) return stop();
+      const jump = jumps[e.code];
+      if (jump) return (stop(), jump());
+      return;
     }
-    const jump = e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && jumps[e.key.toLowerCase()];
-    if (jump) {
-      stop();
-      return jump();
-    }
-    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    // Save and commit take the platform's own modifier, as every editor does.
+    const mod = MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+    if (!mod || e.altKey) return;
     if (e.key === 's') {
       stop();
       void save();
     } else if (e.key === 'Enter') {
       stop();
       void commit();
-    } else if (e.key === ' ' && e.ctrlKey) {
-      stop();
-      reviewPanel.play();
     }
   }
+  labelKeys();
   window.addEventListener('keydown', onKeys, true);
   window.addEventListener('beforeunload', (e) => {
     if (isDirty()) e.preventDefault();
