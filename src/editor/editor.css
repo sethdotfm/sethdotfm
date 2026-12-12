@@ -421,11 +421,42 @@ body.ed[data-files='closed'] {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ed-frame {
+/* The preview frame sits on a stage. Wide lays it out at a desktop width and scales it down to the
+   pane (editor.ts sets --scale), so the page's own breakpoints give the two-column layout. */
+.ed-stage {
+  position: relative;
   flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.ed-stage:has(> .ed-frame[hidden]) {
+  display: none;
+}
+.ed-frame {
+  position: absolute;
+  inset: 0 auto auto 0;
   width: 100%;
+  height: 100%;
   border: 0;
   background: var(--paper);
+}
+.ed-stage[data-width='wide'] .ed-frame {
+  width: calc(100% / var(--scale, 1));
+  height: calc(100% / var(--scale, 1));
+  transform: scale(var(--scale, 1));
+  transform-origin: 0 0;
+}
+.ed-widths {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.ed-widths .ed-icon {
+  margin-inline: 0;
+}
+.ed-widths .ed-icon[aria-pressed='true'] {
+  color: var(--ink);
+  background: color-mix(in oklch, var(--forest) 9%, transparent);
 }
 .ed-diff {
   flex: 1;

@@ -473,6 +473,26 @@ export function initEditor() {
   foldBtn.addEventListener('click', () => setFiles(false, true));
   unfoldBtn.addEventListener('click', () => setFiles(true, true));
 
+  // Preview width: narrow is the pane itself; wide lays the page out at least WIDE_PX across, scaled
+  // down to fit, so its desktop breakpoints apply.
+  const WIDE_PX = 1200;
+  const WIDTH_KEY = 'editor-preview-width';
+  const stage = req<HTMLElement>(document, '#stage');
+  const widthBtns = [...document.querySelectorAll<HTMLButtonElement>('.ed-widths button')];
+  const fit = () => {
+    const w = stage.clientWidth;
+    stage.style.setProperty('--scale', String(w / Math.max(WIDE_PX, w)));
+  };
+  function setWidth(width: string) {
+    stage.dataset.width = width;
+    for (const b of widthBtns) b.setAttribute('aria-pressed', String(b.dataset.width === width));
+    localStorage.setItem(WIDTH_KEY, width);
+    fit();
+  }
+  new ResizeObserver(fit).observe(stage);
+  for (const b of widthBtns) b.addEventListener('click', () => setWidth(b.dataset.width!));
+  setWidth(localStorage.getItem(WIDTH_KEY) === 'wide' ? 'wide' : 'narrow');
+
   // ⌘ plus a letter moves around: Vim keeps Ctrl, and the browser doesn't reserve these.
   const jumps: Record<string, () => void> = {
     e: () => (showPane('write'), view.focus()),
