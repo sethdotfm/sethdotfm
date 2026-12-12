@@ -68,12 +68,14 @@ export function createSync({ isDirty, pulled, pushed }: Options) {
 
   /** The button's counts, from what git already knows; the popup fetches first. */
   function showCounts() {
-    if (!state?.upstream) {
-      counts.textContent = 'no upstream';
-      return;
-    }
-    const parts = [state.ahead.length && `${state.ahead.length} to push`, state.behind.length && `${state.behind.length} to pull`].filter(Boolean);
-    counts.textContent = parts.join(' · ') || 'up to date';
+    const ahead = state?.ahead.length ?? 0;
+    const behind = state?.behind.length ?? 0;
+    const said = !state?.upstream
+      ? 'no upstream'
+      : [ahead && `${ahead} to push`, behind && `${behind} to pull`].filter(Boolean).join(', ') || 'up to date';
+    counts.textContent = !state?.upstream ? '–' : [ahead && `${ahead}↑`, behind && `${behind}↓`].filter(Boolean).join(' ');
+    button.title = `Push and pull: ${said}`;
+    button.setAttribute('aria-label', `Push and pull, ${said}`);
   }
 
   function render() {

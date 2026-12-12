@@ -492,9 +492,29 @@ body.ed[data-files='closed'] {
 .ed-tools {
   overflow-y: auto;
 }
-.ed-tools section {
+.ed-tools > :is(section, details) {
+  flex: none;
   padding: 1.25rem;
   border-bottom: 1px solid var(--rule);
+}
+/* History takes the column's spare height and scrolls inside it; the column itself scrolls only
+   once the other panels outgrow the window. */
+.ed-tools > .ed-history {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 14rem;
+  padding-bottom: 0;
+}
+.ed-history .ed-log {
+  flex: 1;
+  min-height: 0;
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
 }
 .ed-tools h2 {
   display: flex;
@@ -555,9 +575,6 @@ body.ed[data-files='closed'] {
 }
 .ed-commit + .ed-hint {
   margin-top: 0.6rem;
-}
-.ed-history {
-  flex: 1;
 }
 .ed-log {
   margin: 0;
@@ -698,8 +715,57 @@ body.ed[data-files='closed'] {
   margin: 0;
   color: var(--stone);
 }
-.ed-keys-title {
-  margin-top: 1.25rem !important;
+.ed-help {
+  padding-block: 0 !important;
+}
+.ed-help summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 1rem;
+  list-style: none;
+  cursor: pointer;
+}
+.ed-help summary::-webkit-details-marker {
+  display: none;
+}
+.ed-help summary::after {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: auto;
+  border-right: 1.5px solid var(--stone);
+  border-bottom: 1.5px solid var(--stone);
+  rotate: -45deg;
+}
+.ed-help[open] summary::after {
+  rotate: 45deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ed-help summary::after {
+    transition: rotate 200ms var(--ease-out);
+  }
+}
+.ed-help summary h2 {
+  margin: 0 !important;
+}
+.ed-help summary:hover h2,
+.ed-help summary:focus-visible h2 {
+  color: var(--forest);
+}
+.ed-help h3 {
+  margin: 0.25rem 0 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+.ed-help .ed-snippets + h3 {
+  margin-top: 1.25rem;
+}
+.ed-help > :last-child {
+  padding-bottom: 1.25rem;
 }
 .ed-check + .ed-check {
   margin-top: 0.3rem;
@@ -712,26 +778,29 @@ body.ed[data-files='closed'] {
 
 /* Sync: the Git panel's button and its popup (client/sync.ts). Hairlines on paper, no shadow. */
 .ed-sync-btn {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  width: 100%;
-  margin-top: 1rem;
-  padding: 0.6rem 0;
-  border: 0;
-  border-top: 1px solid var(--rule);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
 }
-.ed-sync-btn:hover > span:first-child {
-  color: var(--forest);
+.ed-sync-btn svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.ed-sync-btn .ed-hint {
+.ed-sync-counts {
   font-variant-numeric: tabular-nums;
+  color: var(--stone);
+}
+.ed-sync-counts:empty {
+  display: none;
+}
+.ed-sync-btn:hover .ed-sync-counts {
+  color: inherit;
 }
 .ed-dialog {
   width: min(38rem, calc(100vw - 2rem));
