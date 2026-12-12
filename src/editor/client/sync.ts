@@ -87,6 +87,7 @@ export function createSync({ isDirty, pulled, pushed }: Options) {
     pull.disabled = busy || !state.upstream || !state.behind.length;
     if (!state.upstream) say('This branch has no upstream. Push it once from a terminal with git push -u.', true);
     else if (state.ahead.length && state.behind.length) say('The remote has commits this branch lacks. Pull them first, then push.');
+    else say('');
     showCounts();
   }
 
@@ -119,7 +120,6 @@ export function createSync({ isDirty, pulled, pushed }: Options) {
     dialog.showModal();
     try {
       await refresh(true);
-      if (!msg.classList.contains('is-error') && msg.textContent === 'Fetching…') say('');
     } catch (e) {
       say(`Fetch failed: ${(e as Error).message}`, true);
     }

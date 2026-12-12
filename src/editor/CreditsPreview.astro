@@ -1,52 +1,7 @@
 ---
 // No credits script, so a long write-up shows in full instead of behind Continue reading.
-import '../styles/global.css';
-import '../styles/fx.css';
-import '../styles/prose.css';
+// The frame first, so its base styles come before the page's own.
+import PreviewFrame from './PreviewFrame.astro';
 import '../styles/credits.css';
-import '@fontsource-variable/source-serif-4/opsz-italic.css';
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>Preview</title>
-    <script is:inline>
-      // As PageHead: follow the system's dark setting.
-      (() => {
-        const dark = matchMedia('(prefers-color-scheme: dark)');
-        const set = () => document.documentElement.classList.toggle('fx-dark', dark.matches);
-        set();
-        dark.addEventListener('change', set);
-      })();
-    </script>
-    <style is:global>
-      /* No rail here: the entry has the frame. */
-      .credits.preview {
-        grid-template-columns: minmax(0, 1fr);
-      }
-      .preview .feed {
-        padding-bottom: 40vh;
-      }
-      .preview [contenteditable] {
-        outline: none;
-        border-radius: 2px;
-      }
-      .preview [contenteditable]:focus {
-        background: color-mix(in oklch, var(--forest) 5%, transparent);
-        box-shadow: 0 0 0 0.25rem color-mix(in oklch, var(--forest) 5%, transparent);
-      }
-    </style>
-  </head>
-  <body class="credits-page">
-    <div class="credits preview">
-      <main class="flow feed"><p class="empty-feed">Open or create a credit.</p></main>
-    </div>
-    <script>
-      import { initPreview } from './preview';
-      initPreview();
-    </script>
-  </body>
-</html>
+<PreviewFrame page="credits-page" layout="credits" feed="flow feed" empty="Open or create a credit." />

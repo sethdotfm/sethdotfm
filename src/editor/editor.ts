@@ -21,6 +21,7 @@ import { decode, req } from '../scripts/blog/dom';
 import { api } from './client/api';
 import { createHistory } from './client/history';
 import { createSync } from './client/sync';
+import { createLayout } from './client/layout';
 import type { PreviewApi } from './preview';
 
 type PostRow = { id: string; title: string; date: string; draft: boolean; unlisted: boolean; status: string };
@@ -52,7 +53,7 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const bodyOf = (source: string) => source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
 
 export function initEditor() {
-  const dir = document.body.dataset.kind === 'credits' ? 'src/content/credits' : 'src/content/blog';
+  const dir = document.body.dataset.dir;
   const pageTitle = document.title;
   const els = {
     list: req<HTMLOListElement>(document, '#post-list'),
@@ -327,18 +328,14 @@ export function initEditor() {
   const remote = createSync({
     isDirty,
     pushed: () => setStatus('Pushed.'),
-    // A pull can change the open file: take the new text when there are no edits to keep.
+    // A pull can change the open file; a pull only runs with nothing unsaved, so take the new text.
     pulled: async () => {
       quietReloads();
       await loadList();
-      if (current && !isDirty()) {
-        const { source: text } = await api<{ source: string }>(`/post?id=${current.id}`).catch(() => ({ source: current!.saved }));
-        if (text !== current.saved) {
-          current.saved = text;
-          view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
-        }
-      }
-      await versions.load();
+      if (!current) return;
+      const { source: text } = await api<{ source: string }>(`/post?id=${current.id}`);
+      if (text !== current.saved) await open(current.id, text, view.state.selection.main.head);
+      else await versions.load();
     },
   });
   void remote.refresh();
@@ -476,42 +473,7 @@ export function initEditor() {
     }
   });
 
-  // Below 1280px the narrow layout's tabs own the columns, so the fold buttons hide there (editor.css).
-  const FILES_KEY = 'editor-files';
-  const foldBtn = req<HTMLButtonElement>(document, '#fold-files');
-  const unfoldBtn = req<HTMLButtonElement>(document, '#unfold-files');
-  function setFiles(open: boolean, focus = false) {
-    document.body.dataset.files = open ? 'open' : 'closed';
-    foldBtn.setAttribute('aria-expanded', String(open));
-    unfoldBtn.setAttribute('aria-expanded', String(open));
-    localStorage.setItem(FILES_KEY, open ? 'open' : 'closed');
-    requestAnimationFrame(() => view.requestMeasure());
-    if (focus) (open ? foldBtn : unfoldBtn).focus();
-  }
-  const filesOpen = () => document.body.dataset.files !== 'closed';
-  setFiles(localStorage.getItem(FILES_KEY) !== 'closed');
-  foldBtn.addEventListener('click', () => setFiles(false, true));
-  unfoldBtn.addEventListener('click', () => setFiles(true, true));
-
-  // Preview width: narrow is the pane itself; wide lays the page out at least WIDE_PX across, scaled
-  // down to fit, so its desktop breakpoints apply.
-  const WIDE_PX = 1200;
-  const WIDTH_KEY = 'editor-preview-width';
-  const stage = req<HTMLElement>(document, '#stage');
-  const widthBtns = [...document.querySelectorAll<HTMLButtonElement>('.ed-widths button')];
-  const fit = () => {
-    const w = stage.clientWidth;
-    stage.style.setProperty('--scale', String(w / Math.max(WIDE_PX, w)));
-  };
-  function setWidth(width: string) {
-    stage.dataset.width = width;
-    for (const b of widthBtns) b.setAttribute('aria-pressed', String(b.dataset.width === width));
-    localStorage.setItem(WIDTH_KEY, width);
-    fit();
-  }
-  new ResizeObserver(fit).observe(stage);
-  for (const b of widthBtns) b.addEventListener('click', () => setWidth(b.dataset.width!));
-  setWidth(localStorage.getItem(WIDTH_KEY) === 'wide' ? 'wide' : 'narrow');
+  const layout = createLayout({ remeasure: () => view.requestMeasure() });
 
   // ⌘ plus a letter moves around: Vim keeps Ctrl, and the browser doesn't reserve these.
   const jumps: Record<string, () => void> = {
@@ -519,7 +481,7 @@ export function initEditor() {
     p: () => (versions.showPreview(), showPane('write'), els.frame.contentWindow?.focus()),
     d: () => (showPane('write'), void versions.showWorking().then(() => els.diff.focus())),
     g: () => (showPane('tools'), els.commitMsg.focus()),
-    b: () => setFiles(!filesOpen()),
+    b: layout.toggleFiles,
   };
   els.commitMsg.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') (e.preventDefault(), view.focus());

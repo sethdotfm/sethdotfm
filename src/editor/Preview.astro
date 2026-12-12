@@ -1,80 +1,35 @@
 ---
-// The editor's live preview, loaded in an iframe. It carries the blog's own styles and feed column;
-// the editor swaps in the article that /editor/api/render returns (PostArticle, same as the blog).
-import '../styles/global.css';
-import '../styles/fx.css';
-import '../styles/prose.css';
+// The frame first, so its base styles come before the page's own.
+import PreviewFrame from './PreviewFrame.astro';
 import '../styles/blog.css';
 import '../styles/listen.css';
-import '@fontsource-variable/source-serif-4/opsz-italic.css';
 ---
-<!doctype html>
-<html lang="en" class="paged">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>Preview</title>
-    <script is:inline>
-      // As BlogPage: follow the system's dark setting.
-      (() => {
-        const dark = matchMedia('(prefers-color-scheme: dark)');
-        const set = () => document.documentElement.classList.toggle('fx-dark', dark.matches);
-        set();
-        dark.addEventListener('change', set);
-      })();
-    </script>
-    <style is:global>
-      /* No sidebar here: the feed centers in the frame. */
-      .blog.preview {
-        grid-template-columns: minmax(0, 1fr);
-      }
-      .preview .feed {
-        margin-inline: auto;
-        padding-bottom: 40vh;
-      }
-      /* Editable text in the preview: a quiet wash while it has the caret. */
-      .preview [contenteditable] {
-        outline: none;
-        border-radius: 2px;
-      }
-      .preview [contenteditable]:focus {
-        background: color-mix(in oklch, var(--forest) 5%, transparent);
-        box-shadow: 0 0 0 0.25rem color-mix(in oklch, var(--forest) 5%, transparent);
-      }
-      /* Transcript review (editor review.ts): words the reading skipped, words it changed, and the
-         gaps where it added words. Text colour only for the ones in prose, so the read-aloud tones
-         still show through. */
-      ::highlight(review-missed) {
-        color: oklch(0.55 0.16 30);
-        text-decoration: line-through 1.5px oklch(0.55 0.16 30 / 0.7);
-      }
-      ::highlight(review-changed) {
-        text-decoration: underline wavy 1px oklch(0.6 0.13 75);
-        text-underline-offset: 0.25em;
-      }
-      ::highlight(review-added) {
-        background-color: oklch(0.75 0.12 240 / 0.35);
-      }
-      ::highlight(review-focus) {
-        background-color: color-mix(in oklch, var(--forest) 22%, transparent);
-      }
-      .fx-dark ::highlight(review-missed) {
-        color: oklch(0.75 0.13 30);
-      }
-      /* The tag buttons filter the blog's search; the preview has none. */
-      .preview .spec button {
-        pointer-events: none;
-      }
-    </style>
-  </head>
-  <body class="blog-page">
-    <div class="blog preview">
-      <main class="feed"><p class="empty-feed">Open or create a post.</p></main>
-    </div>
-    <script>
-      import { initPreview } from './preview';
-      initPreview();
-    </script>
-  </body>
-</html>
+<PreviewFrame page="blog-page" layout="blog" feed="feed" empty="Open or create a post." htmlClass="paged" />
+<style is:global>
+  .preview .feed {
+    margin-inline: auto;
+  }
+  /* Transcript review (editor review.ts): words the reading skipped, words it changed, and the gaps
+     where it added words. Text colour only for the ones in prose, so the read-aloud tones still show. */
+  ::highlight(review-missed) {
+    color: oklch(0.55 0.16 30);
+    text-decoration: line-through 1.5px oklch(0.55 0.16 30 / 0.7);
+  }
+  ::highlight(review-changed) {
+    text-decoration: underline wavy 1px oklch(0.6 0.13 75);
+    text-underline-offset: 0.25em;
+  }
+  ::highlight(review-added) {
+    background-color: oklch(0.75 0.12 240 / 0.35);
+  }
+  ::highlight(review-focus) {
+    background-color: color-mix(in oklch, var(--forest) 22%, transparent);
+  }
+  .fx-dark ::highlight(review-missed) {
+    color: oklch(0.75 0.13 30);
+  }
+  /* The tag buttons filter the blog's search; the preview has none. */
+  .preview .spec button {
+    pointer-events: none;
+  }
+</style>

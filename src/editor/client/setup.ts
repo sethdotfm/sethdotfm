@@ -1,5 +1,6 @@
-// CodeMirror's basicSetup with the Neovim habits Seth uses: hybrid line numbers (`nu rnu`), a
-// scrolloff of about eight lines, `jk` to leave insert mode and `Y` yanking to the line's end.
+// basicSetup rebuilt, since it can't drop its line-number gutter for the hybrid one, plus the Neovim
+// habits Seth uses: hybrid line numbers (`nu rnu`), a scrolloff of about eight lines, `jk` to leave
+// insert mode and `Y` yanking to the line's end.
 import { EditorState, type Extension } from '@codemirror/state';
 import {
   EditorView,

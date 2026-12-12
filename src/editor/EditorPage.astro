@@ -6,13 +6,14 @@
 import '../styles/global.css';
 import '../styles/fx.css';
 import './editor.css';
+import { KINDS } from './kinds.mjs';
 
 interface Props {
-  kind: 'blog' | 'credits';
+  kind: keyof typeof KINDS;
 }
 const { kind } = Astro.props;
-const credits = kind === 'credits';
-const files = credits ? 'Credits' : 'Posts';
+const k = KINDS[kind];
+const other = KINDS[kind === 'blog' ? 'credits' : 'blog'];
 // A panel with its left column marked; the line moves to say which way the column goes.
 const sidebar = (to: 'fold' | 'unfold') =>
   `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="1"/><path d="M7.75 3.75v12.5"/><path d="${to === 'fold' ? 'M13 8l-2 2 2 2' : 'M11 8l2 2-2 2'}"/></svg>`;
@@ -26,7 +27,7 @@ const columns = (n: 1 | 2) =>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>{credits ? 'Credits editor' : 'Editor · Frequency Modulation'}</title>
+    <title>{k.title}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script is:inline>
       (() => {
@@ -37,25 +38,25 @@ const columns = (n: 1 | 2) =>
       })();
     </script>
   </head>
-  <body class="ed" data-pane="write" data-kind={kind} data-files="open">
+  <body class="ed" data-pane="write" data-kind={kind} data-dir={k.dir} data-files="open">
     <nav class="ed-nav" aria-label="Editor panes">
-      <button type="button" data-pane="posts">{files}</button>
+      <button type="button" data-pane="posts">{k.files}</button>
       <button type="button" data-pane="write" aria-current="true">Write</button>
       <button type="button" data-pane="tools">Tools</button>
     </nav>
-    <aside class="ed-posts" id="files" aria-label={files}>
+    <aside class="ed-posts" id="files" aria-label={k.files}>
       <header class="ed-head">
-        <p class="ed-title">{files}</p>
-        <a class="ed-switch quiet" href={credits ? '/editor' : '/editor/credits'}>{credits ? 'Posts' : 'Credits'}</a>
+        <p class="ed-title">{k.files}</p>
+        <a class="ed-switch quiet" href={other.route}>{other.files}</a>
         <button type="button" class="ed-btn" id="new-toggle" aria-expanded="false" aria-controls="new-form">New</button>
-        <button type="button" class="ed-icon ed-fold" id="fold-files" aria-controls="files" aria-expanded="true" title={`Hide ${files.toLowerCase()} (⌘B)`} set:html={sidebar('fold')} />
+        <button type="button" class="ed-icon ed-fold" id="fold-files" aria-controls="files" aria-expanded="true" title={`Hide ${k.files.toLowerCase()} (⌘B)`} set:html={sidebar('fold')} />
       </header>
       <form id="new-form" class="ed-new" hidden>
         <label for="new-id">File name</label>
         <div class="ed-new-row">
-          <input id="new-id" name="id" autocomplete="off" spellcheck="false" placeholder={credits ? 'my-show' : 'my-post'} pattern="[a-z0-9]+(-[a-z0-9]+)*" required /><span>.md</span>
+          <input id="new-id" name="id" autocomplete="off" spellcheck="false" placeholder={k.placeholder} pattern="[a-z0-9]+(-[a-z0-9]+)*" required /><span>.md</span>
         </div>
-        <p class="ed-hint" id="new-hint">Lowercase letters, digits and single hyphens. {credits ? 'It becomes the hash on /credits.' : 'It becomes the URL.'}</p>
+        <p class="ed-hint" id="new-hint">Lowercase letters, digits and single hyphens. {k.becomes}</p>
         <button type="submit" class="ed-btn">Create</button>
       </form>
       <ol id="post-list" class="ed-list"></ol>
@@ -63,8 +64,8 @@ const columns = (n: 1 | 2) =>
 
     <section class="ed-write" aria-label="Source">
       <header class="ed-bar">
-        <button type="button" class="ed-icon ed-show-files" id="unfold-files" aria-controls="files" title={`Show ${files.toLowerCase()} (⌘B)`} set:html={sidebar('unfold')} />
-        <span id="file-name" class="ed-file">{credits ? 'No credit open' : 'No post open'}</span>
+        <button type="button" class="ed-icon ed-show-files" id="unfold-files" aria-controls="files" title={`Show ${k.files.toLowerCase()} (⌘B)`} set:html={sidebar('unfold')} />
+        <span id="file-name" class="ed-file">No {k.one} open</span>
         <span id="dirty" class="ed-dirty" hidden title="Unsaved changes">Unsaved</span>
         <button type="button" class="ed-btn" id="save" disabled title="Save (⌘S, :w)">Save</button>
       </header>
@@ -86,7 +87,7 @@ const columns = (n: 1 | 2) =>
         </div>
       </header>
       <div class="ed-stage" id="stage" data-width="narrow">
-        <iframe id="preview" class="ed-frame" src={credits ? '/editor/credits/preview' : '/editor/preview'} title="Preview"></iframe>
+        <iframe id="preview" class="ed-frame" src={`${k.route}/preview`} title="Preview"></iframe>
       </div>
       <pre id="diff" class="ed-diff" tabindex="-1" hidden></pre>
     </section>
@@ -102,7 +103,7 @@ const columns = (n: 1 | 2) =>
         </dl>
         <ul id="errors" class="ed-errors"></ul>
       </section>
-      <section class="ed-recording" hidden={credits}>
+      <section class="ed-recording" hidden={!k.recordings}>
         <h2>Recording <span id="rec-state" class="ed-status"></span></h2>
         <div class="ed-row">
           <label class="ed-btn ed-file-btn" title="Pick a recording of this post; it's transcoded and aligned">
@@ -131,7 +132,7 @@ const columns = (n: 1 | 2) =>
           <label for="commit-msg">Commit message</label>
           <textarea id="commit-msg" rows="2" spellcheck="true"></textarea>
           <div class="ed-row">
-            <button type="submit" class="ed-btn" id="commit" disabled title={`Save and commit this ${credits ? 'credit and its pictures' : 'post'} (⌘Enter, :commit)`}>Commit</button>
+            <button type="submit" class="ed-btn" id="commit" disabled title={`Save and commit this ${k.commits} (⌘Enter, :commit)`}>Commit</button>
             <button type="button" class="ed-btn quietbtn" id="show-diff" disabled>Diff</button>
           </div>
         </form>
