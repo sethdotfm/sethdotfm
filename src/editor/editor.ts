@@ -1,5 +1,4 @@
-// Client for the dev-only editor (EditorPage.astro: posts, or credits when the page's kind says so), through client/api.ts to api.mjs. The parts:
-// client/scroll-sync.ts (source and preview stay level), client/preview-edit.ts (typing in the
+// The editor's client; the page's kind picks posts or credits. The parts: client/scroll-sync.ts (source and preview stay level), client/preview-edit.ts (typing in the
 // preview), client/snippets.ts, client/review-panel.ts and review.ts (recording vs text),
 // client/recording.ts, client/history.ts (diff and history). This file holds the post, the
 // render loop, the posts list and the keys.
@@ -477,7 +476,7 @@ export function initEditor() {
     }
   });
 
-  // The files column folds away on wide windows, and stays as left across loads.
+  // Below 1280px the narrow layout's tabs own the columns, so the fold buttons hide there (editor.css).
   const FILES_KEY = 'editor-files';
   const foldBtn = req<HTMLButtonElement>(document, '#fold-files');
   const unfoldBtn = req<HTMLButtonElement>(document, '#unfold-files');

@@ -72,7 +72,10 @@ export function postGit(root) {
     async tracking() {
       const branch = (await run(['rev-parse', '--abbrev-ref', 'HEAD'])).trim();
       const upstream = (await run(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'], { okCodes: [0, 128] })).trim() || null;
-      return { branch, upstream };
+      // Read from config rather than split "origin/x" at a slash, which remote names may contain.
+      const remote = upstream && (await run(['config', `branch.${branch}.remote`], { okCodes: [0, 1] })).trim();
+      const merge = upstream && (await run(['config', `branch.${branch}.merge`], { okCodes: [0, 1] })).trim();
+      return { branch, upstream, remote, merge };
     },
     fetch(remote) {
       return run(['fetch', '--quiet', remote]);
@@ -90,8 +93,8 @@ export function postGit(root) {
         });
     },
     /** HEAD onto the upstream's branch; git refuses anything but a fast-forward. */
-    push(remote, branch) {
-      return run(['push', remote, `HEAD:refs/heads/${branch}`]);
+    push(remote, merge) {
+      return run(['push', remote, `HEAD:${merge}`]);
     },
     pull() {
       return run(['pull', '--ff-only']);

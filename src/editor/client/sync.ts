@@ -1,5 +1,4 @@
-/** The Git panel's Sync button and its popup: the commits a push would send and a pull would bring,
- * as VS Code shows them, with Push and Pull. Both act on the whole branch (api.mjs, /git/sync). */
+// Push and pull act on the whole branch, not the open file (api.mjs, /git/sync).
 import { req } from '../../scripts/blog/dom';
 import { api } from './api';
 
@@ -19,11 +18,10 @@ interface Sync {
 }
 
 interface Options {
-  /** Unsaved text in the editor; a pull waits for a save. */
+  /** A pull waits for a save, so a later save can't overwrite what it brought. */
   isDirty: () => boolean;
-  /** After a pull: files on disk may have changed under the editor. */
+  /** Files on disk may have changed under the editor. */
   pulled: () => Promise<void>;
-  /** After a push. */
   pushed: () => void;
 }
 

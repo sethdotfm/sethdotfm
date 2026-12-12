@@ -10,6 +10,8 @@ import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
 import { isSatteriProcessor, satteri } from '@astrojs/markdown-satteri';
 import { postGit } from './git.mjs';
 
+const isUrl = (src) => /^[a-z]+:/i.test(src);
+
 // The same rule the build enforces in src/lib/markdown-plugins.mjs.
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HASH = /^[0-9a-f]{7,40}$/;
@@ -110,6 +112,12 @@ export function editorApi(getConfig) {
       const audioPaths = (id) => (kind() === 'blog' ? [`public/audio/${id}.mp3`, `public/audio/${id}.words.json`] : []);
       /** A credit's own pictures and loops, which commit with it: files named `<id>.*` or `<id>-*` next
           to the entry and in public/credits. */
+      const tracked = async (verb) => {
+        const t = await git.tracking();
+        if (!t.upstream || !t.remote || !t.merge) throw new HttpError(409, `This branch has no upstream to ${verb}`);
+        return t;
+      };
+
       const assetPaths = async (id) => {
         if (kind() !== 'credits') return [];
         const own = (name, owner) => name.startsWith(`${owner}.`) || name.startsWith(`${owner}-`);
@@ -197,7 +205,7 @@ export function editorApi(getConfig) {
         body = body.replace(/__ASTRO_IMAGE_="([^"]*)"/g, (_, json) => {
           try {
             const { src, index: _i, inferSize: _s, ...rest } = JSON.parse(json.replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
-            const url = /^[a-z]+:/i.test(src) ? src : `/@fs${join(dir(), src)}`;
+            const url = isUrl(src) ? src : `/@fs${join(dir(), src)}`;
             return [`src="${url}"`, ...Object.entries(rest).map(([k, v]) => `${k}="${String(v).replace(/"/g, '&quot;')}"`)].join(' ');
           } catch {
             return '';
@@ -233,11 +241,10 @@ export function editorApi(getConfig) {
             draft: frontmatter.draft === true,
           };
         }
-        if (typeof data.image?.src === 'string' && !/^[a-z]+:/i.test(data.image.src)) {
+        if (typeof data.image?.src === 'string' && !isUrl(data.image.src)) {
           data.image = { ...data.image, src: `/@fs${join(dir(), data.image.src)}` };
         }
         const { body, bodyOffset } = await renderBody(file, content, source, frontmatter, errors);
-        // The byline links venue and under to other credits by id.
         const others = new Map((await listPosts()).map((p) => [p.id, { id: p.id, data: { title: p.data.title ?? p.id } }]));
         const link = (ref) => (typeof ref === 'string' ? others.get(ref) : undefined);
         const { experimental_AstroContainer } = await server.ssrLoadModule('astro/container');
@@ -464,25 +471,21 @@ export function editorApi(getConfig) {
           if (present.length) await git.restore(hash, present);
           return { restored: present.length > 0 };
         },
-        // The Sync popup: what HEAD has that its upstream lacks and the reverse, after a fetch when
-        // asked. The whole branch syncs, whichever file is open.
+        // The whole branch syncs, whichever file is open.
         'GET /git/sync': async (q) => {
-          const { branch, upstream } = await git.tracking();
+          const { branch, upstream, remote } = await git.tracking();
           if (!upstream) return { branch, upstream: null, ahead: [], behind: [] };
-          if (q.get('fetch') === '1') await git.fetch(upstream.split('/')[0]);
+          if (q.get('fetch') === '1') await git.fetch(remote);
           const [ahead, behind] = await Promise.all([git.range(`${upstream}..HEAD`), git.range(`HEAD..${upstream}`)]);
           return { branch, upstream, ahead, behind };
         },
         'POST /git/push': async () => {
-          const { upstream } = await git.tracking();
-          if (!upstream) throw new HttpError(409, 'This branch has no upstream to push to');
-          const slash = upstream.indexOf('/');
-          await git.push(upstream.slice(0, slash), upstream.slice(slash + 1));
+          const { upstream, remote, merge } = await tracked('push to');
+          await git.push(remote, merge);
           return { pushed: upstream };
         },
         'POST /git/pull': async () => {
-          const { upstream } = await git.tracking();
-          if (!upstream) throw new HttpError(409, 'This branch has no upstream to pull from');
+          const { upstream } = await tracked('pull from');
           await git.pull();
           return { pulled: upstream };
         },
