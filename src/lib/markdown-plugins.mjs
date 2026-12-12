@@ -108,3 +108,13 @@ export const scopeIds = () => ({
     }
   },
 });
+
+// A `<!-- more -->` line marks where a credit's Continue reading cuts (src/scripts/credits.ts).
+// The dev server drops HTML comments from content, so it becomes a hidden element.
+const MORE = /^<!--\s*more\s*-->$/;
+export const moreBreak = {
+  name: 'more-break',
+  raw(node, ctx) {
+    if (MORE.test(node.value.trim())) ctx.setField(node, 'value', '<span class="more-break" hidden></span>');
+  },
+};

@@ -197,15 +197,14 @@ const CLAMP_MIN_HIDDEN = 120;
 /** How far past the lead paragraph the clamp runs, in px, so the fade covers what comes next. */
 const CLAMP_FADE = 48;
 
-/** The block a `<!-- more -->` line in the Markdown follows, or the lead paragraph without one. */
+/** The block before a `<!-- more -->` line in the Markdown (markdown-plugins.mjs makes it
+    .more-break), or the lead paragraph without one. */
 function breakAfter(prose: HTMLElement): HTMLElement | null {
-  for (const node of prose.childNodes) {
-    if (node.nodeType !== Node.COMMENT_NODE || node.nodeValue?.trim() !== 'more') continue;
-    let prev = node.previousSibling;
-    while (prev && !(prev instanceof HTMLElement)) prev = prev.previousSibling;
-    return prev;
-  }
-  return prose.firstElementChild as HTMLElement | null;
+  const mark = prose.querySelector(':scope > .more-break');
+  if (!mark) return prose.firstElementChild as HTMLElement | null;
+  let prev = mark.previousElementSibling;
+  while (prev && !(prev instanceof HTMLElement)) prev = prev.previousElementSibling;
+  return prev as HTMLElement | null;
 }
 
 /** Long write-ups on /credits show their lead (up to a `<!-- more -->` line, if any) and a Continue
