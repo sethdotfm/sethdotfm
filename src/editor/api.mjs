@@ -112,10 +112,14 @@ export function editorApi(getConfig) {
           to the entry and in public/credits. */
       const assetPaths = async (id) => {
         if (kind() !== 'credits') return [];
+        const own = (name, owner) => name.startsWith(`${owner}.`) || name.startsWith(`${owner}-`);
+        // A credit whose id extends this one ("xbox-studio-tour" for "xbox-studio") owns its own files.
+        const entries = await readdir(join(root, KINDS.credits)).catch(() => []);
+        const longer = entries.filter((n) => n.endsWith('.md')).map((n) => n.slice(0, -3)).filter((o) => o.startsWith(`${id}-`));
         const out = [];
         for (const rel of [KINDS.credits, 'public/credits']) {
-          const names = await readdir(join(root, rel)).catch(() => []);
-          for (const n of names) if (n !== `${id}.md` && (n.startsWith(`${id}.`) || n.startsWith(`${id}-`))) out.push(`${rel}/${n}`);
+          const names = rel === KINDS.credits ? entries : await readdir(join(root, rel)).catch(() => []);
+          for (const n of names) if (!n.endsWith('.md') && own(n, id) && !longer.some((o) => own(n, o))) out.push(`${rel}/${n}`);
         }
         return out;
       };
