@@ -13,6 +13,9 @@ interface Props {
 const { kind } = Astro.props;
 const credits = kind === 'credits';
 const files = credits ? 'Credits' : 'Posts';
+// A panel with its left column marked; the line moves to say which way the column goes.
+const sidebar = (to: 'fold' | 'unfold') =>
+  `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="1"/><path d="M7.75 3.75v12.5"/><path d="${to === 'fold' ? 'M13 8l-2 2 2 2' : 'M11 8l2 2-2 2'}"/></svg>`;
 ---
 <!doctype html>
 <html lang="en">
@@ -31,17 +34,18 @@ const files = credits ? 'Credits' : 'Posts';
       })();
     </script>
   </head>
-  <body class="ed" data-pane="write" data-kind={kind}>
+  <body class="ed" data-pane="write" data-kind={kind} data-files="open">
     <nav class="ed-nav" aria-label="Editor panes">
       <button type="button" data-pane="posts">{files}</button>
       <button type="button" data-pane="write" aria-current="true">Write</button>
       <button type="button" data-pane="tools">Tools</button>
     </nav>
-    <aside class="ed-posts" aria-label={files}>
+    <aside class="ed-posts" id="files" aria-label={files}>
       <header class="ed-head">
         <p class="ed-title">{files}</p>
         <a class="ed-switch quiet" href={credits ? '/editor' : '/editor/credits'}>{credits ? 'Posts' : 'Credits'}</a>
         <button type="button" class="ed-btn" id="new-toggle" aria-expanded="false" aria-controls="new-form">New</button>
+        <button type="button" class="ed-icon ed-fold" id="fold-files" aria-controls="files" aria-expanded="true" title={`Hide ${files.toLowerCase()} (⌘B)`} set:html={sidebar('fold')} />
       </header>
       <form id="new-form" class="ed-new" hidden>
         <label for="new-id">File name</label>
@@ -56,6 +60,7 @@ const files = credits ? 'Credits' : 'Posts';
 
     <section class="ed-write" aria-label="Source">
       <header class="ed-bar">
+        <button type="button" class="ed-icon ed-show-files" id="unfold-files" aria-controls="files" title={`Show ${files.toLowerCase()} (⌘B)`} set:html={sidebar('unfold')} />
         <span id="file-name" class="ed-file">{credits ? 'No credit open' : 'No post open'}</span>
         <span id="dirty" class="ed-dirty" hidden title="Unsaved changes">Unsaved</span>
         <button type="button" class="ed-btn" id="save" disabled title="Save (⌘S, :w)">Save</button>
@@ -136,6 +141,8 @@ const files = credits ? 'Credits' : 'Posts';
           <div><dt>⌘S</dt><dd>Save (or :w)</dd></div>
           <div><dt>⌘Enter</dt><dd>Commit (or :commit)</dd></div>
           <div><dt>⌘E</dt><dd>Back to the source</dd></div>
+          <div><dt>⌘B</dt><dd>Hide or show the file list</dd></div>
+          <div><dt>jk</dt><dd>Leave insert mode</dd></div>
           <div><dt>⌘P</dt><dd>Preview, to read or scroll</dd></div>
           <div><dt>⌘D</dt><dd>Diff against the last commit</dd></div>
           <div><dt>⌘G</dt><dd>Commit message; Esc returns</dd></div>

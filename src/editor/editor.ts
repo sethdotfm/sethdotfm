@@ -3,7 +3,8 @@
 // preview), client/snippets.ts, client/review-panel.ts and review.ts (recording vs text),
 // client/recording.ts, client/history.ts (diff and history). This file holds the post, the
 // render loop, the posts list and the keys.
-import { EditorView, basicSetup } from 'codemirror';
+import { EditorView } from '@codemirror/view';
+import { neovimSetup } from './client/setup';
 import { EditorState } from '@codemirror/state';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { languages } from '@codemirror/language-data';
@@ -118,7 +119,7 @@ export function initEditor() {
         // Vim must come before other keymaps.
         vim({ status: true }),
         snippetKeys,
-        basicSetup,
+        neovimSetup(),
         // Front matter as YAML; without this Markdown reads it as a setext heading.
         yamlFrontmatter({ content: markdown({ base: markdownLanguage, codeLanguages: languages }) }),
         syntaxHighlighting(markdownStyle),
@@ -455,12 +456,30 @@ export function initEditor() {
     }
   });
 
+  // The files column folds away on wide windows, and stays as left across loads.
+  const FILES_KEY = 'editor-files';
+  const foldBtn = req<HTMLButtonElement>(document, '#fold-files');
+  const unfoldBtn = req<HTMLButtonElement>(document, '#unfold-files');
+  function setFiles(open: boolean, focus = false) {
+    document.body.dataset.files = open ? 'open' : 'closed';
+    foldBtn.setAttribute('aria-expanded', String(open));
+    unfoldBtn.setAttribute('aria-expanded', String(open));
+    localStorage.setItem(FILES_KEY, open ? 'open' : 'closed');
+    requestAnimationFrame(() => view.requestMeasure());
+    if (focus) (open ? foldBtn : unfoldBtn).focus();
+  }
+  const filesOpen = () => document.body.dataset.files !== 'closed';
+  setFiles(localStorage.getItem(FILES_KEY) !== 'closed');
+  foldBtn.addEventListener('click', () => setFiles(false, true));
+  unfoldBtn.addEventListener('click', () => setFiles(true, true));
+
   // ⌘ plus a letter moves around: Vim keeps Ctrl, and the browser doesn't reserve these.
   const jumps: Record<string, () => void> = {
     e: () => (showPane('write'), view.focus()),
     p: () => (versions.showPreview(), showPane('write'), els.frame.contentWindow?.focus()),
     d: () => (showPane('write'), void versions.showWorking().then(() => els.diff.focus())),
     g: () => (showPane('tools'), els.commitMsg.focus()),
+    b: () => setFiles(!filesOpen()),
   };
   els.commitMsg.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') (e.preventDefault(), view.focus());
