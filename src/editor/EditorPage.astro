@@ -136,6 +136,9 @@ const columns = (n: 1 | 2) =>
           </div>
         </form>
         <p id="git-msg" class="ed-hint" role="status"></p>
+        <button type="button" class="ed-sync-btn" id="sync" aria-haspopup="dialog" aria-controls="sync-dialog">
+          <span>Push and pull</span><span id="sync-counts" class="ed-hint"></span>
+        </button>
       </section>
       <section class="ed-history">
         <h2>History</h2>
@@ -160,6 +163,27 @@ const columns = (n: 1 | 2) =>
         </dl>
       </section>
     </aside>
+
+    <dialog class="ed-dialog" id="sync-dialog" aria-labelledby="sync-heading">
+      <header class="ed-dialog-head">
+        <div>
+          <h2 id="sync-heading">Sync</h2>
+          <p id="sync-title" class="ed-hint"></p>
+        </div>
+        <button type="button" class="ed-btn" id="sync-close">Close</button>
+      </header>
+      <div class="ed-dialog-body">
+        <h3 id="sync-ahead-head">To push</h3>
+        <ol id="sync-ahead" class="ed-log ed-sync-log"></ol>
+        <h3 id="sync-behind-head">To pull</h3>
+        <ol id="sync-behind" class="ed-log ed-sync-log"></ol>
+      </div>
+      <footer class="ed-dialog-foot">
+        <p id="sync-msg" class="ed-hint" role="status"></p>
+        <button type="button" class="ed-btn" id="sync-pull" disabled>Pull</button>
+        <button type="button" class="ed-btn ed-btn-primary" id="sync-push" disabled>Push</button>
+      </footer>
+    </dialog>
 
     <script>
       import { initEditor } from './editor';

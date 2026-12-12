@@ -709,3 +709,113 @@ body.ed[data-files='closed'] {
   color: var(--stone);
   font-size: 0.8125rem;
 }
+
+/* Sync: the Git panel's button and its popup (client/sync.ts). Hairlines on paper, no shadow. */
+.ed-sync-btn {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.6rem 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ed-sync-btn:hover > span:first-child {
+  color: var(--forest);
+}
+.ed-sync-btn .ed-hint {
+  font-variant-numeric: tabular-nums;
+}
+.ed-dialog {
+  width: min(38rem, calc(100vw - 2rem));
+  max-height: min(42rem, calc(100dvh - 4rem));
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+.ed-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.ed-dialog::backdrop {
+  background: color-mix(in oklch, var(--ink) 35%, transparent);
+}
+.ed-dialog-head,
+.ed-dialog-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+.ed-dialog-head {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--rule);
+}
+.ed-dialog-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+.ed-dialog-head .ed-hint {
+  margin-top: 0.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.ed-dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.25rem 1.25rem 1rem;
+}
+.ed-dialog-body h3 {
+  margin: 1rem 0 0.25rem;
+  color: var(--stone);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ed-sync-log > li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.ed-sync-log > li.ed-log-empty {
+  border-bottom: 0;
+}
+.ed-sync-files {
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--stone);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.ed-dialog-foot {
+  border-top: 1px solid var(--rule);
+}
+.ed-dialog-foot .ed-hint {
+  flex: 1;
+}
+.ed-dialog-foot .ed-hint.is-error {
+  color: oklch(0.5 0.15 30);
+}
+.fx-dark .ed-dialog-foot .ed-hint.is-error {
+  color: oklch(0.75 0.13 30);
+}
+.ed-btn-primary:not(:disabled) {
+  border-color: var(--forest);
+  color: var(--forest);
+}

@@ -50,7 +50,8 @@ export function initLightbox(selector: string) {
     el.setAttribute('aria-label', `Open ${el instanceof HTMLVideoElement ? 'video' : 'photo'}: ${el.getAttribute('alt') ?? el.getAttribute('aria-label') ?? ''}`);
     el.addEventListener('click', () => open(el));
     el.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const { key } = e as KeyboardEvent;
+      if (key !== 'Enter' && key !== ' ') return;
       e.preventDefault();
       open(el);
     });

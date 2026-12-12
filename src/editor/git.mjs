@@ -1,9 +1,9 @@
 import { execFile } from 'node:child_process';
 
-/** Git for the editor, scoped to one post at a time: its Markdown file and its own recording files
-    in public/audio. Only read commands, `add` and `commit` of those paths, and `restore` of a
-    post's recording into the working tree: nothing here pushes, resets, checks out branches or
-    touches other paths. */
+/** Git for the editor, scoped to one file at a time: its Markdown and its own recording or picture
+    files. Only read commands, `add` and `commit` of those paths, `restore` of a post's recording
+    into the working tree, and the Sync popup's fetch, fast-forward pull and plain push of the
+    current branch to its upstream. Nothing here force-pushes, resets or checks out branches. */
 export function postGit(root) {
   const run = (args, { okCodes = [0] } = {}) =>
     new Promise((resolve, reject) => {
@@ -67,6 +67,34 @@ export function postGit(root) {
     /** That commit's change to this file. */
     commitDiff(hash, path) {
       return run(['show', '--no-color', '--format=', hash, '--', path]);
+    },
+    /** The current branch and its upstream ("origin/main"), or null upstream when it has none. */
+    async tracking() {
+      const branch = (await run(['rev-parse', '--abbrev-ref', 'HEAD'])).trim();
+      const upstream = (await run(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'], { okCodes: [0, 128] })).trim() || null;
+      return { branch, upstream };
+    },
+    fetch(remote) {
+      return run(['fetch', '--quiet', remote]);
+    },
+    /** Commits in a range ("@{u}..HEAD"), newest first, each with the files it changed. */
+    async range(spec) {
+      const out = await run(['log', '--no-color', '--name-only', '--format=%x1e%H%x1f%h%x1f%an%x1f%aI%x1f%s', spec]);
+      return out
+        .split('\x1e')
+        .filter((block) => block.trim())
+        .map((block) => {
+          const [head, ...files] = block.split('\n');
+          const [hash, short, author, date, subject] = head.split('\x1f');
+          return { hash, short, author, date, subject, files: files.filter(Boolean) };
+        });
+    },
+    /** HEAD onto the upstream's branch; git refuses anything but a fast-forward. */
+    push(remote, branch) {
+      return run(['push', remote, `HEAD:refs/heads/${branch}`]);
+    },
+    pull() {
+      return run(['pull', '--ff-only']);
     },
     /** Commits these paths only; anything else already staged stays staged and uncommitted. */
     async commit(paths, message) {

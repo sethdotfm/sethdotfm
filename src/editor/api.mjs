@@ -460,6 +460,28 @@ export function editorApi(getConfig) {
           if (present.length) await git.restore(hash, present);
           return { restored: present.length > 0 };
         },
+        // The Sync popup: what HEAD has that its upstream lacks and the reverse, after a fetch when
+        // asked. The whole branch syncs, whichever file is open.
+        'GET /git/sync': async (q) => {
+          const { branch, upstream } = await git.tracking();
+          if (!upstream) return { branch, upstream: null, ahead: [], behind: [] };
+          if (q.get('fetch') === '1') await git.fetch(upstream.split('/')[0]);
+          const [ahead, behind] = await Promise.all([git.range(`${upstream}..HEAD`), git.range(`HEAD..${upstream}`)]);
+          return { branch, upstream, ahead, behind };
+        },
+        'POST /git/push': async () => {
+          const { upstream } = await git.tracking();
+          if (!upstream) throw new HttpError(409, 'This branch has no upstream to push to');
+          const slash = upstream.indexOf('/');
+          await git.push(upstream.slice(0, slash), upstream.slice(slash + 1));
+          return { pushed: upstream };
+        },
+        'POST /git/pull': async () => {
+          const { upstream } = await git.tracking();
+          if (!upstream) throw new HttpError(409, 'This branch has no upstream to pull from');
+          await git.pull();
+          return { pulled: upstream };
+        },
         'POST /git/commit': async (_q, body) => {
           const message = typeof body.message === 'string' ? body.message.trim() : '';
           if (!message) throw new HttpError(400, 'A commit needs a message');

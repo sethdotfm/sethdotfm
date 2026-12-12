@@ -21,6 +21,7 @@ import { attach as attachRecording, realign, watch, withAudio, withoutAudio, typ
 import { decode, req } from '../scripts/blog/dom';
 import { api } from './client/api';
 import { createHistory } from './client/history';
+import { createSync } from './client/sync';
 import type { PreviewApi } from './preview';
 
 type PostRow = { id: string; title: string; date: string; draft: boolean; unlisted: boolean; status: string };
@@ -324,6 +325,25 @@ export function initEditor() {
   });
   els.showDiff.addEventListener('click', () => void versions.showWorking());
 
+  const remote = createSync({
+    isDirty,
+    pushed: () => setStatus('Pushed.'),
+    // A pull can change the open file: take the new text when there are no edits to keep.
+    pulled: async () => {
+      quietReloads();
+      await loadList();
+      if (current && !isDirty()) {
+        const { source: text } = await api<{ source: string }>(`/post?id=${current.id}`).catch(() => ({ source: current!.saved }));
+        if (text !== current.saved) {
+          current.saved = text;
+          view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+        }
+      }
+      await versions.load();
+    },
+  });
+  void remote.refresh();
+
   // Posts
   function renderList() {
     els.list.replaceChildren(
@@ -406,6 +426,7 @@ export function initEditor() {
       els.commitMsg.value = '';
       await loadList();
       await versions.committed();
+      void remote.refresh();
       setStatus(`Committed ${hash}: ${message}`);
     } catch (e) {
       setStatus(`Commit failed: ${(e as Error).message}`, true);
