@@ -187,10 +187,7 @@ body.ed[data-files='closed'] {
   font-size: 0.75rem;
 }
 .ed-hint.is-error {
-  color: oklch(0.5 0.15 30);
-}
-.fx-dark .ed-hint.is-error {
-  color: oklch(0.75 0.13 30);
+  color: var(--alert);
 }
 
 /* Posts */
@@ -266,7 +263,7 @@ body.ed[data-files='closed'] {
 }
 .ed-list-title {
   font-family: var(--serif);
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   line-height: 1.25;
 }
 .ed-list-meta {
@@ -277,7 +274,7 @@ body.ed[data-files='closed'] {
 }
 .ed-status {
   font-family: var(--sans);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -379,22 +376,19 @@ body.ed[data-files='closed'] {
 }
 /* Transcript review marks (client/review.ts), the same colours as the preview's. */
 .ed-source .cm-review-missed {
-  color: oklch(0.55 0.16 30);
-  text-decoration: line-through oklch(0.55 0.16 30 / 0.7);
+  color: var(--alert);
+  text-decoration: line-through color-mix(in oklch, var(--alert) 70%, transparent);
 }
 .ed-source .cm-review-changed {
-  text-decoration: underline wavy oklch(0.6 0.13 75);
+  text-decoration: underline wavy var(--caution);
   text-underline-offset: 0.25em;
 }
 .ed-source .cm-review-added {
   margin: 0 0.15em;
   padding: 0 0.25em;
   border-radius: 2px;
-  background: oklch(0.75 0.12 240 / 0.3);
+  background: color-mix(in oklch, var(--note) 30%, transparent);
   font-size: 0.85em;
-}
-.fx-dark .ed-source .cm-review-missed {
-  color: oklch(0.75 0.13 30);
 }
 
 /* Preview and diff */
@@ -481,7 +475,7 @@ body.ed[data-files='closed'] {
   background: color-mix(in oklch, var(--forest) 14%, transparent);
 }
 .ed-diff .del {
-  background: color-mix(in oklch, oklch(0.6 0.15 30) 14%, transparent);
+  background: color-mix(in oklch, var(--alert) 14%, transparent);
 }
 .ed-diff .hunk,
 .ed-diff .meta {
@@ -534,18 +528,15 @@ body.ed[data-files='closed'] {
 }
 .ed-stats dd {
   margin: 0.1rem 0 0;
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
 }
 .ed-errors {
   margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
-  color: oklch(0.5 0.15 30);
+  color: var(--alert);
   font-size: 0.8125rem;
-}
-.fx-dark .ed-errors {
-  color: oklch(0.75 0.13 30);
 }
 .ed-errors li + li {
   margin-top: 0.3rem;
@@ -690,7 +681,7 @@ body.ed[data-files='closed'] {
   font-variant-numeric: tabular-nums;
 }
 .ed-review [data-kind='missed'] .ed-review-text {
-  text-decoration: line-through oklch(0.55 0.16 30 / 0.7);
+  text-decoration: line-through color-mix(in oklch, var(--alert) 70%, transparent);
 }
 .ed-review [data-kind='added'] .ed-review-text::before {
   content: '+';
@@ -883,10 +874,7 @@ body.ed[data-files='closed'] {
   flex: 1;
 }
 .ed-dialog-foot .ed-hint.is-error {
-  color: oklch(0.5 0.15 30);
-}
-.fx-dark .ed-dialog-foot .ed-hint.is-error {
-  color: oklch(0.75 0.13 30);
+  color: var(--alert);
 }
 .ed-btn-primary:not(:disabled) {
   border-color: var(--forest);

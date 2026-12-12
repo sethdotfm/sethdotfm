@@ -12,21 +12,18 @@ import '../styles/listen.css';
   /* Transcript review (editor review.ts): words the reading skipped, words it changed, and the gaps
      where it added words. Text colour only for the ones in prose, so the read-aloud tones still show. */
   ::highlight(review-missed) {
-    color: oklch(0.55 0.16 30);
-    text-decoration: line-through 1.5px oklch(0.55 0.16 30 / 0.7);
+    color: var(--alert);
+    text-decoration: line-through 1.5px color-mix(in oklch, var(--alert) 70%, transparent);
   }
   ::highlight(review-changed) {
-    text-decoration: underline wavy 1px oklch(0.6 0.13 75);
+    text-decoration: underline wavy 1px var(--caution);
     text-underline-offset: 0.25em;
   }
   ::highlight(review-added) {
-    background-color: oklch(0.75 0.12 240 / 0.35);
+    background-color: color-mix(in oklch, var(--note) 35%, transparent);
   }
   ::highlight(review-focus) {
     background-color: color-mix(in oklch, var(--forest) 22%, transparent);
-  }
-  .fx-dark ::highlight(review-missed) {
-    color: oklch(0.75 0.13 30);
   }
   /* The tag buttons filter the blog's search; the preview has none. */
   .preview .spec button {

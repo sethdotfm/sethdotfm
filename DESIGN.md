@@ -12,6 +12,10 @@ colors:
   forest-dark: "#8BC09C"
   stone-dark: "#9AA09B"
   rule-dark: "#333733"
+  alert: "#AF3E30"
+  alert-dark: "#F58D7C"
+  caution: "#AD7300"
+  note: "#5FB8F2"
 typography:
   display:
     fontFamily: "Source Serif 4 Variable, Source Serif 4, Georgia, serif"
@@ -161,6 +165,12 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 ### Dark
 A dark system setting swaps the same five roles in `src/styles/fx.css` (`fx-dark` on `<html>`), under every effect, and the landing page's invert stop shows the other scheme. Forest lifts to a pale sage so the mark and links hold contrast on near-black.
 - **Paper dark** (oklch(0.185 0.006 155)), **Ink dark** (oklch(0.93 0.004 125)), **Forest dark** (oklch(0.76 0.075 155)), **Stone dark** (oklch(0.7 0.01 150)), **Rule dark** (oklch(0.33 0.008 150)).
+
+### Signals
+Only the dev editor and its preview use these, for its own state; no published page shows them. Tokens are in `global.css` (`--alert`, `--caution`, `--note`), with the dark alert in `fx.css`.
+- **Alert** (#AF3E30, oklch(0.52 0.15 30); dark #F58D7C, oklch(0.75 0.13 30)): error text, a removed diff line's tint, words a recording dropped.
+- **Caution** (#AD7300, oklch(0.6 0.13 75)): the wavy underline under words a recording read differently.
+- **Note** (#5FB8F2, oklch(0.75 0.12 240)): the tint behind words a recording added.
 
 ### Named rules
 **The Green Is Rare Rule.** Forest appears on the mark, the slider and links. Do not use it for headings, backgrounds, buttons or decoration. Effect stops are play modes and may borrow it, as the floating runes do.

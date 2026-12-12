@@ -44,6 +44,7 @@ html.fx-dark {
   --ink: oklch(0.93 0.004 125);
   --stone: oklch(0.7 0.01 150);
   --rule: oklch(0.33 0.008 150);
+  --alert: oklch(0.75 0.13 30);
   color-scheme: dark;
 }
 
