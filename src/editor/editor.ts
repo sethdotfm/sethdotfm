@@ -483,6 +483,7 @@ export function initEditor() {
     d: () => (showPane('write'), void versions.showWorking().then(() => els.diff.focus())),
     g: () => (showPane('tools'), els.commitMsg.focus()),
     b: layout.toggleFiles,
+    j: layout.toggleTools,
   };
   els.commitMsg.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') (e.preventDefault(), view.focus());

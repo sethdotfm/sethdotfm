@@ -28,6 +28,17 @@ export function createLayout({ remeasure }: { remeasure: () => void }) {
   foldBtn.addEventListener('click', () => (setFiles('closed'), unfoldBtn.focus()));
   unfoldBtn.addEventListener('click', () => (setFiles('open'), foldBtn.focus()));
 
+  const foldTools = req<HTMLButtonElement>(document, '#fold-tools');
+  const unfoldTools = req<HTMLButtonElement>(document, '#unfold-tools');
+  const setTools = remembered('editor-tools', ['open', 'closed'] as const, (state) => {
+    document.body.dataset.tools = state;
+    for (const b of [foldTools, unfoldTools]) b.setAttribute('aria-expanded', String(state === 'open'));
+    requestAnimationFrame(remeasure);
+  });
+  const toggleTools = () => setTools(document.body.dataset.tools === 'closed' ? 'open' : 'closed');
+  foldTools.addEventListener('click', () => (setTools('closed'), unfoldTools.focus()));
+  unfoldTools.addEventListener('click', () => (setTools('open'), foldTools.focus()));
+
   const stage = req<HTMLElement>(document, '#stage');
   const widthBtns = [...document.querySelectorAll<HTMLButtonElement>('.ed-widths button')];
   const fit = () => stage.style.setProperty('--scale', String(stage.clientWidth / Math.max(WIDE_PX, stage.clientWidth)));
@@ -41,5 +52,6 @@ export function createLayout({ remeasure }: { remeasure: () => void }) {
 
   return {
     toggleFiles: () => setFiles(document.body.dataset.files === 'closed' ? 'open' : 'closed'),
+    toggleTools,
   };
 }

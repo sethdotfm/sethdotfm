@@ -2,10 +2,11 @@
 
 body.ed {
   --files: 17rem;
+  --tools: 19rem;
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: var(--files) minmax(0, 1fr) minmax(0, 1.15fr) 19rem;
+  grid-template-columns: var(--files) minmax(0, 1fr) minmax(0, 1.15fr) var(--tools);
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   font-size: 0.875rem;
@@ -17,6 +18,18 @@ body.ed[data-files='closed'] {
 .ed[data-files='closed'] .ed-posts {
   visibility: hidden;
 }
+body.ed[data-tools='closed'] {
+  --tools: 0rem;
+}
+.ed[data-tools='closed'] .ed-tools {
+  visibility: hidden;
+}
+.ed:not([data-tools='closed']) .ed-show-tools {
+  display: none;
+}
+.ed-head .ed-fold-tools {
+  margin-left: auto;
+}
 @media (prefers-reduced-motion: no-preference) {
   body.ed {
     transition: grid-template-columns 260ms var(--ease-out);
@@ -25,6 +38,12 @@ body.ed[data-files='closed'] {
     transition: visibility 0s 260ms;
   }
   .ed[data-files='open'] .ed-posts {
+    transition-delay: 0s;
+  }
+  .ed-tools {
+    transition: visibility 0s 260ms;
+  }
+  .ed[data-tools='open'] .ed-tools {
     transition-delay: 0s;
   }
 }
@@ -51,10 +70,12 @@ body.ed[data-files='closed'] {
     grid-template-rows: auto minmax(0, 1fr);
   }
   .ed-fold,
+  .ed-fold-tools,
+  .ed[data-tools='closed'] .ed-show-tools,
   .ed[data-files='closed'] .ed-show-files {
     display: none;
   }
-  .ed[data-files='closed'] .ed-posts {
+  .ed:is([data-files='closed'], [data-tools='closed']) :is(.ed-posts, .ed-tools) {
     visibility: visible;
   }
   .ed-nav {
@@ -547,9 +568,10 @@ body.ed[data-files='closed'] {
 }
 .ed-commit textarea {
   width: 100%;
-  padding: 0.4rem 0;
-  border: 0;
-  border-bottom: 1px solid var(--rule);
+  min-height: 4.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
   background: none;
   color: inherit;
   font: inherit;
@@ -562,7 +584,7 @@ body.ed[data-files='closed'] {
 .ed-row {
   display: flex;
   gap: 0.5rem;
-  margin-top: 0.25rem;
+  margin-top: 0.4rem;
 }
 .ed-commit + .ed-hint {
   margin-top: 0.6rem;
@@ -879,4 +901,11 @@ body.ed[data-files='closed'] {
 .ed-btn-primary:not(:disabled) {
   border-color: var(--forest);
   color: var(--forest);
+}
+/* The column scrolls once its panels outgrow the window; its header stays, like the other columns'. */
+.ed-tools > .ed-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--paper);
 }

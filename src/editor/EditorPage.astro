@@ -17,6 +17,8 @@ const others = Object.entries(KINDS).filter(([key]) => key !== kind).map(([, o])
 // A panel with its left column marked; the line moves to say which way the column goes.
 const sidebar = (to: 'fold' | 'unfold') =>
   `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="1"/><path d="M7.75 3.75v12.5"/><path d="${to === 'fold' ? 'M13 8l-2 2 2 2' : 'M11 8l2 2-2 2'}"/></svg>`;
+// The same panel with its right column marked, for the tools.
+const toolbar = `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="1"/><path d="M12.25 3.75v12.5"/></svg>`;
 // The preview's widths: one column as on a phone, or the desktop layout with the notes margin.
 const columns = (n: 1 | 2) =>
   `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="1"/>${n === 2 ? '<path d="M12.5 3.75v12.5"/>' : ''}<path d="M5.5 7.5h${n === 2 ? 4.5 : 9}M5.5 10h${n === 2 ? 4.5 : 9}M5.5 12.5h${n === 2 ? 3 : 6}"/></svg>`;
@@ -38,7 +40,7 @@ const columns = (n: 1 | 2) =>
       })();
     </script>
   </head>
-  <body class="ed" data-pane="write" data-kind={kind} data-dir={k.dir} data-shown={k.shown} data-files="open">
+  <body class="ed" data-pane="write" data-kind={kind} data-dir={k.dir} data-shown={k.shown} data-files="open" data-tools="open">
     <nav class="ed-nav" aria-label="Editor panes">
       <button type="button" data-pane="posts">{k.files}</button>
       <button type="button" data-pane="write" aria-current="true">Write</button>
@@ -85,6 +87,7 @@ const columns = (n: 1 | 2) =>
           <button type="button" class="ed-icon" data-width="narrow" aria-pressed="true" title="One column, as on a phone" set:html={columns(1)} />
           <button type="button" class="ed-icon" data-width="wide" aria-pressed="false" title="Two columns, as on a desktop" set:html={columns(2)} />
         </div>
+        <button type="button" class="ed-icon ed-show-tools" id="unfold-tools" aria-controls="tools" title="Show tools (⌘J)" set:html={toolbar} />
       </header>
       <div class="ed-stage" id="stage" data-width="narrow">
         <iframe id="preview" class="ed-frame" src={`${k.route}/preview`} title="Preview"></iframe>
@@ -92,7 +95,11 @@ const columns = (n: 1 | 2) =>
       <pre id="diff" class="ed-diff" tabindex="-1" hidden></pre>
     </section>
 
-    <aside class="ed-tools" aria-label="Tools">
+    <aside class="ed-tools" id="tools" aria-label="Tools">
+      <header class="ed-head">
+        <p class="ed-title">Tools</p>
+        <button type="button" class="ed-icon ed-fold-tools" id="fold-tools" aria-controls="tools" aria-expanded="true" title="Hide tools (⌘J)" set:html={toolbar} />
+      </header>
       <section>
         <h2>Writing</h2>
         <dl class="ed-stats">
@@ -157,6 +164,7 @@ const columns = (n: 1 | 2) =>
           <div><dt>⌘Enter</dt><dd>Commit (or :commit)</dd></div>
           <div><dt>⌘E</dt><dd>Back to the source</dd></div>
           <div><dt>⌘B</dt><dd>Hide or show the file list</dd></div>
+          <div><dt>⌘J</dt><dd>Hide or show these tools</dd></div>
           <div><dt>jk</dt><dd>Leave insert mode</dd></div>
           <div><dt>⌘P</dt><dd>Preview, to read or scroll</dd></div>
           <div><dt>⌘D</dt><dd>Diff against the last commit</dd></div>
