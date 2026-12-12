@@ -53,9 +53,8 @@ function parseLenient(schema, frontmatter, fallback, errors) {
 /** Renders an entry's source as its page draws it, through the collection's `present`. */
 export function createRender({ server, getConfig }) {
   let renderer;
-  // The renderer the content layer builds (astro/dist/content/content-layer.js), from the resolved
-  // config: the satteri processor with the site's hast plugins, Shiki and heading ids. The editor's
-  // copy adds sourceMap after the site's own plugins; the site's processor is left alone.
+  // Keep in step with the content layer's own renderer (astro/dist/content/content-layer.js), so the
+  // preview's HTML matches the build's; sourceMap runs after the site's plugins on a copy.
   const getRenderer = async () => {
     const { markdown, image } = getConfig();
     const { processor } = markdown;
@@ -75,7 +74,8 @@ export function createRender({ server, getConfig }) {
   const renderBody = async ({ file, content, source, frontmatter, errors }) => {
     let body = '';
     try {
-      ({ code: body } = await (await getRenderer()).render(content, { frontmatter, fileURL: pathToFileURL(file) }));
+      const md = await getRenderer();
+      ({ code: body } = await md.render(content, { frontmatter, fileURL: pathToFileURL(file) }));
     } catch (e) {
       errors.push(`Markdown: ${e.message}`);
     }

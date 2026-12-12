@@ -3,20 +3,26 @@ import { dirname, join } from 'node:path';
 import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
 import { KINDS } from './kinds.mjs';
 
-const today = () => new Date().toISOString().slice(0, 10);
-const titleFromId = (id) => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
 export const isUrl = (src) => /^[a-z]+:/i.test(src);
+/** Entry ids from a folder's file names. */
+const idsIn = (names) => names.filter((n) => n.endsWith('.md')).map((n) => n.slice(0, -3)).sort();
 
-/** Every entry in a folder by id, with its raw front matter; a broken file still lists, by name. */
+/** A new entry's source: its title from the id, today's date, the given fields, and a draft. */
+function draftSource(id, fields) {
+  const title = JSON.stringify(id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()));
+  const date = new Date().toISOString().slice(0, 10);
+  return `---\ntitle: ${title}\n${fields.map((f) => `${f}\n`).join('')}date: ${date}\ndraft: true\n---\n\n`;
+}
+
+/** Ids with their raw front matter; a file whose front matter won't parse still lists, by name. */
 export async function listEntries(dir) {
-  const files = (await readdir(dir)).filter((f) => f.endsWith('.md')).sort();
   return Promise.all(
-    files.map(async (file) => {
+    idsIn(await readdir(dir)).map(async (id) => {
       let data = {};
       try {
-        data = parseFrontmatter(await readFile(join(dir, file), 'utf8')).frontmatter ?? {};
+        data = parseFrontmatter(await readFile(join(dir, `${id}.md`), 'utf8')).frontmatter ?? {};
       } catch {}
-      return { id: file.slice(0, -3), data };
+      return { id, data };
     }),
   );
 }
@@ -55,7 +61,7 @@ export function createCollections({ root, server }) {
     statusDirs: [blogDir, 'public/audio'],
     recording,
     companions: async (id) => Object.values(recording(id)),
-    template: (id) => `---\ntitle: ${JSON.stringify(titleFromId(id))}\ndate: ${today()}\ntags: []\ndraft: true\n---\n\n`,
+    template: (id) => draftSource(id, ['tags: []']),
     fallback: () => ({ title: 'Untitled', date: new Date() }),
     async present({ id, data, body, minutes, errors, container }) {
       // The post's number, as BlogPage counts it: listed posts newest first, drafts included in dev.
@@ -92,16 +98,12 @@ export function createCollections({ root, server }) {
     statusDirs: [creditsDir, 'public/credits'],
     recording: undefined,
     async companions(id) {
-      const entries = await readdir(abs(creditsDir)).catch(() => []);
-      const longer = entries.filter((n) => n.endsWith('.md')).map((n) => n.slice(0, -3)).filter((o) => o.startsWith(`${id}-`));
-      const out = [];
-      for (const rel of [creditsDir, 'public/credits']) {
-        const names = rel === creditsDir ? entries : await readdir(abs(rel)).catch(() => []);
-        for (const n of names) if (!n.endsWith('.md') && named(n, id) && !longer.some((o) => named(n, o))) out.push(`${rel}/${n}`);
-      }
-      return out;
+      const [beside, published] = await Promise.all([creditsDir, 'public/credits'].map((rel) => readdir(abs(rel)).catch(() => [])));
+      const longer = idsIn(beside).filter((o) => o.startsWith(`${id}-`));
+      const own = (n) => !n.endsWith('.md') && named(n, id) && !longer.some((o) => named(n, o));
+      return [...beside.filter(own).map((n) => `${creditsDir}/${n}`), ...published.filter(own).map((n) => `public/credits/${n}`)];
     },
-    template: (id) => `---\ntitle: ${JSON.stringify(titleFromId(id))}\nrole: ""\ndate: ${today()}\ndraft: true\n---\n\n`,
+    template: (id) => draftSource(id, ['role: ""']),
     fallback: () => ({ title: 'Untitled', role: '', date: new Date() }),
     async present({ id, file, data, body, container }) {
       if (typeof data.image?.src === 'string' && !isUrl(data.image.src)) {

@@ -1,7 +1,7 @@
-// The editor's client; the page's kind picks posts or credits. The parts: client/scroll-sync.ts (source and preview stay level), client/preview-edit.ts (typing in the
-// preview), client/snippets.ts, client/review-panel.ts and review.ts (recording vs text),
-// client/recording.ts, client/history.ts (diff and history). This file holds the post, the
-// render loop, the posts list and the keys.
+// The parts: client/scroll-sync.ts (source and preview stay level), client/preview-edit.ts (typing
+// in the preview), client/snippets.ts, client/review-panel.ts and review.ts (recording vs text),
+// client/recording.ts, client/history.ts (diff and history), client/sync.ts (push and pull),
+// client/layout.ts. This file holds the open entry, the render loop, the file list and the keys.
 import { EditorView } from '@codemirror/view';
 import { neovimSetup } from './client/setup';
 import { EditorState } from '@codemirror/state';
@@ -207,7 +207,7 @@ export function initEditor() {
       const hadAudio = lastRender?.audio?.words;
       lastRender = out;
       els.minutes.textContent = `${out.minutes} min`;
-      els.visibility.textContent = out.draft ? 'Draft' : out.unlisted ? 'Unlisted' : 'Listed';
+      els.visibility.textContent = out.draft ? 'Draft' : out.unlisted ? 'Unlisted' : (document.body.dataset.shown ?? 'Listed');
       els.errors.replaceChildren(...out.errors.map((e) => Object.assign(document.createElement('li'), { textContent: e })));
       showRecording();
       if (out.audio?.words !== hadAudio) await loadTimings();
@@ -333,7 +333,8 @@ export function initEditor() {
       quietReloads();
       await loadList();
       if (!current) return;
-      const { source: text } = await api<{ source: string }>(`/post?id=${current.id}`);
+      if (!posts.some((p) => p.id === current!.id)) return setStatus(`The pull removed ${current.id}.md; the editor still holds its last text.`, true);
+      const { source: text } = await api<{ source: string }>(`/entry?id=${current.id}`);
       if (text !== current.saved) await open(current.id, text, view.state.selection.main.head);
       else await versions.load();
     },
@@ -359,7 +360,7 @@ export function initEditor() {
     );
   }
   async function loadList() {
-    posts = await api<PostRow[]>('/posts');
+    posts = await api<PostRow[]>('/entries');
     posts.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
     if (current) current.status = posts.find((p) => p.id === current!.id)?.status ?? current.status;
     renderList();
@@ -370,7 +371,7 @@ export function initEditor() {
     if (current?.id === id && text === undefined) return;
     if (isDirty() && !confirm(`Discard unsaved changes to ${current!.id}.md?`)) return;
     try {
-      const src = text ?? (await api<{ source: string }>(`/post?id=${id}`)).source;
+      const src = text ?? (await api<{ source: string }>(`/entry?id=${id}`)).source;
       current = { id, saved: src, status: posts.find((p) => p.id === id)?.status ?? 'clean' };
       els.commitMsg.value = '';
       els.fileName.textContent = `${dir}/${id}.md`;
@@ -400,7 +401,7 @@ export function initEditor() {
     const text = source();
     quietReloads();
     try {
-      await api(`/post?id=${current.id}`, { method: 'PUT', body: { source: text } });
+      await api(`/entry?id=${current.id}`, { method: 'PUT', body: { source: text } });
       current.saved = text;
       setStatus(`Saved ${current.id}.md`);
       await loadList();
@@ -459,7 +460,7 @@ export function initEditor() {
     if (isDirty() && !confirm(`Discard unsaved changes to ${current!.id}.md?`)) return;
     quietReloads();
     try {
-      const created = await api<{ id: string; source: string }>('/post', { method: 'POST', body: { id: els.newId.value } });
+      const created = await api<{ id: string; source: string }>('/entry', { method: 'POST', body: { id: els.newId.value } });
       els.newId.value = '';
       els.newForm.hidden = true;
       els.newToggle.setAttribute('aria-expanded', 'false');

@@ -1,5 +1,4 @@
-/** The editor's two remembered layout choices: whether the file list is open, and the preview's
-    width. Each lives in a data attribute the CSS reads (editor.css) and in localStorage. */
+// The CSS (editor.css) lays the page out from these data attributes; localStorage keeps them per browser.
 import { req } from '../../scripts/blog/dom';
 
 // The preview's wide layout is at least this many CSS pixels across, scaled down to fit the pane,

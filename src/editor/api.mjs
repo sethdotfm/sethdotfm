@@ -103,6 +103,27 @@ export function editorApi(getConfig) {
       };
       const busy = (id) => jobs.get(id)?.state === 'running';
 
+      // The whole branch syncs, whichever file is open.
+      const branchRoutes = {
+        'GET /git/sync': async (q) => {
+          const { branch, upstream, remote } = await git.tracking();
+          if (!upstream) return { branch, upstream: null, ahead: [], behind: [] };
+          if (q.get('fetch') === '1') await git.fetch(remote);
+          const [ahead, behind] = await Promise.all([git.range(`${upstream}..HEAD`), git.range(`HEAD..${upstream}`)]);
+          return { branch, upstream, ahead, behind };
+        },
+        'POST /git/push': async () => {
+          const { upstream, remote, merge } = await tracked('push to');
+          await git.push(remote, merge);
+          return { pushed: upstream };
+        },
+        'POST /git/pull': async () => {
+          const { upstream } = await tracked('pull from');
+          await git.pull();
+          return { pulled: upstream };
+        },
+      };
+
       /** The routes for one collection; recordings only where it has them. */
       const routesFor = (coll) => {
         const fileOf = (id) => {
@@ -139,7 +160,7 @@ export function editorApi(getConfig) {
         const statusOf = async () => Object.assign({}, ...(await Promise.all(coll.statusDirs.map((d) => git.status(d)))));
 
         const entries = {
-          'GET /posts': async () => {
+          'GET /entries': async () => {
             const [list, status] = await Promise.all([listEntries(join(root, coll.dir)), statusOf()]);
             return Promise.all(
               list.map(async ({ id, data }) => {
@@ -156,15 +177,15 @@ export function editorApi(getConfig) {
               }),
             );
           },
-          'GET /post': async (q) => ({ id: q.get('id'), source: await readFile(fileOf(q.get('id')), 'utf8') }),
-          'PUT /post': async (q, body) => {
+          'GET /entry': async (q) => ({ id: q.get('id'), source: await readFile(fileOf(q.get('id')), 'utf8') }),
+          'PUT /entry': async (q, body) => {
             if (typeof body.source !== 'string') throw new HttpError(400, 'No source');
             const file = fileOf(q.get('id'));
             if (!(await exists(file))) throw new HttpError(404, 'No such file; create it first');
             await writeFile(file, body.source);
             return { saved: true };
           },
-          'POST /post': async (_q, body) => {
+          'POST /entry': async (_q, body) => {
             const file = fileOf(body.id);
             if (await exists(file)) throw new HttpError(409, `${body.id}.md already exists`);
             const source = coll.template(body.id);
@@ -265,27 +286,6 @@ export function editorApi(getConfig) {
           },
         };
         return { ...entries, ...recordings, ...branchRoutes };
-      };
-
-      // The whole branch syncs, whichever file is open.
-      const branchRoutes = {
-        'GET /git/sync': async (q) => {
-          const { branch, upstream, remote } = await git.tracking();
-          if (!upstream) return { branch, upstream: null, ahead: [], behind: [] };
-          if (q.get('fetch') === '1') await git.fetch(remote);
-          const [ahead, behind] = await Promise.all([git.range(`${upstream}..HEAD`), git.range(`HEAD..${upstream}`)]);
-          return { branch, upstream, ahead, behind };
-        },
-        'POST /git/push': async () => {
-          const { upstream, remote, merge } = await tracked('push to');
-          await git.push(remote, merge);
-          return { pushed: upstream };
-        },
-        'POST /git/pull': async () => {
-          const { upstream } = await tracked('pull from');
-          await git.pull();
-          return { pulled: upstream };
-        },
       };
 
       const routes = Object.fromEntries(Object.entries(collections).map(([kind, coll]) => [kind, routesFor(coll)]));
