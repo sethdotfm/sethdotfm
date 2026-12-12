@@ -1,6 +1,6 @@
 ---
 title: XBOX FanFest Seattle
-role: Broadcast EIC & Network Engineer
+role: Engineer in Charge
 org: XBOX
 venue: Museum of Pop Culture, Seattle
 under: xbox-studio
@@ -15,36 +15,23 @@ video:
   poster: /credits/xbox-fanfest-seattle-poster.jpg
   alt: Drones draw the XBOX logo, Master Chief and a Forza car over Seattle and the Space Needle.
   caption: Selected scenes from the transmission.
-draft: true
 ---
 
-My team and I built the live stream, network, and audio systems for XBOX's 25th Anniversary drone show in three days. More than 250,000 people watched live, and it passed 5 million views in 24 hours.
+My team and I built the live stream, network, and audio systems for [XBOX's 25th Anniversary drone show](https://x.com/XBOX/status/2121105661349986667) in three days. More than 250,000 people watched live, and it passed 5 million views across three platforms in 24 hours.
 
 <!-- more -->
-
-## Where it started
-
-I was booked as the audio lead for 600 fans on the lawn. By load-in the job had four cameras, a technical director and a broadcast to build.
 
 ## Two parking spaces
 
 <aside class="aside">
 
-![Seth gives a thumbs up beside a long row of road cases, consoles and monitors in a concrete loading dock.](./xbox-fanfest-seattle-control.jpg)
+![Andy Klassen gives a thumbs up from his sound console, among a chaotically tight video village.](./xbox-fanfest-seattle-control.jpg)
 
 All of production control, front to back.
 
 </aside>
 
-We found out on site that the whole production control area had to fit in two standard parking spaces in the loading dock. That meant local and broadcast audio, playback, PIXERA, projection, the technical director, engineering, the transmission producer and the executive producer. Flexibility!
-
-## The build
-
-- Programmed a MeyerPro Ross Ultrix and Carbonite flypack.
-- Ran about 2 km of tactical fiber between house AV, the flypack and portable audio.
-- Put Sony FR7 cameras anywhere on the network, since each needs only one Ethernet cable for power, control and NDI video.
-- Ran one Dante network for intercom, IFB, PA, transmission and monitoring.
-- Covered three museum floors with Clear-Com FreeSpeak.
+Finding out on site that the whole production control area had to fit in two regulation parking spaces in the loading dock was not on my bingo card! Our tight-knit local and broadcast audio engineers, drone liaison, intercom engineer, PIXERA operator, projectionist, technical director, show caller, transmission producer, and I may have been the best-case team to make it fit.
 
 <aside class="aside">
 
