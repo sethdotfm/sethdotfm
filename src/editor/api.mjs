@@ -1,4 +1,4 @@
-import { readFile, writeFile, access, copyFile, rm, stat } from 'node:fs/promises';
+import { readFile, writeFile, access, copyFile, rm, stat, mkdir } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -17,6 +17,8 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const MAX_BODY = 4 << 20;
 const MAX_RECORDING = 1 << 30;
 const AUDIO_EXT = /^\.(m4a|mp3|wav|aiff?|flac|ogg|opus|webm|mp4|caf|aac)$/i;
+const MAX_MEDIA = 1 << 30;
+const PHOTO_FORMATS = { jpg: ['-q:v', '3'], webp: ['-c:v', 'libwebp', '-quality', '85'] };
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -54,6 +56,26 @@ function guard(req) {
     throw new HttpError(403, 'The editor API answers on localhost only');
   }
   if (req.method !== 'GET' && req.headers['x-blog-editor'] !== '1') throw new HttpError(403, 'Missing editor header');
+}
+
+/** Runs ffmpeg; its error is the last line it printed, which names the problem. */
+function ffmpeg(args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args]);
+    let log = '';
+    child.stderr.on('data', (c) => (log = (log + c).slice(-4000)));
+    child.on('error', (e) =>
+      reject(new HttpError(500, e.code === 'ENOENT' ? 'ffmpeg is not installed; npm run setup:align installs it' : `Could not run ffmpeg: ${e.message}`)),
+    );
+    child.on('close', (code) => (code === 0 ? resolve() : reject(new HttpError(500, `ffmpeg: ${log.trim().split(/[\r\n]+/).pop() || `exited with ${code}`}`))));
+  });
+}
+
+/** Comma-separated whole numbers, as many as asked for. */
+function ints(value, n, what) {
+  const parts = (value ?? '').split(',').map(Number);
+  if (parts.length !== n || !parts.every((v) => Number.isInteger(v) && v >= 0)) throw new HttpError(400, `Bad ${what}`);
+  return parts;
 }
 
 /** Vite plugin with the editor's file, render and git endpoints, under /editor/api/. Dev only:
@@ -235,7 +257,8 @@ export function editorApi(getConfig) {
           },
         };
 
-        if (!coll.recording) return { ...entries, ...branchRoutes };
+        const media = coll.media ? mediaRoutes(coll, fileOf) : {};
+        if (!coll.recording) return { ...entries, ...media, ...branchRoutes };
         const recordings = {
           // The recording itself is the request body, streamed to a temporary file.
           'POST /audio': {
@@ -286,6 +309,74 @@ export function editorApi(getConfig) {
           },
         };
         return { ...entries, ...recordings, ...branchRoutes };
+      };
+
+      /** Cropping and scaling a picture or video into an entry's files (collection.media). */
+      const mediaRoutes = (coll, fileOf) => {
+        /** The files an export writes, from the query: `<id>-<name>` in the folder for its type. */
+        const plan = async (q) => {
+          const id = q.get('id');
+          fileOf(id);
+          const type = q.get('type');
+          const place = type === 'photo' || type === 'video' ? coll.media[type] : null;
+          if (!place) throw new HttpError(400, 'Type is photo or video');
+          const name = q.get('name') ?? '';
+          if (!ID.test(name)) throw new HttpError(400, 'Names are lowercase kebab-case: letters, digits and single hyphens');
+          const format = type === 'video' ? 'mp4' : q.get('format');
+          if (type === 'photo' && !Object.hasOwn(PHOTO_FORMATS, format)) throw new HttpError(400, 'Photos are jpg or webp');
+          const base = `${id}-${name}`;
+          const files = type === 'video' ? [`${base}.mp4`, `${base}-poster.jpg`] : [`${base}.${format}`];
+          let claimedBy = null;
+          for (const f of files) claimedBy ??= await coll.media.claimedBy(id, f);
+          const paths = files.map((f) => `${place.dir}/${f}`);
+          const exist = [];
+          for (const p of paths) if (await exists(join(root, p))) exist.push(p);
+          return { type, format, files, paths, exist, claimedBy, refs: files.map(place.ref) };
+        };
+        return {
+          'GET /media/check': async (q) => {
+            const { paths, exist, claimedBy } = await plan(q);
+            return { paths, exist, claimedBy };
+          },
+          // The picture or video is the request body; crop is x,y,w,h in its pixels, size the output's w,h.
+          'POST /media': {
+            raw: true,
+            handler: async (q, req) => {
+              const p = await plan(q);
+              if (p.claimedBy) throw new HttpError(409, `${p.files[0]} would belong to ${p.claimedBy}.md; pick another name`);
+              if (p.exist.length && q.get('replace') !== '1') throw new HttpError(409, `${p.exist.join(' and ')} already exist${p.exist.length === 1 ? 's' : ''}`);
+              const [x, y, w, h] = ints(q.get('crop'), 4, 'crop');
+              const [W, H] = ints(q.get('size'), 2, 'size');
+              if (!w || !h || W < 2 || H < 2 || W > 4000 || H > 4000) throw new HttpError(400, 'Bad crop or size');
+              // yuv420p halves the chroma, so H.264 wants even sides.
+              if (p.type === 'video' && (W % 2 || H % 2)) throw new HttpError(400, 'Video sizes must be even');
+              const at = Number(q.get('at') ?? 0);
+              if (!(at >= 0)) throw new HttpError(400, 'Bad poster time');
+              if (Number(req.headers['content-length']) > MAX_MEDIA) throw new HttpError(413, 'Over 1 GB');
+
+              const stamp = `${p.files[0]}-${Date.now()}`;
+              const input = join(tmpdir(), `blog-editor-in-${stamp}`);
+              const outs = p.files.map((f) => join(tmpdir(), `blog-editor-out-${Date.now()}-${f}`));
+              const vf = `crop=${w}:${h}:${x}:${y},scale=${W}:${H}:flags=lanczos,setsar=1`;
+              try {
+                await pipeline(req, createWriteStream(input));
+                if (p.type === 'photo') {
+                  await ffmpeg(['-i', input, '-vf', vf, '-frames:v', '1', ...PHOTO_FORMATS[p.format], outs[0]]);
+                } else {
+                  await ffmpeg(['-i', input, '-vf', vf, '-an', '-c:v', 'libx264', '-crf', '23', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', outs[0]]);
+                  await ffmpeg(['-ss', String(at), '-i', input, '-vf', vf, '-frames:v', '1', '-q:v', '3', outs[1]]);
+                }
+                for (const out of outs) if (!(await stat(out).then((st) => st.size > 0, () => false))) throw new HttpError(500, 'ffmpeg wrote no frame; is the poster time past the end?');
+                // Into place only once every file encoded, so a failure leaves the entry as it was.
+                await mkdir(join(root, coll.media[p.type].dir), { recursive: true });
+                for (const [i, out] of outs.entries()) await copyFile(out, join(root, p.paths[i]));
+              } finally {
+                await Promise.all([input, ...outs].map((f) => rm(f, { force: true })));
+              }
+              return { paths: p.paths, refs: p.refs };
+            },
+          },
+        };
       };
 
       const routes = Object.fromEntries(Object.entries(collections).map(([kind, coll]) => [kind, routesFor(coll)]));

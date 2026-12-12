@@ -34,9 +34,15 @@ export async function listEntries(dir) {
  * @property {string[]} statusDirs  folders whose git status covers an entry and its companions
  * @property {(id: string) => Promise<string[]>} companions  repo-relative files that commit with an entry
  * @property {((id: string) => { mp3: string, words: string }) | undefined} recording  posts only
+ * @property {Media | undefined} media  where cropped pictures and videos go; credits only
  * @property {(id: string) => string} template  a new entry's source
  * @property {() => object} fallback  required fields for front matter the schema rejects
  * @property {(ctx: PresentContext) => Promise<{ html: string, audio?: object | null }>} present
+ *
+ * @typedef {object} Media
+ * @property {{ dir: string, ref: (file: string) => string }} photo  repo-relative folder; how the entry names a file
+ * @property {{ dir: string, ref: (file: string) => string }} video
+ * @property {(id: string, file: string) => Promise<string | null>} claimedBy  another entry that would own the file
  *
  * @typedef {object} PresentContext
  * @property {string} id
@@ -60,6 +66,7 @@ export function createCollections({ root, server }) {
     dir: blogDir,
     statusDirs: [blogDir, 'public/audio'],
     recording,
+    media: undefined,
     companions: async (id) => Object.values(recording(id)),
     template: (id) => draftSource(id, ['tags: []']),
     fallback: () => ({ title: 'Untitled', date: new Date() }),
@@ -91,12 +98,19 @@ export function createCollections({ root, server }) {
   // Files named `<id>.*` or `<id>-*`; a credit whose id extends another ("xbox-studio-tour" for
   // "xbox-studio") owns its own.
   const named = (name, id) => name.startsWith(`${id}.`) || name.startsWith(`${id}-`);
+  const longerIds = async (id) => idsIn(await readdir(abs(creditsDir)).catch(() => [])).filter((o) => o.startsWith(`${id}-`));
   /** @type {Collection} */
   const credits = {
     kind: 'credits',
     dir: creditsDir,
     statusDirs: [creditsDir, 'public/credits'],
     recording: undefined,
+    // Named `<id>-<name>`, so companions() commits them with the credit.
+    media: {
+      photo: { dir: creditsDir, ref: (file) => `./${file}` },
+      video: { dir: 'public/credits', ref: (file) => `/credits/${file}` },
+      claimedBy: async (id, file) => (await longerIds(id)).find((o) => named(file, o)) ?? null,
+    },
     async companions(id) {
       const [beside, published] = await Promise.all([creditsDir, 'public/credits'].map((rel) => readdir(abs(rel)).catch(() => [])));
       const longer = idsIn(beside).filter((o) => o.startsWith(`${id}-`));

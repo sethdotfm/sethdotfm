@@ -1,7 +1,7 @@
 ---
 // The editor (dev only; see integration.mjs), for blog posts at /editor and credits at
 // /editor/credits. Files on the left, the Markdown source and the live, editable preview in the
-// middle, writing, recording (posts only) and git tools on the right. Narrow windows show one column
+// middle, writing, recording (posts only), media (credits only) and git tools on the right. Narrow windows show one column
 // at a time, chosen from the bar at the top.
 import '../styles/global.css';
 import '../styles/fx.css';
@@ -133,6 +133,16 @@ const columns = (n: 1 | 2) =>
           <ol id="review-list" class="ed-review"></ol>
         </div>
       </section>
+      <section class="ed-media" hidden={!k.media}>
+        <h2>Media</h2>
+        <div class="ed-row">
+          <label class="ed-btn ed-file-btn" title="Crop and scale a photo or video for this entry">
+            Crop a photo or video…
+            <input type="file" id="media-file" accept="image/*,video/*" hidden />
+          </label>
+        </div>
+        <p id="media-msg" class="ed-hint" role="status"></p>
+      </section>
       <section>
         <h2>Git <span id="git-status" class="ed-status"></span></h2>
         <form id="commit-form" class="ed-commit">
@@ -195,6 +205,53 @@ const columns = (n: 1 | 2) =>
         <button type="button" class="ed-btn ed-btn-primary" id="sync-push" disabled>Push</button>
       </footer>
     </dialog>
+
+    {k.media && (
+      <dialog class="ed-dialog ed-media-dialog" id="media-dialog" aria-labelledby="media-heading" closedby="closerequest">
+        <header class="ed-dialog-head">
+          <div>
+            <h2 id="media-heading">Crop</h2>
+            <p id="media-source" class="ed-hint"></p>
+          </div>
+          <form method="dialog"><button class="ed-btn" id="crop-close">Close</button></form>
+        </header>
+        <div class="ed-dialog-body">
+          <div class="ed-crop-stage" id="crop-stage">
+            <div class="ed-crop-frame" id="crop-frame">
+              <img id="crop-img" alt="" hidden />
+              <video id="crop-video" muted playsinline preload="auto" hidden></video>
+              <div class="ed-crop-shade" id="crop-shade"></div>
+              <div class="ed-crop-box" id="crop-box" tabindex="0" role="group" aria-label="Crop. Drag to move, drag a corner to resize, arrows nudge, Shift for ten.">
+                <span data-corner="nw"></span><span data-corner="ne"></span><span data-corner="sw"></span><span data-corner="se"></span>
+              </div>
+            </div>
+          </div>
+          <div class="ed-crop-transport" id="crop-transport" hidden>
+            <button type="button" class="ed-btn" id="crop-play">Play</button>
+            <input type="range" id="crop-scrub" min="0" max="1" step="any" value="0" aria-label="Poster frame" />
+            <span id="crop-time" class="ed-hint"></span>
+          </div>
+          <div class="ed-crop-controls">
+            <div class="ed-crop-aspects" role="group" aria-label="Aspect">
+              <button type="button" class="ed-btn" data-aspect="1" aria-pressed="true">1:1</button>
+              <button type="button" class="ed-btn" data-aspect="2" aria-pressed="false">2:1</button>
+              <button type="button" class="ed-btn" data-aspect="0.5" aria-pressed="false">1:2</button>
+              <button type="button" class="ed-btn" data-aspect="free" aria-pressed="false">Free</button>
+            </div>
+            <label class="ed-crop-field">Scale <input type="range" id="crop-scale" min="0.02" max="1" step="0.001" /></label>
+            <label class="ed-crop-field">Name <span class="ed-crop-name"><span id="crop-prefix"></span><input id="crop-name" autocomplete="off" spellcheck="false" /></span></label>
+            <label class="ed-crop-field" id="crop-format-row">Format
+              <select id="crop-format"><option value="jpg">JPEG</option><option value="webp">WebP</option></select>
+            </label>
+          </div>
+          <p id="crop-out" class="ed-hint ed-crop-out"></p>
+        </div>
+        <footer class="ed-dialog-foot">
+          <p id="crop-msg" class="ed-hint" role="status"></p>
+          <button type="button" class="ed-btn ed-btn-primary" id="crop-export">Export</button>
+        </footer>
+      </dialog>
+    )}
 
     <script>
       import { initEditor } from './editor';

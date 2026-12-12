@@ -927,3 +927,136 @@ body.ed[data-tools='closed'] {
     min-width: calc(19rem - 1px);
   }
 }
+
+/* Media: the crop dialog. The media fits the stage; the box is drawn in its pixels. */
+.ed-media-dialog {
+  width: min(60rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+}
+.ed-crop-stage {
+  display: flex;
+  justify-content: center;
+  padding-top: 1rem;
+}
+.ed-crop-frame {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+.ed-crop-frame :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ed-crop-frame :is(img, video)[hidden] {
+  display: none;
+}
+/* Its borders, sized by the script, dim what the crop leaves out. */
+.ed-crop-shade {
+  position: absolute;
+  inset: 0;
+  border: 0 solid color-mix(in oklch, var(--ink) 55%, transparent);
+  pointer-events: none;
+}
+.ed-crop-box {
+  position: absolute;
+  border: 1px solid var(--paper);
+  cursor: move;
+}
+.ed-crop-box:focus-visible {
+  border-color: var(--forest);
+  outline: none;
+}
+/* Corners sit inside the box, so the frame's edge never clips them. */
+.ed-crop-box span {
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+.ed-crop-box [data-corner='nw'] {
+  top: -1px;
+  left: -1px;
+  cursor: nwse-resize;
+}
+.ed-crop-box [data-corner='ne'] {
+  top: -1px;
+  right: -1px;
+  cursor: nesw-resize;
+}
+.ed-crop-box [data-corner='sw'] {
+  bottom: -1px;
+  left: -1px;
+  cursor: nesw-resize;
+}
+.ed-crop-box [data-corner='se'] {
+  bottom: -1px;
+  right: -1px;
+  cursor: nwse-resize;
+}
+.ed-crop-transport,
+.ed-crop-controls,
+.ed-crop-aspects,
+.ed-crop-field,
+.ed-crop-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ed-crop-transport {
+  margin-top: 0.75rem;
+}
+.ed-crop-transport input {
+  flex: 1;
+}
+.ed-crop-transport .ed-hint {
+  font-variant-numeric: tabular-nums;
+}
+.ed-crop-transport[hidden],
+.ed-crop-field[hidden] {
+  display: none;
+}
+.ed-crop-controls {
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1rem;
+}
+.ed-crop-aspects {
+  gap: 0.25rem;
+}
+.ed-crop-aspects [aria-pressed='true'] {
+  border-color: var(--forest);
+  color: var(--forest);
+}
+.ed-crop-field {
+  color: var(--stone);
+}
+.ed-crop-name {
+  gap: 0;
+  color: var(--stone);
+}
+.ed-crop-field :is(input:not([type='range']), select) {
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+.ed-crop-field :is(input, select):focus {
+  border-color: var(--forest);
+}
+.ed-crop-out {
+  margin-top: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.ed-crop-out.is-error {
+  color: var(--alert);
+}
+.ed-media .ed-hint {
+  margin-top: 0.6rem;
+  overflow-wrap: anywhere;
+}

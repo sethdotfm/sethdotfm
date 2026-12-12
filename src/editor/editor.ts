@@ -1,6 +1,6 @@
 // The parts: client/scroll-sync.ts (source and preview stay level), client/preview-edit.ts (typing
 // in the preview), client/snippets.ts, client/review-panel.ts and review.ts (recording vs text),
-// client/recording.ts, client/history.ts (diff and history), client/sync.ts (push and pull),
+// client/recording.ts, client/media.ts (crop and export), client/history.ts (diff and history), client/sync.ts (push and pull),
 // client/layout.ts. This file holds the open entry, the render loop, the file list and the keys.
 import { EditorView } from '@codemirror/view';
 import { neovimSetup } from './client/setup';
@@ -21,6 +21,7 @@ import { decode, req } from '../scripts/blog/dom';
 import { api } from './client/api';
 import { createHistory } from './client/history';
 import { createSync } from './client/sync';
+import { createMedia, withVideo } from './client/media';
 import { MAC, labelKeys } from './client/keys';
 import { createLayout } from './client/layout';
 import type { PreviewApi } from './preview';
@@ -99,7 +100,9 @@ export function initEditor() {
   let quietUntil = 0;
   // An alignment writes into public/audio while it runs, which reloads pages too.
   let aligning = false;
-  const quiet = () => aligning || Date.now() < quietUntil;
+  // So does a media export, into the content folder or public/credits.
+  let exporting = false;
+  const quiet = () => aligning || exporting || Date.now() < quietUntil;
   const quietReloads = () => (quietUntil = Date.now() + 3000);
   (window as unknown as { blogEditorQuiet: () => boolean }).blogEditorQuiet = quiet;
   import.meta.hot?.on('vite:beforeFullReload', (payload: { path?: string }) => {
@@ -325,6 +328,30 @@ export function initEditor() {
     },
   });
   els.showDiff.addEventListener('click', () => void versions.showWorking());
+
+  createMedia({
+    id: () => current?.id ?? null,
+    busy: (on) => {
+      exporting = on;
+      if (!on) quietReloads();
+    },
+    exported: async (type, refs) => {
+      if (type === 'photo') {
+        // Never inside the front matter: a cursor there puts it at the body's start. The cursor
+        // lands in the brackets, for the alt text.
+        const start = source().length - bodyOf(source()).length;
+        const head = view.state.selection.main.head;
+        const at = Math.max(head, start);
+        const insert = `![](${refs[0]})${head < start ? '\n\n' : ''}`;
+        view.dispatch({ changes: { from: at, insert }, selection: { anchor: at + 2 }, scrollIntoView: true });
+      } else {
+        const next = withVideo(source(), refs[0], refs[1]);
+        if (next !== source()) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: next } });
+      }
+      await loadList();
+      await render(true);
+    },
+  });
 
   const remote = createSync({
     isDirty,

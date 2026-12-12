@@ -12,6 +12,7 @@ export const KINDS = {
     commits: 'post',
     shown: 'Listed',
     recordings: true,
+    media: false,
   },
   credits: {
     dir: 'src/content/credits',
@@ -24,5 +25,6 @@ export const KINDS = {
     commits: 'credit and its pictures',
     shown: 'Published',
     recordings: false,
+    media: true,
   },
 };
