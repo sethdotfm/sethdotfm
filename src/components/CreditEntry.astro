@@ -12,9 +12,11 @@ interface Props {
   under?: Credit;
   /** h1 on the credit's own page, h2 on /credits. */
   page?: boolean;
+  /** The write-up already rendered, from the editor's preview, which has no content-layer entry. */
+  body?: string;
 }
-const { c, venue, under, page = false } = Astro.props;
-const { Content } = await render(c);
+const { c, venue, under, page = false, body } = Astro.props;
+const Content = body === undefined ? (await render(c)).Content : null;
 const d = c.data;
 const notes = d.note || d.quote || d.links.length > 0;
 const Title = page ? 'h1' : 'h2';
@@ -76,7 +78,9 @@ const clientIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="tru
     <div class="entry-media">
       {d.image && (
         <figure>
-          {d.image.src ? (
+          {typeof d.image.src === 'string' ? (
+            <img src={d.image.src} alt={d.image.alt} />
+          ) : d.image.src ? (
             <Image src={d.image.src} alt={d.image.alt} widths={[480, 720, 1080]} sizes="(max-width: 960px) 50vw, 25vw" />
           ) : (
             <div class="stand-in" role="img" aria-label={d.image.alt}>Image</div>
@@ -93,7 +97,7 @@ const clientIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="tru
     </div>
   )}
   <div class="prose entry-prose">
-    <Content />
+    {Content ? <Content /> : <Fragment set:html={body} />}
     {d.youtube && (
       <figure class="embed">
         {d.youtube.id ? (

@@ -589,3 +589,8 @@ body.ed {
 .ed-check + .ed-check {
   margin-top: 0.3rem;
 }
+/* The link to the other collection's editor. */
+.ed-switch {
+  color: var(--stone);
+  font-size: 0.8125rem;
+}

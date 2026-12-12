@@ -1,4 +1,4 @@
-// The preview frame's own script (Preview.astro). It keeps one <article> for the life of the frame
+// The preview frame's own script (Preview.astro and CreditsPreview.astro). It keeps one <article> for the life of the frame
 // and patches its header and body when a new render arrives, so the read-aloud player and its
 // <audio> survive edits; the player is told to line its words up again afterwards.
 import { initListen, type ListenOptions } from '../scripts/blog/listen';
@@ -21,6 +21,13 @@ export function initPreview() {
     const tpl = document.createElement('template');
     tpl.innerHTML = html;
     const next = tpl.content.querySelector<HTMLElement>('article')!;
+    // A credit has no player to keep, so it swaps whole.
+    if (!next.querySelector('.post-head')) {
+      if (article) article.replaceWith(next);
+      else feed.replaceChildren(next);
+      article = next;
+      return article;
+    }
     if (!article) {
       feed.replaceChildren(next);
       article = next;

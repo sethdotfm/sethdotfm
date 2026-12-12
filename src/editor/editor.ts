@@ -1,4 +1,4 @@
-// Client for the dev-only post editor (Editor.astro), through client/api.ts to api.mjs. The parts:
+// Client for the dev-only editor (EditorPage.astro: posts, or credits when the page's kind says so), through client/api.ts to api.mjs. The parts:
 // client/scroll-sync.ts (source and preview stay level), client/preview-edit.ts (typing in the
 // preview), client/snippets.ts, client/review-panel.ts and review.ts (recording vs text),
 // client/recording.ts, client/history.ts (diff and history). This file holds the post, the
@@ -51,6 +51,8 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const bodyOf = (source: string) => source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
 
 export function initEditor() {
+  const dir = document.body.dataset.kind === 'credits' ? 'src/content/credits' : 'src/content/blog';
+  const pageTitle = document.title;
   const els = {
     list: req<HTMLOListElement>(document, '#post-list'),
     newToggle: req<HTMLButtonElement>(document, '#new-toggle'),
@@ -152,7 +154,7 @@ export function initEditor() {
     els.showDiff.disabled = !current;
     els.gitStatus.textContent = current ? (dirty ? 'unsaved' : current.status) : '';
     els.gitStatus.dataset.status = dirty ? 'modified' : (current?.status ?? '');
-    document.title = current ? `${dirty ? '• ' : ''}${current.id} · Editor` : 'Editor · Frequency Modulation';
+    document.title = current ? `${dirty ? '• ' : ''}${current.id} · Editor` : pageTitle;
   }
 
   function onChange() {
@@ -354,7 +356,7 @@ export function initEditor() {
       const src = text ?? (await api<{ source: string }>(`/post?id=${id}`)).source;
       current = { id, saved: src, status: posts.find((p) => p.id === id)?.status ?? 'clean' };
       els.commitMsg.value = '';
-      els.fileName.textContent = `src/content/blog/${id}.md`;
+      els.fileName.textContent = `${dir}/${id}.md`;
       lastRender = pending = null;
       reviewPanel.reset();
       els.recMsg.textContent = '';

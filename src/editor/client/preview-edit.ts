@@ -222,7 +222,7 @@ export function createPreviewEdit({ view, frame, onEditing, renderNow, onLead }:
       const target = e.target as HTMLElement;
       if (target.closest('[contenteditable], a, button, input, .listen')) return;
       const el = target.closest('[data-src]');
-      const head = target.closest('.post-head');
+      const head = target.closest('.post-head, .entry-title, .entry-byline');
       let offset: number | null = null;
       if (el) offset = rangeOf(el)![0];
       else if (target.closest('.prose')) {
