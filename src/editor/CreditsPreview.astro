@@ -5,3 +5,21 @@ import PreviewFrame from './PreviewFrame.astro';
 import '../styles/credits.css';
 ---
 <PreviewFrame page="credits-page" layout="credits" feed="flow feed" empty="Open or create a credit." />
+<style is:global>
+  /* Where /credits cuts the write-up (a `<!-- more -->` line), drawn as a stand-in button. */
+  .entry-prose > .more-break[hidden] {
+    display: block;
+    margin-block: 1.5rem 2rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--rule);
+    color: var(--stone);
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .entry-prose > .more-break::before {
+    content: 'Continue reading…';
+  }
+</style>

@@ -29,6 +29,7 @@ export const SNIPPETS: Snippet[] = [
     template: `<figure class="embed">\n  <iframe src="https://www.youtube-nocookie.com/embed/\${1:VIDEO_ID}" title="\${2:title}" allow="${YT_ALLOW}" allowfullscreen></iframe>\n  <figcaption>\${3:caption}</figcaption>\n</figure>\n\${}`,
   },
   { trigger: 'fn', label: 'Footnote', run: footnote },
+  { trigger: 'more', label: 'Continue reading break (credits)', template: '<!-- more -->\n${}' },
   { trigger: 'code', label: 'Code block', template: '```${1:lang}\n${2}\n```\n${}' },
   { trigger: 'q', label: 'Quote', template: '> ${1:quote}${}' },
   { trigger: 'h2', label: 'Section heading', template: '## ${1:Heading}${}' },
