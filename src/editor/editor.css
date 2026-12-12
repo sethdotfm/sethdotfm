@@ -747,6 +747,10 @@ body.ed[data-files='closed'] {
   display: flex;
   flex-direction: column;
 }
+/* .ed > * gives every panel display: flex, which would show a closed dialog too. */
+.ed-dialog:not([open]) {
+  display: none;
+}
 .ed-dialog::backdrop {
   background: color-mix(in oklch, var(--ink) 35%, transparent);
 }
