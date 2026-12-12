@@ -197,10 +197,22 @@ const CLAMP_MIN_HIDDEN = 120;
 /** How far past the lead paragraph the clamp runs, in px, so the fade covers what comes next. */
 const CLAMP_FADE = 48;
 
-/** Long write-ups on /credits show their lead paragraph and a Continue reading button. */
+/** The block a `<!-- more -->` line in the Markdown follows, or the lead paragraph without one. */
+function breakAfter(prose: HTMLElement): HTMLElement | null {
+  for (const node of prose.childNodes) {
+    if (node.nodeType !== Node.COMMENT_NODE || node.nodeValue?.trim() !== 'more') continue;
+    let prev = node.previousSibling;
+    while (prev && !(prev instanceof HTMLElement)) prev = prev.previousSibling;
+    return prev;
+  }
+  return prose.firstElementChild as HTMLElement | null;
+}
+
+/** Long write-ups on /credits show their lead (up to a `<!-- more -->` line, if any) and a Continue
+    reading button. */
 function clampEntries(reduce: MediaQueryList, onOpen: () => void) {
   for (const prose of document.querySelectorAll<HTMLElement>('.entry:not(.entry-page) .entry-prose')) {
-    const lead = prose.firstElementChild as HTMLElement | null;
+    const lead = breakAfter(prose);
     if (!lead) continue;
     // is-clamped makes the prose the lead's offsetParent, so measure with it on.
     prose.classList.add('is-clamped');

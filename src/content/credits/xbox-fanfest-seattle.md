@@ -20,6 +20,8 @@ draft: true
 
 My team and I built the live stream, network, and audio systems for XBOX's 25th Anniversary drone show in three days. More than 250,000 people watched live, and it passed 5 million views in 24 hours.
 
+<!-- more -->
+
 ## Where it started
 
 I was booked as the audio lead for 600 fans on the lawn. By load-in the job had four cameras, a technical director and a broadcast to build.
