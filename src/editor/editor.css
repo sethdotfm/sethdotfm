@@ -436,8 +436,9 @@ body.ed[data-tools='closed'] {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* The preview frame sits on a stage. Wide lays it out at a desktop width and scales it down to the
-   pane (editor.ts sets --scale), so the page's own breakpoints give the two-column layout. */
+/* The preview frame sits on a stage. Narrow is a phone's width, so the pages' 960px breakpoint gives
+   one column however wide the pane is; wide lays it out at a desktop width and scales it down to the
+   pane (layout.ts sets --scale). */
 .ed-stage {
   position: relative;
   flex: 1;
@@ -454,6 +455,14 @@ body.ed[data-tools='closed'] {
   height: 100%;
   border: 0;
   background: var(--paper);
+}
+.ed-stage[data-width='narrow'] .ed-frame {
+  inset-inline: 0;
+  max-width: 390px;
+  margin-inline: auto;
+}
+.ed-stage[data-width='narrow'] {
+  background: color-mix(in oklch, var(--rule) 35%, var(--paper));
 }
 .ed-stage[data-width='wide'] .ed-frame {
   width: calc(100% / var(--scale, 1));
@@ -925,5 +934,18 @@ body.ed[data-tools='closed'] {
   }
   .ed-tools > * {
     min-width: calc(19rem - 1px);
+  }
+  /* The contents also move out with their column, so a fold reads as a slide even where a browser
+     steps the grid change instead of easing it. */
+  .ed[data-files='closed'] .ed-posts > * {
+    translate: -100% 0;
+  }
+  .ed[data-tools='closed'] .ed-tools > * {
+    translate: 100% 0;
+  }
+}
+@media (min-width: 1280px) and (prefers-reduced-motion: no-preference) {
+  :is(.ed-posts, .ed-tools) > * {
+    transition: translate 260ms var(--ease-out);
   }
 }

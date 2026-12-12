@@ -15,10 +15,13 @@ const { kind } = Astro.props;
 const k = KINDS[kind];
 const others = Object.entries(KINDS).filter(([key]) => key !== kind).map(([, o]) => o);
 // A panel with its left column marked; the line moves to say which way the column goes.
-const sidebar = (to: 'fold' | 'unfold') =>
-  `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="1"/><path d="M7.75 3.75v12.5"/><path d="${to === 'fold' ? 'M13 8l-2 2 2 2' : 'M11 8l2 2-2 2'}"/></svg>`;
-// The same panel with its right column marked, for the tools.
-const toolbar = `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="1"/><path d="M12.25 3.75v12.5"/></svg>`;
+// A panel with its side column marked and a chevron the way that column moves.
+const panel = (side: 'left' | 'right', to: 'fold' | 'unfold') => {
+  const out = (side === 'left') === (to === 'fold');
+  const chevron = side === 'left' ? (out ? 'M13 8l-2 2 2 2' : 'M11 8l2 2-2 2') : out ? 'M9 8l-2 2 2 2' : 'M7 8l2 2-2 2';
+  const rule = side === 'left' ? 'M7.75 3.75v12.5' : 'M12.25 3.75v12.5';
+  return `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="1"/><path d="${rule}"/><path d="${chevron}"/></svg>`;
+};
 // The preview's widths: one column as on a phone, or the desktop layout with the notes margin.
 const columns = (n: 1 | 2) =>
   `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="1"/>${n === 2 ? '<path d="M12.5 3.75v12.5"/>' : ''}<path d="M5.5 7.5h${n === 2 ? 4.5 : 9}M5.5 10h${n === 2 ? 4.5 : 9}M5.5 12.5h${n === 2 ? 3 : 6}"/></svg>`;
@@ -51,7 +54,7 @@ const columns = (n: 1 | 2) =>
         <p class="ed-title">{k.files}</p>
         {others.map((o) => <a class="ed-switch quiet" href={o.route}>{o.files}</a>)}
         <button type="button" class="ed-btn" id="new-toggle" aria-expanded="false" aria-controls="new-form">New</button>
-        <button type="button" class="ed-icon ed-fold" id="fold-files" aria-controls="files" aria-expanded="true" data-tip={`Hide ${k.files.toLowerCase()}`} data-keys="alt+[" set:html={sidebar('fold')} />
+        <button type="button" class="ed-icon ed-fold" id="fold-files" aria-controls="files" aria-expanded="true" data-tip={`Hide ${k.files.toLowerCase()}`} data-keys="alt+[" set:html={panel('left', 'fold')} />
       </header>
       <form id="new-form" class="ed-new" hidden>
         <label for="new-id">File name</label>
@@ -66,7 +69,7 @@ const columns = (n: 1 | 2) =>
 
     <section class="ed-write" aria-label="Source">
       <header class="ed-bar">
-        <button type="button" class="ed-icon ed-show-files" id="unfold-files" aria-controls="files" data-tip={`Show ${k.files.toLowerCase()}`} data-keys="alt+[" set:html={sidebar('unfold')} />
+        <button type="button" class="ed-icon ed-show-files" id="unfold-files" aria-controls="files" data-tip={`Show ${k.files.toLowerCase()}`} data-keys="alt+[" set:html={panel('left', 'unfold')} />
         <span id="file-name" class="ed-file">No {k.one} open</span>
         <span id="dirty" class="ed-dirty" hidden title="Unsaved changes">Unsaved</span>
         <button type="button" class="ed-btn" id="save" disabled data-tip="Save, or :w" data-keys="mod+S">Save</button>
@@ -87,7 +90,7 @@ const columns = (n: 1 | 2) =>
           <button type="button" class="ed-icon" data-width="narrow" aria-pressed="true" title="One column, as on a phone" set:html={columns(1)} />
           <button type="button" class="ed-icon" data-width="wide" aria-pressed="false" title="Two columns, as on a desktop" set:html={columns(2)} />
         </div>
-        <button type="button" class="ed-icon ed-show-tools" id="unfold-tools" aria-controls="tools" data-tip="Show tools" data-keys="alt+]" set:html={toolbar} />
+        <button type="button" class="ed-icon ed-show-tools" id="unfold-tools" aria-controls="tools" data-tip="Show tools" data-keys="alt+]" set:html={panel('right', 'unfold')} />
       </header>
       <div class="ed-stage" id="stage" data-width="narrow">
         <iframe id="preview" class="ed-frame" src={`${k.route}/preview`} title="Preview"></iframe>
@@ -98,7 +101,7 @@ const columns = (n: 1 | 2) =>
     <aside class="ed-tools" id="tools" aria-label="Tools">
       <header class="ed-head">
         <p class="ed-title">Tools</p>
-        <button type="button" class="ed-icon ed-fold-tools" id="fold-tools" aria-controls="tools" aria-expanded="true" data-tip="Hide tools" data-keys="alt+]" set:html={toolbar} />
+        <button type="button" class="ed-icon ed-fold-tools" id="fold-tools" aria-controls="tools" aria-expanded="true" data-tip="Hide tools" data-keys="alt+]" set:html={panel('right', 'fold')} />
       </header>
       <section>
         <h2>Writing</h2>
