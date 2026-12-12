@@ -3,7 +3,8 @@
    between their two places, everything else fades. During a cross-document transition the NEW page's
    CSS styles the pseudo-elements, so the landing page's rules here run on the way back and an inner
    page's on the way in. Blog page turns set html[data-turn] (turns.ts) and keep their own rules in
-   blog.css. Between two Credits pages the lockup holds still and the column rises. */
+   blog.css. Between two Credits pages the lockup holds still and the column rises, except that an
+   ongoing credit's card title and role fly to and from its page's heading and role. */
 
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
@@ -34,6 +35,45 @@
 }
 .credits .flow {
   view-transition-name: flow;
+}
+/* The names are per credit, inline (ongoing-<id>-title, -role); the class gives them one set of rules. */
+.card-title,
+.card-role,
+.entry-page .entry-title,
+.entry-page .entry-role {
+  view-transition-class: ongoing;
+}
+/* Snapshot just the text, so scaling by height lines the glyphs up. */
+.card-title,
+.card-role {
+  align-self: flex-start;
+}
+.entry-page .entry-title {
+  width: fit-content;
+}
+
+::view-transition-group(*.ongoing) {
+  animation-duration: var(--page-time);
+  animation-timing-function: var(--page-ease);
+}
+::view-transition-old(*.ongoing),
+::view-transition-new(*.ongoing) {
+  height: 100%;
+  width: auto;
+}
+/* As with the name: each page's own snapshot carries the half of the flight where it is the sharper. */
+::view-transition-old(*.ongoing) {
+  animation: page-hand-off var(--page-time) linear both;
+}
+::view-transition-new(*.ongoing) {
+  animation: page-take-over var(--page-time) linear both;
+}
+/* The other cards' names have no partner on the project page: they go and come with the column. */
+::view-transition-old(*.ongoing):only-child {
+  animation: page-fade-out 260ms var(--ease-out) both;
+}
+::view-transition-new(*.ongoing):only-child {
+  animation: page-rise 640ms var(--ease-out) 300ms both;
 }
 
 html:not([data-turn])::view-transition-group(mark),

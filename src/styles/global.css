@@ -1,6 +1,35 @@
 @import '@fontsource-variable/source-serif-4/opsz.css';
 @import '@fontsource-variable/hanken-grotesk/wght.css';
 
+/* Local fonts sized to the web fonts' width and line metrics (measured in Chrome: Georgia and Arial
+   against Source Serif 4 and Hanken Grotesk at 100px), so the swap when they arrive doesn't resize
+   the text. ascent and descent are divided by size-adjust, which scales them too. */
+@font-face {
+  font-family: 'Source Serif fallback';
+  src: local('Georgia');
+  size-adjust: 90.6%;
+  ascent-override: 114.8%;
+  descent-override: 37.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Source Serif fallback';
+  font-style: italic;
+  src: local('Georgia Italic'), local('Georgia-Italic');
+  size-adjust: 90.6%;
+  ascent-override: 114.8%;
+  descent-override: 37.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Hanken fallback';
+  src: local('Arial'), local('Helvetica');
+  size-adjust: 100.4%;
+  ascent-override: 99.6%;
+  descent-override: 29.9%;
+  line-gap-override: 0%;
+}
+
 @property --stroke {
   syntax: '<number>';
   inherits: true;
@@ -14,8 +43,8 @@
   --stone: oklch(0.5 0.012 150);
   --rule: oklch(0.86 0.006 140);
 
-  --serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
-  --sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
+  --serif: 'Source Serif 4 Variable', 'Source Serif fallback', Georgia, serif;
+  --sans: 'Hanken Grotesk Variable', 'Hanken fallback', system-ui, sans-serif;
 
   /* In wght units. The slider range is 200-800, and the slider script sets this value. */
   --w: 400;

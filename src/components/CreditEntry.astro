@@ -19,6 +19,8 @@ const { c, venue, under, page = false, body } = Astro.props;
 const Content = body === undefined ? (await render(c)).Content : null;
 const d = c.data;
 const notes = d.note || d.quote || d.links.length > 0;
+// On an ongoing credit's page the title and role are where its card on /credits lands (page-transition.css).
+const morph = (part: string) => (page ? `view-transition-name: ongoing-${c.id}-${part}` : undefined);
 const Title = page ? 'h1' : 'h2';
 const venueIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15Zm0-6.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" /></svg>';
 const underIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5a1 1 0 0 1 1-1h5l7 7-6 6-7-7Zm3 3a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" /></svg>';
@@ -61,10 +63,10 @@ const clientIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="tru
       <span class="visually-hidden">Pinned</span>
     </span>
   )}
-  <Title class="entry-title" id={`${c.id}-title`}>{d.title}</Title>
+  <Title class="entry-title" id={`${c.id}-title`} style={morph('title')}>{d.title}</Title>
   {page && d.summary && <p class="flow-dek">{d.summary}</p>}
   <p class="entry-byline">
-    <span class="entry-role">{d.role}</span>
+    <span class="entry-role" style={morph('role')}>{d.role}</span>
     {venue ? (
       <a class="entry-org quiet" href={`/credits/${venue.id}`}><Fragment set:html={venueIcon} /><span class="visually-hidden">Venue: </span>{venue.data.title}</a>
     ) : (
