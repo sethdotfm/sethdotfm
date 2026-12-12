@@ -1,9 +1,9 @@
-// Client for the dev-only post editor (Editor.astro), through client/api.ts to api.mjs. The parts:
-// client/scroll-sync.ts (source and preview stay level), client/preview-edit.ts (typing in the
-// preview), client/snippets.ts, client/review-panel.ts and review.ts (recording vs text),
-// client/recording.ts, client/history.ts (diff and history). This file holds the post, the
-// render loop, the posts list and the keys.
-import { EditorView, basicSetup } from 'codemirror';
+// The parts: client/scroll-sync.ts (source and preview stay level), client/preview-edit.ts (typing
+// in the preview), client/snippets.ts, client/review-panel.ts and review.ts (recording vs text),
+// client/recording.ts, client/history.ts (diff and history), client/sync.ts (push and pull),
+// client/layout.ts. This file holds the open entry, the render loop, the file list and the keys.
+import { EditorView } from '@codemirror/view';
+import { neovimSetup } from './client/setup';
 import { EditorState } from '@codemirror/state';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { languages } from '@codemirror/language-data';
@@ -20,6 +20,9 @@ import { attach as attachRecording, realign, watch, withAudio, withoutAudio, typ
 import { decode, req } from '../scripts/blog/dom';
 import { api } from './client/api';
 import { createHistory } from './client/history';
+import { createSync } from './client/sync';
+import { MAC, labelKeys } from './client/keys';
+import { createLayout } from './client/layout';
 import type { PreviewApi } from './preview';
 
 type PostRow = { id: string; title: string; date: string; draft: boolean; unlisted: boolean; status: string };
@@ -51,6 +54,8 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const bodyOf = (source: string) => source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
 
 export function initEditor() {
+  const dir = document.body.dataset.dir;
+  const pageTitle = document.title;
   const els = {
     list: req<HTMLOListElement>(document, '#post-list'),
     newToggle: req<HTMLButtonElement>(document, '#new-toggle'),
@@ -116,7 +121,7 @@ export function initEditor() {
         // Vim must come before other keymaps.
         vim({ status: true }),
         snippetKeys,
-        basicSetup,
+        neovimSetup(),
         // Front matter as YAML; without this Markdown reads it as a setext heading.
         yamlFrontmatter({ content: markdown({ base: markdownLanguage, codeLanguages: languages }) }),
         syntaxHighlighting(markdownStyle),
@@ -152,7 +157,7 @@ export function initEditor() {
     els.showDiff.disabled = !current;
     els.gitStatus.textContent = current ? (dirty ? 'unsaved' : current.status) : '';
     els.gitStatus.dataset.status = dirty ? 'modified' : (current?.status ?? '');
-    document.title = current ? `${dirty ? '• ' : ''}${current.id} · Editor` : 'Editor · Frequency Modulation';
+    document.title = current ? `${dirty ? '• ' : ''}${current.id} · Editor` : pageTitle;
   }
 
   function onChange() {
@@ -203,7 +208,7 @@ export function initEditor() {
       const hadAudio = lastRender?.audio?.words;
       lastRender = out;
       els.minutes.textContent = `${out.minutes} min`;
-      els.visibility.textContent = out.draft ? 'Draft' : out.unlisted ? 'Unlisted' : 'Listed';
+      els.visibility.textContent = out.draft ? 'Draft' : out.unlisted ? 'Unlisted' : (document.body.dataset.shown ?? 'Listed');
       els.errors.replaceChildren(...out.errors.map((e) => Object.assign(document.createElement('li'), { textContent: e })));
       showRecording();
       if (out.audio?.words !== hadAudio) await loadTimings();
@@ -321,6 +326,22 @@ export function initEditor() {
   });
   els.showDiff.addEventListener('click', () => void versions.showWorking());
 
+  const remote = createSync({
+    isDirty,
+    pushed: () => setStatus('Pushed.'),
+    // A pull can change the open file; a pull only runs with nothing unsaved, so take the new text.
+    pulled: async () => {
+      quietReloads();
+      await loadList();
+      if (!current) return;
+      if (!posts.some((p) => p.id === current!.id)) return setStatus(`The pull removed ${current.id}.md; the editor still holds its last text.`, true);
+      const { source: text } = await api<{ source: string }>(`/entry?id=${current.id}`);
+      if (text !== current.saved) await open(current.id, text, view.state.selection.main.head);
+      else await versions.load();
+    },
+  });
+  void remote.refresh();
+
   // Posts
   function renderList() {
     els.list.replaceChildren(
@@ -340,7 +361,7 @@ export function initEditor() {
     );
   }
   async function loadList() {
-    posts = await api<PostRow[]>('/posts');
+    posts = await api<PostRow[]>('/entries');
     posts.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
     if (current) current.status = posts.find((p) => p.id === current!.id)?.status ?? current.status;
     renderList();
@@ -351,10 +372,10 @@ export function initEditor() {
     if (current?.id === id && text === undefined) return;
     if (isDirty() && !confirm(`Discard unsaved changes to ${current!.id}.md?`)) return;
     try {
-      const src = text ?? (await api<{ source: string }>(`/post?id=${id}`)).source;
+      const src = text ?? (await api<{ source: string }>(`/entry?id=${id}`)).source;
       current = { id, saved: src, status: posts.find((p) => p.id === id)?.status ?? 'clean' };
       els.commitMsg.value = '';
-      els.fileName.textContent = `src/content/blog/${id}.md`;
+      els.fileName.textContent = `${dir}/${id}.md`;
       lastRender = pending = null;
       reviewPanel.reset();
       els.recMsg.textContent = '';
@@ -381,7 +402,7 @@ export function initEditor() {
     const text = source();
     quietReloads();
     try {
-      await api(`/post?id=${current.id}`, { method: 'PUT', body: { source: text } });
+      await api(`/entry?id=${current.id}`, { method: 'PUT', body: { source: text } });
       current.saved = text;
       setStatus(`Saved ${current.id}.md`);
       await loadList();
@@ -403,6 +424,7 @@ export function initEditor() {
       els.commitMsg.value = '';
       await loadList();
       await versions.committed();
+      void remote.refresh();
       setStatus(`Committed ${hash}: ${message}`);
     } catch (e) {
       setStatus(`Commit failed: ${(e as Error).message}`, true);
@@ -439,7 +461,7 @@ export function initEditor() {
     if (isDirty() && !confirm(`Discard unsaved changes to ${current!.id}.md?`)) return;
     quietReloads();
     try {
-      const created = await api<{ id: string; source: string }>('/post', { method: 'POST', body: { id: els.newId.value } });
+      const created = await api<{ id: string; source: string }>('/entry', { method: 'POST', body: { id: els.newId.value } });
       els.newId.value = '';
       els.newForm.hidden = true;
       els.newToggle.setAttribute('aria-expanded', 'false');
@@ -453,12 +475,19 @@ export function initEditor() {
     }
   });
 
-  // ⌘ plus a letter moves around: Vim keeps Ctrl, and the browser doesn't reserve these.
+  const layout = createLayout({ remeasure: () => view.requestMeasure() });
+
+  // Alt (Option) plus a key, matched by physical key: no OS or browser claims these on Mac or
+  // Windows, Vim leaves Alt alone, and requiring no Ctrl keeps AltGr typing out of it. Windows
+  // browsers keep Alt with D, E, F, V, S, B, T and H for their menus, so none of those are used.
   const jumps: Record<string, () => void> = {
-    e: () => (showPane('write'), view.focus()),
-    p: () => (versions.showPreview(), showPane('write'), els.frame.contentWindow?.focus()),
-    d: () => (showPane('write'), void versions.showWorking().then(() => els.diff.focus())),
-    g: () => (showPane('tools'), els.commitMsg.focus()),
+    KeyW: () => (showPane('write'), view.focus()),
+    KeyP: () => (versions.showPreview(), showPane('write'), els.frame.contentWindow?.focus()),
+    KeyC: () => (showPane('write'), void versions.showWorking().then(() => els.diff.focus())),
+    KeyM: () => (showPane('tools'), els.commitMsg.focus()),
+    BracketLeft: layout.toggleFiles,
+    BracketRight: layout.toggleTools,
+    KeyA: () => reviewPanel.play(),
   };
   els.commitMsg.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') (e.preventDefault(), view.focus());
@@ -467,26 +496,24 @@ export function initEditor() {
   // Page keys, here and in the preview frame. Capture phase, so they win over Vim's own keys.
   function onKeys(e: KeyboardEvent) {
     const stop = () => (e.preventDefault(), e.stopPropagation());
-    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyJ' || e.code === 'KeyK') && reviewPanel.step(e.code === 'KeyJ' ? 1 : -1)) {
-      return stop();
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      if ((e.code === 'KeyJ' || e.code === 'KeyK') && reviewPanel.step(e.code === 'KeyJ' ? 1 : -1)) return stop();
+      const jump = jumps[e.code];
+      if (jump) return (stop(), jump());
+      return;
     }
-    const jump = e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && jumps[e.key.toLowerCase()];
-    if (jump) {
-      stop();
-      return jump();
-    }
-    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    // Save and commit take the platform's own modifier, as every editor does.
+    const mod = MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+    if (!mod || e.altKey) return;
     if (e.key === 's') {
       stop();
       void save();
     } else if (e.key === 'Enter') {
       stop();
       void commit();
-    } else if (e.key === ' ' && e.ctrlKey) {
-      stop();
-      reviewPanel.play();
     }
   }
+  labelKeys();
   window.addEventListener('keydown', onKeys, true);
   window.addEventListener('beforeunload', (e) => {
     if (isDirty()) e.preventDefault();

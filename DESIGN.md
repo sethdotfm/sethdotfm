@@ -12,6 +12,10 @@ colors:
   forest-dark: "#8BC09C"
   stone-dark: "#9AA09B"
   rule-dark: "#333733"
+  alert: "#AF3E30"
+  alert-dark: "#F58D7C"
+  caution: "#AD7300"
+  note: "#5FB8F2"
 typography:
   display:
     fontFamily: "Source Serif 4 Variable, Source Serif 4, Georgia, serif"
@@ -133,7 +137,7 @@ components:
 
 The page treats Seth's S as a type specimen. The glyph is large and drawn in forest green. One weight slider thickens the mark and the serif name together, so the mark and the wordmark read as one family. Paper, ink and hairlines carry everything else.
 
-The system is flat and quiet. There are no cards, shadows or filled panels. Structure comes from hairline rules, type size and white space. Green marks only the S, the slider and links, so it stays rare.
+The system is flat and quiet. There are no shadows or filled panels, and the only cards are the hairline frames of ongoing work on Credits. Structure comes from hairline rules, type size and white space. Green marks only the S, the slider and links, so it stays rare.
 
 The mark is Seth's own drawing. The system exists to show it, never to restyle it.
 
@@ -143,7 +147,7 @@ The mark is Seth's own drawing. The system exists to show it, never to restyle i
 - One shared weight axis drives stroke and serif weight.
 - Hairline rules instead of boxes.
 - The S writes itself once on load.
-- A hidden effects slider restyles the whole page, from a dark theme to a 3D orbit.
+- A hidden effects slider restyles the whole page, from flipping light and dark to a 3D orbit.
 
 ## Colors
 
@@ -159,8 +163,14 @@ A cool, nearly neutral paper and ink pair with one deep green. Values are author
 - **Rule** (#CFD2CE, oklch(0.86 0.006 140)): every hairline and the effects slider track.
 
 ### Dark
-The dark effect stop (and a dark system setting on load) swaps the same five roles in `src/styles/fx.css`. Forest lifts to a pale sage so the mark and links hold contrast on near-black.
+A dark system setting swaps the same five roles in `src/styles/fx.css` (`fx-dark` on `<html>`), under every effect, and the landing page's invert stop shows the other scheme. Forest lifts to a pale sage so the mark and links hold contrast on near-black.
 - **Paper dark** (oklch(0.185 0.006 155)), **Ink dark** (oklch(0.93 0.004 125)), **Forest dark** (oklch(0.76 0.075 155)), **Stone dark** (oklch(0.7 0.01 150)), **Rule dark** (oklch(0.33 0.008 150)).
+
+### Signals
+Only the dev editor and its preview use these, for its own state; no published page shows them. Tokens are in `global.css` (`--alert`, `--caution`, `--note`), with the dark alert in `fx.css`.
+- **Alert** (#AF3E30, oklch(0.52 0.15 30); dark #F58D7C, oklch(0.75 0.13 30)): error text, a removed diff line's tint, words a recording dropped.
+- **Caution** (#AD7300, oklch(0.6 0.13 75)): the wavy underline under words a recording read differently.
+- **Note** (#5FB8F2, oklch(0.75 0.12 240)): the tint behind words a recording added.
 
 ### Named rules
 **The Green Is Rare Rule.** Forest appears on the mark, the slider and links. Do not use it for headings, backgrounds, buttons or decoration. Effect stops are play modes and may borrow it, as the floating runes do.
@@ -245,7 +255,7 @@ Components are plain elements with rules and type, not boxes.
 
 ### Effects slider
 - Deliberately unlabeled on screen (its accessible name is "Effects"). A 1px rule-colored track under the mark with a 0.875rem paper thumb outlined in forest, which fills forest on hover. Stone dots below mark each stop.
-- Stops: none, pixel, dark, mirror, split, runes, scatter, orbit. The none stop lands somewhere new on each load; a dark system setting opens on dark, and the browser's theme color follows the dark stop. Each stop toggles `fx-<name>` on `<html>`; the list lives in `src/scripts/effect-list.ts`.
+- Stops: none, pixel, invert, mirror, split, runes, scatter, orbit. The none stop lands somewhere new on each load. Every stop follows the system's light or dark scheme, live; invert flips it (its accessible value reads Dark or Light), and the browser's theme color follows. A scheme change under a running effect restarts it with the new colors. Each stop toggles `fx-<name>` on `<html>`; the list lives in `src/scripts/effect-list.ts`.
 - Effects never touch either slider, so a visitor can always slide back.
 
 ### Focus
@@ -263,7 +273,7 @@ Components are plain elements with rules and type, not boxes.
 
 `/blog` is titled "Frequency Modulation". All posts are on one page, but only one shows at a time, and each is at least a screen tall. Each post's id is its file name, and the URL hash names the open post. The sidebar sits at the window's left edge. The post column is the text measure wide and centered on the window when it fits beside the sidebar; otherwise it starts right of the sidebar.
 
-- **Masthead.** At the top of the sidebar: the S at 2.75rem (links home), beside "Frequency Modulation" (blog-name) and "By Seth Williams" in label stone, with the name as a quiet link home.
+- **Masthead.** At the top of the sidebar: the S at 2.75rem (links home), beside "Frequency Modulation" (blog-name) and "By Seth Williams" in label stone, with the name as a link home in ink, no underline, forest on hover.
 - **Search.** A filled 24-unit magnifier in stone (forest on hover) at the foot of the sidebar, out of the way of the masthead and the list. Clicking it, `/` or Cmd-K grows it rightward into the search field over 420ms (ease-out); the icon turns forest and the field gets a hairline underline that turns forest on focus. An empty field folds back into the icon when it loses focus or on Esc. On phones the icon sits at the right end of the top bar instead and grows leftward over the masthead, which fades and slides 0.75rem left. Reduced motion swaps instantly.
 - **Sidebar.** Sticky and full height, separated from the post by a full-height 1px rule. Under the masthead, one row per post with a hairline above the list and below each row, like the contact list. A row has the ISO date (readout) with the reading time at its right end, the title (sans 500, ink, forest when open, hovered or under the search cursor), then the tags (readout) separated by space, without dots. There is no key legend on screen. The rows stay unboxed (The Hairline Only Rule).
 - **Reading progress.** A 3px line over each row's bottom hairline shows how far that post has been scrolled. The open post's line is forest and follows the scroll; other posts keep the furthest point reached, in stone.
@@ -278,6 +288,30 @@ Components are plain elements with rules and type, not boxes.
 - **Without JavaScript** every post shows, one after another, separated by a hairline.
 - **Unlisted posts** (`unlisted: true`) get a page of their own at `/blog/<id>`: the same layout with that post alone in the feed, no number in its spec strip, no turns, and the sidebar listing the published posts. With no published posts, `/blog` says "No posts yet." in stone.
 
+## Credits
+
+`/credits` is the portfolio: one entry per project, newest first, grouped by year. Long-running work (a studio, a lab) is marked `ongoing` and kept out of the years: it gets a card at the top and its own page, so its growing write-up never pushes the shows down. Entries are Markdown in `src/content/credits` (AGENTS.md has the fields).
+
+- **Ongoing cards.** Under the dek, an "Ongoing" heading styled like the year headings a step smaller (serif, 1.75 to 2.25rem, hairline below), two to a row up to 56rem and stacked at 960px and below. A card is a 1px rule frame on paper, square, no fill or shadow, and the whole card links to the credit's page: the title (serif 1.5rem), the role (sans 700 caps, 0.08em tracking), the one-line `summary` (serif 1rem), then "Since Mon YYYY" and the related credit count ("1 related credit", left out at none) in stone. On hover or keyboard focus the frame and title turn forest. The card text is regular weight and wraps, overriding the global single-line, semibold link style.
+- **Index.** A sticky, full-height rail at the window's left edge behind a 1px rule, like the blog's sidebar. The lockup sits at its top and links home. Under it each year is a folder: the year (sans 600, 0.75rem, stone, ink while one of its entries is being read), then its projects (sans 0.9375rem, ink, forest on hover and while being read) hanging off a 1px rule spine, indented 0.9rem.
+- **Reading progress.** Each project's stretch of the spine fills top to bottom with a 2px line as its entry's top passes a third of the way down the window. The entry being read is forest; finished ones stay stone. The page's end fills them all and makes the last entry current. After a jump the entry jumped to stays current, even when it is too short to reach the reading line, until the reader scrolls by hand (wheel, touch, scrollbar or a native scroll key).
+- **Keys.** As on the blog: `j`/`k` or the side arrows step to the next or previous entry, `G` goes to the last and `gg` to the top, `d`/`u` glide half a screen. Quick presses step on from the entry being glided to. `gg` needs both presses within 500ms with no other key between.
+- **Jumps.** Clicking a year or project glides there with the blog's eased scroll (`src/scripts/blog/glide.ts`: ease in and out, 480 to 900ms by distance) and lands it 24px from the top. Reduced motion jumps, and the index's color change is instant. Cmd-, Ctrl-, Shift-, Alt- and middle-clicks keep the browser's own behavior.
+- **CV.** Under the lockup, above the index, between hairlines: "Curriculum vitae" (readout, stone), "View CV" (primary link), "Download PDF" (quiet link), and an optional "Updated" date. The values live in `site.ts`.
+- **Entries.** Each year opens with its number (serif, clamp(2.25rem, 4vw, 3.5rem)) over a hairline. An entry has the title (serif, clamp(1.75rem, 3vw, 2.5rem)), a byline with the role (sans 700 caps, 0.08em tracking) and the org in stone, the Markdown write-up as body prose (no lede), then the image or YouTube embed at the column's width. Notes sit in a right margin (clamp(12rem, 20vw, 19rem)) reserved by the entry's padding; the text column beside it is at most 43rem, and nothing in it is narrower, so every aside lands on the same margin edge. Each aside floats into it level with the spot it was written at in the write-up, as a sidenote; one that would overlap an earlier aside drops below it. The front matter group floats by the title: Seth's note (serif 1rem), the quote (italic, hanging off a 1px forest line, attribution in caption stone), then references as hairline rows with a stone kind label (LinkedIn, Blog post, Video, Link) and a quiet link.
+- **Venues.** A show whose `venue` is an ongoing credit's id names it in the byline as a quiet link to that credit's page.
+- **Project pages.** `/credits/<id>` for each ongoing credit, in the same frame. The rail has the lockup, a "← Credits" link, then the write-up's `##` sections and "Related credits" as the index, with the same spine, reading progress, jumps and keys (each section runs from its heading to the next). The column holds the full entry: the title at the Credits heading's size, the `summary` as the dek, the byline with "Since", the write-up with its margin asides and `##` sections, the image or video, and the front matter notes beside the title. "Related credits" closes the page under a hairline: sans 600 heading, then hairline rows of year and a quiet link to the show on `/credits`.
+- **Stand-ins.** An image or video without a file draws a 16:9 box in the prose image placeholder tint, labeled in stone.
+- **Phones (960px and below).** The rail becomes a sticky bar across the top, paper behind it and a hairline below: the lockup, "← Credits" on a project page, and an "Index" toggle (dotted underline) at the right. The toggle opens a panel under the bar with the CV links, then the index, its rows 44px tall; picking a project closes it, and so does Esc. Jumps land below the bar. Asides drop into the text where they were written, between hairlines, and the front matter group closes the entry.
+
+## CV
+
+`/cv` is the resume, and its PDF goes to applicant tracking systems, so the layout is one column in reading order with no tables, grids, icons, images or content in headers and footers. Content lives in `src/content/cv.ts`.
+
+- **Screen.** A top bar with the lockup (home), a quiet "Credits" link and a primary "Download PDF" link over a hairline. The document is a 43rem column centered on the window: the name (serif, clamp(2.5rem, 7vw, 4rem)), the headline, and the contact list (readout labels in stone, then plain values; email and LinkedIn written out as links). Sections (Summary, Experience, Skills, Selected Projects, Education, optional Certifications) open under a hairline with a serif h2. An entry has a sans 600 title with its dates (readout, tabular figures, stone) at the right, a stone line with company and location, and plain bullets. Dates read "Mon YYYY – Present".
+- **Print.** US Letter, 0.6in margins, ink on white in any system theme, 10.5pt. The bar hides. Fonts switch to Georgia and Arial so the PDF embeds real TrueType fonts instead of Type 3 copies of the variable web fonts. Bullets are a real bullet character, not a list marker. Entries do not break across pages, and headings stay with what follows.
+- **Phones.** The same column; the bar's links wrap under the lockup if they do not fit and are 44px tall.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -291,7 +325,7 @@ Components are plain elements with rules and type, not boxes.
 
 ### Don't:
 - **Don't** redraw, round off or recolor the S beyond forest and ink.
-- **Don't** use cards, shadows, filled panels or rounded containers.
+- **Don't** use shadows, filled panels or rounded containers, or cards beyond the hairline-framed ongoing cards on Credits.
 - **Don't** set body copy or headings in stone or forest.
 - **Don't** center a name over a stack of links; the hero is asymmetric on purpose.
 - **Don't** add decorative imagery or gradients. Icons only label a function, as the contact icons do: filled 24-unit shapes in stone, no strokes.

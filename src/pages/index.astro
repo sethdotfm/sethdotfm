@@ -9,8 +9,8 @@ import { effects } from '../scripts/effect-list';
 import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
 import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 
-// Render the blog in the background after a short hover on its link, so the morph starts at once.
-const speculation = { prerender: [{ where: { href_matches: '/blog' }, eagerness: 'moderate' }] };
+// Render an inner page in the background after a short hover on its link, so the morph starts at once.
+const speculation = { prerender: [{ where: { href_matches: ['/blog', '/credits'] }, eagerness: 'moderate' }] };
 const introText = site.intro.map((part) => (typeof part === 'string' ? part : part.text)).join('');
 ---
 <!doctype html>
@@ -26,6 +26,8 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
       // A time limit, so a slow or failed font load still shows the page.
       (() => {
         const root = document.documentElement;
+        // In the head, so a page morph never reveals the light paper for a frame. fx.ts takes over.
+        if (matchMedia('(prefers-color-scheme: dark)').matches) root.classList.add('fx-dark');
         if (!document.fonts) return;
         root.classList.add('fonts-pending');
         const show = () => root.classList.remove('fonts-pending');
@@ -36,11 +38,14 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
         ]).then(show, show);
         // Arriving by a page morph (page-transition.css): the new snapshot is taken at the first
         // frame, so the text can't wait for fonts (the blog loaded them) and the S can't start
-        // unwritten. The weight starts at the blog mark's 400 and the intro tween runs from there.
+        // unwritten. The weight starts at the inner pages' mark weight, 400, and the intro tween waits
+        // for the morph to end, since the new snapshot is live and would change weight mid-flight.
         addEventListener('pagereveal', (e) => {
           if (!e.viewTransition) return;
           show();
-          root.classList.add('arrived');
+          root.classList.add('arrived', 'morphing');
+          const done = () => root.classList.remove('morphing');
+          e.viewTransition.finished.then(done, done);
           const input = document.getElementById('weight');
           if (!input) return;
           input.value = '400';
@@ -53,7 +58,7 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <!-- The hex value of --paper in global.css and fx.css. fx.ts changes it at the dark stop. -->
+    <!-- The hex value of --paper in global.css and fx.css. fx.ts keeps it with the scheme. -->
     <meta name="theme-color" content="#F0F2EF" data-light="#F0F2EF" data-dark="#111311" />
   </head>
   <body>
@@ -127,11 +132,8 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
                 const home = Math.floor(Math.random() * (effects.length + 1));
                 effects.splice(home, 0, 'none');
                 input.dataset.stops = effects.join(' ');
-                // If the system uses dark mode, the page opens on the dark stop, not on normal.
-                const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-                input.value = String(dark ? effects.indexOf('dark') : home);
-                if (!dark) return;
-                document.documentElement.classList.add('fx-dark');
+                input.value = String(home);
+                if (!matchMedia('(prefers-color-scheme: dark)').matches) return;
                 const meta = document.querySelector('meta[name="theme-color"]');
                 meta.content = meta.dataset.dark;
               })();
@@ -175,13 +177,15 @@ const introText = site.intro.map((part) => (typeof part === 'string' ? part : pa
 
       const to = Number(input.dataset.target ?? input.value);
       sync();
-      // The weight intro waits for the fonts, so it plays when the text is visible.
-      const fontsShown = new Promise<void>((resolve) => {
-        const shown = () => !root.classList.contains('fonts-pending');
+      // The weight intro waits for the fonts, so it plays when the text is visible, and for an
+      // arriving page morph to end (head script). pagereveal fires before the first frame's
+      // callbacks, so after one frame `morphing` is set if the page arrived by a morph.
+      const fontsShown = new Promise<void>((resolve) => requestAnimationFrame(() => {
+        const shown = () => !root.classList.contains('fonts-pending') && !root.classList.contains('morphing');
         if (shown()) return resolve();
         const watch = new MutationObserver(() => shown() && (watch.disconnect(), resolve()));
         watch.observe(root, { attributes: true, attributeFilter: ['class'] });
-      });
+      }));
       let touched = false;
       stopIntro = () => (touched = true);
       // Read the start late: a page morph's arrival (head script) may have moved it.

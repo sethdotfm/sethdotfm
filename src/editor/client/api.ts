@@ -1,9 +1,11 @@
-/** The editor's API (api.mjs, under /editor/api). Every request carries the header writes need. A
-    File (a recording) is sent as its bytes, any other body as JSON. */
+/** The editor's API (api.mjs, under /editor/api). Every request carries the header writes need and
+    the page's kind. A File (a recording) is sent as its bytes, any other body as JSON. */
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const { method = 'GET', body } = init;
   const raw = body instanceof Blob;
-  const res = await fetch(`/editor/api${path}`, {
+  // The page says which collection it edits (EditorPage.astro).
+  const kind = document.body.dataset.kind ?? 'blog';
+  const res = await fetch(`/editor/api${path}${path.includes('?') ? '&' : '?'}kind=${kind}`, {
     method,
     headers: {
       'X-Blog-Editor': '1',

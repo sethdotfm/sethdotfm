@@ -1,13 +1,13 @@
-import { readdir, readFile, writeFile, access, copyFile, rm, stat } from 'node:fs/promises';
+import { readFile, writeFile, access, copyFile, rm, stat } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { pipeline } from 'node:stream/promises';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { join, relative } from 'node:path';
-import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
-import { isSatteriProcessor, satteri } from '@astrojs/markdown-satteri';
 import { postGit } from './git.mjs';
+import { createCollections, listEntries } from './collections.mjs';
+import { createRender } from './render.mjs';
 
 // The same rule the build enforces in src/lib/markdown-plugins.mjs.
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -18,38 +18,12 @@ const MAX_BODY = 4 << 20;
 const MAX_RECORDING = 1 << 30;
 const AUDIO_EXT = /^\.(m4a|mp3|wav|aiff?|flac|ogg|opus|webm|mp4|caf|aac)$/i;
 
-// Blocks the editor maps between source and preview: scroll anchors, editable text, review marks.
-const MAPPED = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote', 'table', 'tr', 'th', 'td', 'hr', 'ul', 'ol']);
-
-/** Editor only, never in the site's config: marks each block with `data-src="start-end"`, its
-    offsets in the Markdown body. Raw HTML blocks get it on their first tag. */
-const sourceMap = {
-  name: 'editor-source-map',
-  options: { position: true },
-  after(root, ctx) {
-    const walk = (node, parent) => {
-      const pos = node.position;
-      const range = pos && `${pos.start.offset}-${pos.end.offset}`;
-      if (range && node.type === 'element' && MAPPED.has(node.tagName)) ctx.setProperty(node, 'dataSrc', range);
-      else if (range && node.type === 'raw' && parent === root) {
-        const value = node.value.replace(/^(\s*<[a-z][a-z0-9-]*)/i, `$1 data-src="${range}"`);
-        if (value !== node.value) ctx.setField(node, 'value', value);
-      }
-      for (const child of node.children ?? []) walk(child, node);
-    };
-    walk(root, null);
-  },
-};
-
 class HttpError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
   }
 }
-
-const today = () => new Date().toISOString().slice(0, 10);
-const titleFromId = (id) => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -85,157 +59,18 @@ function guard(req) {
 /** Vite plugin with the editor's file, render and git endpoints, under /editor/api/. Dev only:
     `configureServer` never runs in a build. */
 export function editorApi(getConfig) {
-  let renderer;
   return {
     name: 'blog-editor-api',
     configureServer(server) {
       const root = fileURLToPath(getConfig().root);
-      const blogDir = join(root, 'src/content/blog');
       const git = postGit(root);
-      const fileOf = (id) => {
-        if (typeof id !== 'string' || !ID.test(id)) {
-          throw new HttpError(400, 'Post names are lowercase kebab-case: letters, digits and single hyphens');
-        }
-        return join(blogDir, `${id}.md`);
-      };
-      const gitPath = (id) => relative(root, fileOf(id)).split('\\').join('/');
+      const collections = createCollections({ root, server });
+      const render = createRender({ server, getConfig });
       const exists = (file) => access(file).then(() => true, () => false);
-      const audioPaths = (id) => [`public/audio/${id}.mp3`, `public/audio/${id}.words.json`];
-
-      /** A post's recording at a revision, or in the working tree when rev is null: the MP3's size
-          and what its timings say, for the diff and history to compare. Null where there's none. */
-      const recordingAt = async (id, rev) => {
-        const [mp3, words] = audioPaths(id);
-        const [bytes, json] = rev
-          ? await Promise.all([git.size(rev, mp3), git.text(rev, words)])
-          : await Promise.all([stat(join(root, mp3)).then((s) => s.size, () => null), readFile(join(root, words), 'utf8').catch(() => null)]);
-        if (bytes === null && json === null) return null;
-        let timings = null;
-        try {
-          const doc = JSON.parse(json);
-          timings = { words: doc.words.length, source: doc.source, duration: doc.duration };
-        } catch {
-          // No timings file, or one the player would reject too; the diff just shows none.
-        }
-        return { bytes, timings };
-      };
-      const parts = (id, files) => {
-        const [mp3, words] = audioPaths(id);
-        return { text: files.includes(gitPath(id)), recording: files.includes(mp3), timings: files.includes(words) };
-      };
-
-      // The renderer the content layer builds (astro/dist/content/content-layer.js), from the
-      // resolved config: the satteri processor with the site's hast plugins, Shiki and heading ids.
-      // The editor's copy adds sourceMap after the site's own plugins; nothing else changes, and the
-      // site's processor is left alone.
-      const getRenderer = async () => {
-        const { markdown, image } = getConfig();
-        const { processor } = markdown;
-        const mapped = isSatteriProcessor(processor)
-          ? satteri({ ...processor.options, hastPlugins: [...processor.options.hastPlugins, sourceMap] })
-          : processor;
-        renderer ??= await mapped.createRenderer({
-          image,
-          syntaxHighlight: markdown.syntaxHighlight,
-          shikiConfig: markdown.shikiConfig,
-          gfm: markdown.gfm,
-          smartypants: markdown.smartypants,
-        });
-        return renderer;
-      };
-
-      const listPosts = async () => {
-        const files = (await readdir(blogDir)).filter((f) => f.endsWith('.md')).sort();
-        return Promise.all(
-          files.map(async (file) => {
-            const id = file.slice(0, -3);
-            let data = {};
-            try {
-              data = parseFrontmatter(await readFile(join(blogDir, file), 'utf8')).frontmatter ?? {};
-            } catch {} // a broken file still lists, by name
-            return { id, data };
-          }),
-        );
-      };
-
-      const render = async (id, source) => {
-        const file = fileOf(id);
-        const errors = [];
-        let frontmatter = {};
-        let content = source;
-        try {
-          ({ frontmatter, content } = parseFrontmatter(source));
-          frontmatter ??= {};
-        } catch (e) {
-          errors.push(`Front matter: ${e.message.split('\n')[0]}`);
-          content = source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
-        }
-
-        // Validate against the collection's real schema, which also applies its defaults.
-        const { collections } = await server.ssrLoadModule('/src/content.config.ts');
-        const parsed = collections.blog.schema.safeParse(frontmatter);
-        let data;
-        if (parsed.success) data = parsed.data;
-        else {
-          for (const issue of parsed.error.issues) errors.push(`${issue.path.join('.') || 'front matter'}: ${issue.message}`);
-          const date = new Date(frontmatter.date);
-          data = {
-            title: typeof frontmatter.title === 'string' ? frontmatter.title : 'Untitled',
-            date: Number.isNaN(date.getTime()) ? new Date() : date,
-            tags: Array.isArray(frontmatter.tags) ? frontmatter.tags.map(String) : [],
-            summary: typeof frontmatter.summary === 'string' ? frontmatter.summary : undefined,
-            draft: frontmatter.draft === true,
-            unlisted: frontmatter.unlisted === true,
-          };
-        }
-
-        let body = '';
-        try {
-          ({ code: body } = await (await getRenderer()).render(content, { frontmatter, fileURL: pathToFileURL(file) }));
-        } catch (e) {
-          errors.push(`Markdown: ${e.message}`);
-        }
-        // sourceMap's offsets count from the body; make them offsets in the whole source.
-        const bodyOffset = source.endsWith(content) ? source.length - content.length : Math.max(0, source.indexOf(content));
-        body = body.replace(/data-src="(\d+)-(\d+)"/g, (_, a, b) => `data-src="${Number(a) + bodyOffset}-${Number(b) + bodyOffset}"`);
-        // Astro swaps marked local images for processed ones at import time; point them at the source
-        // file instead.
-        body = body.replace(/__ASTRO_IMAGE_="([^"]*)"/g, (_, json) => {
-          try {
-            const { src, index: _i, inferSize: _s, ...rest } = JSON.parse(json.replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
-            const url = /^[a-z]+:/i.test(src) ? src : `/@fs${join(blogDir, src)}`;
-            return [`src="${url}"`, ...Object.entries(rest).map(([k, v]) => `${k}="${String(v).replace(/"/g, '&quot;')}"`)].join(' ');
-          } catch {
-            return '';
-          }
-        });
-
-        // The post's number, as BlogPage counts it: listed posts newest first, drafts included in dev.
-        let number;
-        if (!data.unlisted) {
-          const others = (await listPosts()).filter((p) => p.id !== id && !p.data.unlisted);
-          const listed = [...others.map((p) => ({ id: p.id, date: new Date(p.data.date) })), { id, date: data.date }].sort(
-            (a, b) => b.date - a.date,
-          );
-          number = listed.length - listed.findIndex((p) => p.id === id);
-        }
-
-        const { readingMinutes, recording } = await server.ssrLoadModule('/src/lib/blog.ts');
-        let audio;
-        try {
-          audio = recording({ id, data });
-        } catch (e) {
-          errors.push(`Recording: ${e.message}`);
-        }
-        const { experimental_AstroContainer } = await server.ssrLoadModule('astro/container');
-        const { default: PostArticle } = await server.ssrLoadModule('/src/components/PostArticle.astro');
-        const container = await experimental_AstroContainer.create();
-        const minutes = readingMinutes(content);
-        const html = await container.renderToString(PostArticle, {
-          props: { id, title: data.title, summary: data.summary, date: data.date, tags: data.tags, minutes, number, audio, class: 'is-shown' },
-          slots: { default: body },
-        });
-        return { html, errors, minutes, draft: data.draft, unlisted: data.unlisted, audio: audio ?? null, bodyOffset };
+      const tracked = async (verb) => {
+        const t = await git.tracking();
+        if (!t.upstream || !t.remote || !t.merge) throw new HttpError(409, `This branch has no upstream to ${verb}`);
+        return t;
       };
 
       // Recording alignment, one job per post: scripts/align.py transcodes into public/audio and
@@ -268,138 +103,192 @@ export function editorApi(getConfig) {
       };
       const busy = (id) => jobs.get(id)?.state === 'running';
 
-      const routes = {
-        'GET /posts': async () => {
-          const [posts, status, audioStatus] = await Promise.all([
-            listPosts(),
-            git.status('src/content/blog'),
-            git.status('public/audio'),
-          ]);
-          return posts.map(({ id, data }) => {
-            // A changed recording counts as a change to its post, since they commit together.
-            const own = status[gitPath(id)];
-            const audio = audioStatus[`public/audio/${id}.mp3`] ?? audioStatus[`public/audio/${id}.words.json`];
-            return {
-              id,
-              title: typeof data.title === 'string' ? data.title : id,
-              date: data.date ? new Date(data.date).toISOString().slice(0, 10) : '',
-              draft: data.draft === true,
-              unlisted: data.unlisted === true,
-              status: own ?? (audio ? 'modified' : 'clean'),
-            };
-          });
+      // The whole branch syncs, whichever file is open.
+      const branchRoutes = {
+        'GET /git/sync': async (q) => {
+          const { branch, upstream, remote } = await git.tracking();
+          if (!upstream) return { branch, upstream: null, ahead: [], behind: [] };
+          if (q.get('fetch') === '1') await git.fetch(remote);
+          const [ahead, behind] = await Promise.all([git.range(`${upstream}..HEAD`), git.range(`HEAD..${upstream}`)]);
+          return { branch, upstream, ahead, behind };
         },
-        'GET /post': async (q) => ({ id: q.get('id'), source: await readFile(fileOf(q.get('id')), 'utf8') }),
-        'PUT /post': async (q, body) => {
-          if (typeof body.source !== 'string') throw new HttpError(400, 'No source');
-          const file = fileOf(q.get('id'));
-          if (!(await exists(file))) throw new HttpError(404, 'No such post; create it first');
-          await writeFile(file, body.source);
-          return { saved: true };
+        'POST /git/push': async () => {
+          const { upstream, remote, merge } = await tracked('push to');
+          await git.push(remote, merge);
+          return { pushed: upstream };
         },
-        'POST /post': async (_q, body) => {
-          const file = fileOf(body.id);
-          if (await exists(file)) throw new HttpError(409, `${body.id}.md already exists`);
-          const source = `---\ntitle: ${JSON.stringify(titleFromId(body.id))}\ndate: ${today()}\ntags: []\ndraft: true\n---\n\n`;
-          await writeFile(file, source, { flag: 'wx' });
-          return { id: body.id, source };
+        'POST /git/pull': async () => {
+          const { upstream } = await tracked('pull from');
+          await git.pull();
+          return { pulled: upstream };
         },
-        'POST /render': async (_q, body) => {
-          if (typeof body.source !== 'string') throw new HttpError(400, 'No source');
-          return render(body.id, body.source);
-        },
-        // The recording itself is the request body, streamed to a temporary file.
-        'POST /audio': {
-          raw: true,
-          handler: async (q, req) => {
+      };
+
+      /** The routes for one collection; recordings only where it has them. */
+      const routesFor = (coll) => {
+        const fileOf = (id) => {
+          if (typeof id !== 'string' || !ID.test(id)) {
+            throw new HttpError(400, 'File names are lowercase kebab-case: letters, digits and single hyphens');
+          }
+          return join(root, coll.dir, `${id}.md`);
+        };
+        const gitPath = (id) => relative(root, fileOf(id)).split('\\').join('/');
+
+        /** A post's recording at a revision, or in the working tree when rev is null: the MP3's size
+            and what its timings say, for the diff and history to compare. Null where there's none. */
+        const recordingAt = async (id, rev) => {
+          const paths = coll.recording?.(id);
+          if (!paths) return null;
+          const { mp3, words } = paths;
+          const [bytes, json] = rev
+            ? await Promise.all([git.size(rev, mp3), git.text(rev, words)])
+            : await Promise.all([stat(join(root, mp3)).then((s) => s.size, () => null), readFile(join(root, words), 'utf8').catch(() => null)]);
+          if (bytes === null && json === null) return null;
+          let timings = null;
+          try {
+            const doc = JSON.parse(json);
+            timings = { words: doc.words.length, source: doc.source, duration: doc.duration };
+          } catch {
+            // No timings file, or one the player would reject too; the diff just shows none.
+          }
+          return { bytes, timings };
+        };
+        const parts = (id, files) => {
+          const paths = coll.recording?.(id);
+          return { text: files.includes(gitPath(id)), recording: !!paths && files.includes(paths.mp3), timings: !!paths && files.includes(paths.words) };
+        };
+        const statusOf = async () => Object.assign({}, ...(await Promise.all(coll.statusDirs.map((d) => git.status(d)))));
+
+        const entries = {
+          'GET /entries': async () => {
+            const [list, status] = await Promise.all([listEntries(join(root, coll.dir)), statusOf()]);
+            return Promise.all(
+              list.map(async ({ id, data }) => {
+                // A changed companion (recording or picture) counts as a change, since they commit together.
+                const companion = (await coll.companions(id)).some((p) => status[p]);
+                return {
+                  id,
+                  title: typeof data.title === 'string' ? data.title : id,
+                  date: data.date ? new Date(data.date).toISOString().slice(0, 10) : '',
+                  draft: data.draft === true,
+                  unlisted: data.unlisted === true,
+                  status: status[gitPath(id)] ?? (companion ? 'modified' : 'clean'),
+                };
+              }),
+            );
+          },
+          'GET /entry': async (q) => ({ id: q.get('id'), source: await readFile(fileOf(q.get('id')), 'utf8') }),
+          'PUT /entry': async (q, body) => {
+            if (typeof body.source !== 'string') throw new HttpError(400, 'No source');
+            const file = fileOf(q.get('id'));
+            if (!(await exists(file))) throw new HttpError(404, 'No such file; create it first');
+            await writeFile(file, body.source);
+            return { saved: true };
+          },
+          'POST /entry': async (_q, body) => {
+            const file = fileOf(body.id);
+            if (await exists(file)) throw new HttpError(409, `${body.id}.md already exists`);
+            const source = coll.template(body.id);
+            await writeFile(file, source, { flag: 'wx' });
+            return { id: body.id, source };
+          },
+          'POST /render': async (_q, body) => {
+            if (typeof body.source !== 'string') throw new HttpError(400, 'No source');
+            return render(coll, body.id, fileOf(body.id), body.source);
+          },
+          'GET /git/diff': async (q) => {
             const id = q.get('id');
+            const [diff, status, before, after] = await Promise.all([git.diff(gitPath(id)), statusOf(), recordingAt(id, 'HEAD'), recordingAt(id, null)]);
+            const paths = coll.recording?.(id);
+            const changed = !!paths && Object.values(paths).some((p) => status[p]);
+            return { diff, recording: changed ? { before, after } : null };
+          },
+          'GET /git/log': async (q) => {
+            const id = q.get('id');
+            const log = await git.log([gitPath(id), ...(await coll.companions(id))]);
+            return { log: log.map(({ files, ...c }) => ({ ...c, parts: parts(id, files) })) };
+          },
+          'GET /git/show': async (q) => {
+            const hash = q.get('hash');
+            if (!HASH.test(hash ?? '')) throw new HttpError(400, 'Bad commit');
+            const id = q.get('id');
+            const path = gitPath(id);
+            const [source, diff, files] = await Promise.all([
+              git.text(hash, path),
+              git.commitDiff(hash, path),
+              coll.companions(id).then((own) => git.log([path, ...own])).then((log) => log.find((c) => c.hash.startsWith(hash))?.files ?? []),
+            ]);
+            const touched = parts(id, files);
+            const recording =
+              touched.recording || touched.timings ? { before: await recordingAt(id, `${hash}^`), after: await recordingAt(id, hash) } : null;
+            return { source, diff, recording };
+          },
+          'POST /git/commit': async (_q, body) => {
+            const message = typeof body.message === 'string' ? body.message.trim() : '';
+            if (!message) throw new HttpError(400, 'A commit needs a message');
+            const path = gitPath(body.id);
+            if (!(await exists(fileOf(body.id)))) throw new HttpError(404, 'No such file');
+            // Its recording or pictures go with it, or the build fails on the missing file.
+            const own = [];
+            for (const rel of await coll.companions(body.id)) if (await exists(join(root, rel))) own.push(rel);
+            return { commit: await git.commit([path, ...own], message) };
+          },
+        };
+
+        if (!coll.recording) return { ...entries, ...branchRoutes };
+        const recordings = {
+          // The recording itself is the request body, streamed to a temporary file.
+          'POST /audio': {
+            raw: true,
+            handler: async (q, req) => {
+              const id = q.get('id');
+              fileOf(id);
+              if (busy(id)) throw new HttpError(409, 'Already aligning this post');
+              const ext = /\.[a-z0-9]+$/i.exec(q.get('name') ?? '')?.[0] ?? '';
+              if (!AUDIO_EXT.test(ext)) throw new HttpError(400, `Not an audio file I know: ${q.get('name')}`);
+              if (Number(req.headers['content-length']) > MAX_RECORDING) throw new HttpError(413, 'Recording over 1 GB');
+              const tmp = join(tmpdir(), `blog-editor-${id}-${Date.now()}${ext}`);
+              await pipeline(req, createWriteStream(tmp));
+              startAlign(id, tmp);
+              return { started: true };
+            },
+          },
+          // Align again from the recording already in public/audio (copied, since align.py writes there).
+          'POST /audio/realign': async (_q, body) => {
+            const id = body.id;
             fileOf(id);
             if (busy(id)) throw new HttpError(409, 'Already aligning this post');
-            const ext = /\.[a-z0-9]+$/i.exec(q.get('name') ?? '')?.[0] ?? '';
-            if (!AUDIO_EXT.test(ext)) throw new HttpError(400, `Not an audio file I know: ${q.get('name')}`);
-            if (Number(req.headers['content-length']) > MAX_RECORDING) throw new HttpError(413, 'Recording over 1 GB');
-            const tmp = join(tmpdir(), `blog-editor-${id}-${Date.now()}${ext}`);
-            await pipeline(req, createWriteStream(tmp));
+            const mp3 = join(root, coll.recording(id).mp3);
+            if (!(await exists(mp3))) throw new HttpError(404, `No ${coll.recording(id).mp3} yet; attach a recording first`);
+            const tmp = join(tmpdir(), `blog-editor-${id}-${Date.now()}.mp3`);
+            await copyFile(mp3, tmp);
             startAlign(id, tmp);
             return { started: true };
           },
-        },
-        // Align again from the recording already in public/audio (copied, since align.py writes there).
-        'POST /audio/realign': async (_q, body) => {
-          const id = body.id;
-          fileOf(id);
-          if (busy(id)) throw new HttpError(409, 'Already aligning this post');
-          const mp3 = join(root, 'public/audio', `${id}.mp3`);
-          if (!(await exists(mp3))) throw new HttpError(404, `No public/audio/${id}.mp3 yet; attach a recording first`);
-          const tmp = join(tmpdir(), `blog-editor-${id}-${Date.now()}.mp3`);
-          await copyFile(mp3, tmp);
-          startAlign(id, tmp);
-          return { started: true };
-        },
-        'GET /audio/job': async (q) => {
-          fileOf(q.get('id'));
-          return jobs.get(q.get('id')) ?? { state: 'none', progress: 0, error: '' };
-        },
-        'GET /git/diff': async (q) => {
-          const id = q.get('id');
-          const [diff, audioStatus, before, after] = await Promise.all([
-            git.diff(gitPath(id)),
-            git.status('public/audio'),
-            recordingAt(id, 'HEAD'),
-            recordingAt(id, null),
-          ]);
-          const changed = audioPaths(id).some((p) => audioStatus[p]);
-          return { diff, recording: changed ? { before, after } : null };
-        },
-        'GET /git/log': async (q) => {
-          const id = q.get('id');
-          const log = await git.log([gitPath(id), ...audioPaths(id)]);
-          return { log: log.map(({ files, ...c }) => ({ ...c, parts: parts(id, files) })) };
-        },
-        'GET /git/show': async (q) => {
-          const hash = q.get('hash');
-          if (!HASH.test(hash ?? '')) throw new HttpError(400, 'Bad commit');
-          const id = q.get('id');
-          const path = gitPath(id);
-          const [source, diff, files] = await Promise.all([
-            git.text(hash, path),
-            git.commitDiff(hash, path),
-            git.log([path, ...audioPaths(id)]).then((log) => log.find((c) => c.hash.startsWith(hash))?.files ?? []),
-          ]);
-          const touched = parts(id, files);
-          const recording =
-            touched.recording || touched.timings ? { before: await recordingAt(id, `${hash}^`), after: await recordingAt(id, hash) } : null;
-          return { source, diff, recording };
-        },
-        // A post's recording as it was at a commit (HEAD discards uncommitted changes), into the
-        // working tree only, for the next commit to keep. Where that commit had none, the files go.
-        'POST /audio/restore': async (_q, body) => {
-          const { id, hash } = body;
-          fileOf(id);
-          if (hash !== 'HEAD' && !HASH.test(hash ?? '')) throw new HttpError(400, 'Bad commit');
-          if (busy(id)) throw new HttpError(409, 'Aligning this post; wait for it to finish');
-          const present = [];
-          for (const p of audioPaths(id)) {
-            if ((await git.size(hash, p)) !== null) present.push(p);
-            else await rm(join(root, p), { force: true });
-          }
-          if (present.length) await git.restore(hash, present);
-          return { restored: present.length > 0 };
-        },
-        'POST /git/commit': async (_q, body) => {
-          const message = typeof body.message === 'string' ? body.message.trim() : '';
-          if (!message) throw new HttpError(400, 'A commit needs a message');
-          const path = gitPath(body.id);
-          if (!(await exists(fileOf(body.id)))) throw new HttpError(404, 'No such post');
-          // The post's recording goes with it, or a post naming audio would fail the build.
-          const audio = [];
-          for (const ext of ['mp3', 'words.json']) {
-            const rel = `public/audio/${body.id}.${ext}`;
-            if (await exists(join(root, rel))) audio.push(rel);
-          }
-          return { commit: await git.commit([path, ...audio], message) };
-        },
+          'GET /audio/job': async (q) => {
+            fileOf(q.get('id'));
+            return jobs.get(q.get('id')) ?? { state: 'none', progress: 0, error: '' };
+          },
+          // A post's recording as it was at a commit (HEAD discards uncommitted changes), into the
+          // working tree only, for the next commit to keep. Where that commit had none, the files go.
+          'POST /audio/restore': async (_q, body) => {
+            const { id, hash } = body;
+            fileOf(id);
+            if (hash !== 'HEAD' && !HASH.test(hash ?? '')) throw new HttpError(400, 'Bad commit');
+            if (busy(id)) throw new HttpError(409, 'Aligning this post; wait for it to finish');
+            const present = [];
+            for (const p of Object.values(coll.recording(id))) {
+              if ((await git.size(hash, p)) !== null) present.push(p);
+              else await rm(join(root, p), { force: true });
+            }
+            if (present.length) await git.restore(hash, present);
+            return { restored: present.length > 0 };
+          },
+        };
+        return { ...entries, ...recordings, ...branchRoutes };
       };
+
+      const routes = Object.fromEntries(Object.entries(collections).map(([kind, coll]) => [kind, routesFor(coll)]));
 
       server.middlewares.use('/editor/api', async (req, res) => {
         const send = (status, data) => {
@@ -411,7 +300,10 @@ export function editorApi(getConfig) {
         try {
           guard(req);
           const url = new URL(req.url, 'http://localhost');
-          const route = routes[`${req.method} ${url.pathname}`];
+          const kind = url.searchParams.get('kind') ?? 'blog';
+          const table = Object.hasOwn(routes, kind) ? routes[kind] : null;
+          if (!table) throw new HttpError(400, `Unknown kind: ${kind}`);
+          const route = table[`${req.method} ${url.pathname}`];
           if (!route) throw new HttpError(404, 'Unknown editor endpoint');
           if (route.raw) return send(200, await route.handler(url.searchParams, req));
           const body = req.method === 'GET' ? {} : await readBody(req);

@@ -1,0 +1,86 @@
+---
+import CreditsShell from '../components/CreditsShell.astro';
+import CreditEntry from '../components/CreditEntry.astro';
+import { site } from '../content/site';
+import { byYear, getCredits, relatedCount, relatedTo, since } from '../lib/credits';
+
+const all = await getCredits();
+const byId = new Map(all.map((c) => [c.id, c]));
+// Ongoing work grows without end, so it gets a card here and its own page, not a place in the years.
+// The longest-running comes first.
+const ongoing = all.filter((c) => c.data.ongoing).reverse();
+const years = byYear(all.filter((c) => !c.data.ongoing));
+const { cv } = site;
+// The card's title, role and start date fly into the project page's own (page-transition.css).
+const morph = (id: string, part: string) => `view-transition-name: ongoing-${id}-${part}`;
+---
+<CreditsShell title={`Credits · ${site.name}`} description={`Projects ${site.name} has worked on.`} rail="Credits index">
+  <Fragment slot="rail">
+    {cv.listed && (
+      <div class="cv">
+        <p class="cv-label">Curriculum vitae</p>
+        {cv.view && <a href={cv.view}>View CV</a>}
+        {cv.download && <a class="quiet" href={cv.download} download>Download PDF</a>}
+        {cv.updated && <p class="cv-updated">Updated {cv.updated}</p>}
+      </div>
+    )}
+    {(cv.listed || years.length > 0) && (
+      <button class="tree-toggle" type="button" aria-expanded="false" aria-controls="credits-index">Index</button>
+    )}
+    <nav class="tree" id="credits-index" aria-label="Credits">
+      <ol>
+        {years.map(({ year, items }) => (
+          <li class="tree-folder">
+            <a class="tree-year" href={`#${year}`} data-year={year}>{year}</a>
+            <ol>
+              {items.map((c) => (
+                <li>
+                  <a class="tree-item" href={`#${c.id}`} data-id={c.id}>
+                    {c.data.title}
+                    <span class="tree-progress" aria-hidden="true"></span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  </Fragment>
+
+  <header class="flow-head">
+    <h1>Credits</h1>
+    <!-- PLACEHOLDER: Seth's own line about what's here. -->
+    <p class="flow-dek">Projects I've worked on and can talk about.</p>
+    {ongoing.length > 0 && (
+      <section class="ongoing" aria-labelledby="ongoing-label">
+        <p class="ongoing-label" id="ongoing-label">Ongoing</p>
+        <ul class="cards">
+          {ongoing.map((c) => {
+            const related = relatedCount(relatedTo(all, c.id).length);
+            return (
+              <li>
+                <a class="card" href={`/credits/${c.id}`} style={morph(c.id, 'card')}>
+                  <span class="card-title" style={morph(c.id, 'title')}>{c.data.title}</span>
+                  <span class="card-role" style={morph(c.id, 'role')}>{c.data.role}</span>
+                  {c.data.summary && <span class="card-summary">{c.data.summary}</span>}
+                  <span class="card-meta">
+                    <span style={morph(c.id, 'since')}>{since(c.data.date)}</span>
+                    {related && <span>{related}</span>}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )}
+  </header>
+  {years.length === 0 && <p class="empty">No credits yet.</p>}
+  {years.map(({ year, items }) => (
+    <section class="year" id={String(year)} aria-label={String(year)}>
+      <p class="year-label" aria-hidden="true">{year}</p>
+      {items.map((c) => <CreditEntry c={c} venue={c.data.venue ? byId.get(c.data.venue) : undefined} under={c.data.under ? byId.get(c.data.under) : undefined} />)}
+    </section>
+  ))}
+</CreditsShell>

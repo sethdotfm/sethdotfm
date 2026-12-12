@@ -16,12 +16,12 @@ People who look Seth Williams up: someone who saw his name on a tool, a repo or 
 
 ## Product Purpose
 
-A personal site for Seth Williams. Phase one is a single landing page with his wordmark, a short intro and contact links. Phase two adds a portfolio and a blog. The blog, "Frequency Modulation", is built at `/blog` and has no posts yet. An unlisted reference post at `/blog/kitchen-sink` shows every element the blog styles.
+A personal site for Seth Williams. Phase one is a single landing page with his wordmark, a short intro and contact links. Phase two adds a portfolio and a blog. The blog, "Frequency Modulation", is built at `/blog` and has no posts yet. An unlisted reference post at `/blog/kitchen-sink` shows every element the blog styles. The portfolio is "Credits" at `/credits`: projects Seth is allowed to talk about, each with optional pictures, video, quotes, his own notes and links. Its entries are placeholders so far.
 
 ## Capabilities and Constraints
 
 - Phase one is one page. Keep it very simple.
-- The portfolio is planned, not built. Don't link to sections that don't exist yet.
+- Credits is built but holds placeholder entries, so nothing links to it yet. Don't link to sections that don't exist yet.
 - The blog is one page with a search sidebar. It shows one post at a time, newest first; scrolling past a post's end turns to the next. The landing footer links to it.
 - Any remaining placeholder in code carries a note saying so.
 

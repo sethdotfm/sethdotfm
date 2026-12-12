@@ -15,7 +15,18 @@ export const site = {
     link('make AI technology safe for showtime', undefined, { quiet: true }),
     '.',
   ] as Part[],
-  pages: [{ text: 'Blog', href: '/blog' }] as { text: string; href: string }[],
+  // PLACEHOLDER: the CV content in cv.ts is not real yet, so `listed` is false: Credits hides its CV links and /cv
+  // is noindex. `npm run cv:pdf` writes the PDF; `updated` shows under the links.
+  cv: { listed: false, view: '/cv', download: '/seth-williams-cv.pdf', updated: undefined } as {
+    listed: boolean;
+    view?: string;
+    download?: string;
+    updated?: string;
+  },
+  pages: [
+    { text: 'Blog', href: '/blog' },
+    { text: 'Credits', href: '/credits' },
+  ] as { text: string; href: string }[],
   // `label` is the accessible name of the icon.
   contacts: [
     // Keep email first.

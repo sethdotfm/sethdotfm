@@ -1,0 +1,123 @@
+---
+// One credit: on /credits under its year, or on its own page at /credits/<id> when ongoing.
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import { linkLabel, since, type Credit } from '../lib/credits';
+
+interface Props {
+  c: Credit;
+  /** The credit its `venue` names, when that is another credit. */
+  venue?: Credit;
+  /** The ongoing credit its `under` names. */
+  under?: Credit;
+  /** h1 on the credit's own page, h2 on /credits. */
+  page?: boolean;
+  /** The write-up already rendered, from the editor's preview, which has no content-layer entry. */
+  body?: string;
+}
+const { c, venue, under, page = false, body } = Astro.props;
+const Content = body === undefined ? (await render(c)).Content : null;
+const d = c.data;
+const notes = d.note || d.quote || d.links.length > 0;
+// On an ongoing credit's page the title, role and start date are where its card on /credits lands
+// (page-transition.css).
+const morph = (part: string) => (page ? `view-transition-name: ongoing-${c.id}-${part}` : undefined);
+const Title = page ? 'h1' : 'h2';
+const venueIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15Zm0-6.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" /></svg>';
+const underIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5a1 1 0 0 1 1-1h5l7 7-6 6-7-7Zm3 3a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" /></svg>';
+const clientIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4a1 1 0 0 1 1 1v1.5h3a1 1 0 0 1 1 1V13a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1h3V3a1 1 0 0 1 1-1Zm.5 1.5v1h3v-1ZM2.5 8.2V12.5h11V8.2a14 14 0 0 1-11 0Z" /></svg>';
+---
+<article class:list={['entry', { 'entry-page': page }]} id={page ? undefined : c.id} aria-labelledby={`${c.id}-title`}>
+  {/* Front matter notes float level with the title; asides in the body float level with their own spot. */}
+  {notes && (
+    <aside class="aside notes" aria-label={`Notes on ${d.title}`}>
+      {d.note && (
+        <div>
+          <p class="notes-label">Note</p>
+          <p class="note">{d.note}</p>
+        </div>
+      )}
+      {d.quote && (
+        <blockquote class="notes-quote">
+          <p>{d.quote.text}</p>
+          <footer>{d.quote.who}</footer>
+        </blockquote>
+      )}
+      {d.links.length > 0 && (
+        <div>
+          <p class="notes-label">References</p>
+          <ul class="refs">
+            {d.links.map((l) => (
+              <li>
+                <span class="ref-kind">{linkLabel[l.kind]}</span>
+                <a class="quiet" href={l.href}>{l.label}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </aside>
+  )}
+  {d.pinned && !page && (
+    <span class="entry-pin">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.5h6l-1 4.5 2.5 2.5v1.5H8.75V15h-1.5v-5H3.5V8.5L6 6Z" /></svg>
+      <span class="visually-hidden">Pinned</span>
+    </span>
+  )}
+  <Title class="entry-title" id={`${c.id}-title`} style={morph('title')}>{d.title}</Title>
+  {page && d.summary && <p class="flow-dek">{d.summary}</p>}
+  <p class="entry-byline">
+    <span class="entry-role" style={morph('role')}>{d.role}</span>
+    {venue ? (
+      <a class="entry-org quiet" href={`/credits/${venue.id}`}><Fragment set:html={venueIcon} /><span class="visually-hidden">Venue: </span>{venue.data.title}</a>
+    ) : (
+      d.venue && <span class="entry-org"><Fragment set:html={venueIcon} /><span class="visually-hidden">Venue: </span>{d.venue}</span>
+    )}
+    {d.org && <span class="entry-org"><Fragment set:html={clientIcon} /><span class="visually-hidden">Client: </span>{d.org}</span>}
+    {under && <a class="entry-org quiet" href={`/credits/${under.id}`}><Fragment set:html={underIcon} /><span class="visually-hidden">Part of </span>{under.data.title}</a>}
+    {d.ongoing && <span class="entry-org entry-since" style={morph('since')}>{since(d.date)}</span>}
+  </p>
+  {(d.image || d.video) && (
+    <div class="entry-media">
+      {d.image && (
+        <figure>
+          {typeof d.image.src === 'string' ? (
+            <img src={d.image.src} alt={d.image.alt} />
+          ) : d.image.src ? (
+            <Image src={d.image.src} alt={d.image.alt} widths={[480, 720, 1080]} sizes="(max-width: 960px) 50vw, 25vw" />
+          ) : (
+            <div class="stand-in" role="img" aria-label={d.image.alt}>Image</div>
+          )}
+          {d.image.caption && <figcaption>{d.image.caption}</figcaption>}
+        </figure>
+      )}
+      {d.video && (
+        <figure>
+          <video class="loop" src={d.video.src} poster={d.video.poster} aria-label={d.video.alt} autoplay muted loop playsinline preload="metadata"></video>
+          {d.video.caption && <figcaption>{d.video.caption}</figcaption>}
+        </figure>
+      )}
+    </div>
+  )}
+  <div class="prose entry-prose">
+    {Content ? <Content /> : <Fragment set:html={body} />}
+    {d.youtube && (
+      <figure class="embed">
+        {d.youtube.id ? (
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${d.youtube.id}`}
+            title={d.youtube.title}
+            loading="lazy"
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            allowfullscreen
+          ></iframe>
+        ) : (
+          <div class="stand-in" role="img" aria-label={`Video: ${d.youtube.title}`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L18.6 12Z" /></svg>
+          </div>
+        )}
+        <figcaption>{d.youtube.title}</figcaption>
+      </figure>
+    )}
+  </div>
+</article>

@@ -1,4 +1,4 @@
-// The preview frame's own script (Preview.astro). It keeps one <article> for the life of the frame
+// The preview frame's own script (Preview.astro and CreditsPreview.astro). It keeps one <article> for the life of the frame
 // and patches its header and body when a new render arrives, so the read-aloud player and its
 // <audio> survive edits; the player is told to line its words up again afterwards.
 import { initListen, type ListenOptions } from '../scripts/blog/listen';
@@ -11,6 +11,8 @@ export interface PreviewApi {
   player: ListenOptions;
 }
 
+const PATCHED = ['.post-head', '.prose'];
+
 export function initPreview() {
   const feed = document.querySelector<HTMLElement>('.feed')!;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -21,6 +23,13 @@ export function initPreview() {
     const tpl = document.createElement('template');
     tpl.innerHTML = html;
     const next = tpl.content.querySelector<HTMLElement>('article')!;
+    // Patching swaps these parts and keeps the rest (the player); an article without them swaps whole.
+    if (!PATCHED.every((part) => next.querySelector(part))) {
+      if (article) article.replaceWith(next);
+      else feed.replaceChildren(next);
+      article = next;
+      return article;
+    }
     if (!article) {
       feed.replaceChildren(next);
       article = next;
@@ -35,7 +44,7 @@ export function initPreview() {
       else article.setAttribute(name, v);
     }
     article.classList.toggle('is-listening', listening);
-    for (const part of ['.post-head', '.prose']) article.querySelector(part)!.replaceWith(next.querySelector(part)!);
+    for (const part of PATCHED) article.querySelector(part)!.replaceWith(next.querySelector(part)!);
 
     const box = article.querySelector<HTMLElement>('.listen');
     const nextBox = next.querySelector<HTMLElement>('.listen');

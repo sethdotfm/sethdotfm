@@ -1,0 +1,48 @@
+---
+// The frame /credits and each ongoing credit's page share: head, the rail with the lockup, the main
+// column and the script. Pages fill the rail below the lockup and the column.
+import '../styles/global.css';
+import '../styles/fx.css';
+import '../styles/prose.css';
+import '../styles/credits.css';
+import '../styles/page-transition.css';
+import '@fontsource-variable/source-serif-4/opsz-italic.css';
+import PageHead from './PageHead.astro';
+import SMark from './SMark.astro';
+import { site } from '../content/site';
+
+interface Props {
+  title: string;
+  description: string;
+  /** The rail's accessible name. */
+  rail: string;
+}
+const { title, description, rail } = Astro.props;
+// Fetch the landing page's HTML on hover, so the morph back starts without a network wait (as on the blog).
+const speculation = { prefetch: [{ where: { href_matches: '/' }, eagerness: 'moderate' }] };
+---
+<!doctype html>
+<html lang="en">
+  <PageHead title={title} description={description}>
+    <script is:inline type="speculationrules" set:html={JSON.stringify(speculation)} />
+  </PageHead>
+  <body class="credits-page">
+    <div class="credits">
+      <aside class="rail" aria-label={rail}>
+        <a class="rail-lockup" href="/">
+          <SMark />
+          <span>{site.name}</span>
+        </a>
+        <slot name="rail" />
+      </aside>
+      <main class="flow">
+        <slot />
+      </main>
+    </div>
+
+    <script>
+      import { initCredits } from '../scripts/credits';
+      initCredits();
+    </script>
+  </body>
+</html>

@@ -7,14 +7,13 @@ import '../styles/listen.css';
 import '../styles/page-transition.css';
 import '@fontsource-variable/source-serif-4/opsz-italic.css';
 import { render } from 'astro:content';
+import PageHead from './PageHead.astro';
 import SMark from './SMark.astro';
 import Turn from './Turn.astro';
 import PostArticle from './PostArticle.astro';
 import { site } from '../content/site';
 import { featuredTags } from '../content/tags';
 import { isoDate, readingMinutes, recording, sentences, type Post } from '../lib/blog';
-import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2?url';
-import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 
 interface Props {
   /** Posts in the feed: the listed ones on /blog, one unlisted post on its own page. */
@@ -48,34 +47,9 @@ const speculation = { prefetch: [{ where: { href_matches: '/' }, eagerness: 'mod
 ---
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={`${blogName}, a blog by ${site.name}.`} />
-    {unlisted && <meta name="robots" content="noindex" />}
-    <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#F0F2EF" data-light="#F0F2EF" data-dark="#111311" />
+  <PageHead title={title} description={`${blogName}, a blog by ${site.name}.`} noindex={unlisted}>
     <script is:inline type="speculationrules" set:html={JSON.stringify(speculation)} />
-    <script is:inline>
-      // Before first paint, so a dark system setting never flashes paper. The landing page sets the
-      // same class from its effects slider.
-      (() => {
-        const dark = matchMedia('(prefers-color-scheme: dark)');
-        const meta = document.querySelector('meta[name="theme-color"]');
-        const set = () => {
-          document.documentElement.classList.toggle('fx-dark', dark.matches);
-          meta.content = dark.matches ? meta.dataset.dark : meta.dataset.light;
-        };
-        set();
-        dark.addEventListener('change', set);
-      })();
-    </script>
-  </head>
+  </PageHead>
   <body class="blog-page">
     <div class="blog">
       <aside class="side" aria-label="Posts">

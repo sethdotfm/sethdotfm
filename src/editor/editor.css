@@ -1,13 +1,51 @@
 /* The post editor (dev only). Same paper, ink, rules and type as the site; hairlines, no boxes. */
 
 body.ed {
+  --files: 17rem;
+  --tools: 19rem;
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr) minmax(0, 1.15fr) 17rem;
+  grid-template-columns: var(--files) minmax(0, 1fr) minmax(0, 1.15fr) var(--tools);
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   font-size: 0.875rem;
+}
+/* The files column folds away (⌘B, or its button); editor.ts remembers the choice. */
+body.ed[data-files='closed'] {
+  --files: 0rem;
+}
+.ed[data-files='closed'] .ed-posts {
+  visibility: hidden;
+}
+body.ed[data-tools='closed'] {
+  --tools: 0rem;
+}
+.ed[data-tools='closed'] .ed-tools {
+  visibility: hidden;
+}
+.ed:not([data-tools='closed']) .ed-show-tools {
+  display: none;
+}
+.ed-head .ed-fold-tools {
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.ed {
+    transition: grid-template-columns 260ms var(--ease-out);
+  }
+  .ed-posts {
+    transition: visibility 0s 260ms;
+  }
+  .ed[data-files='open'] .ed-posts {
+    transition-delay: 0s;
+  }
+  .ed-tools {
+    transition: visibility 0s 260ms;
+  }
+  .ed[data-tools='open'] .ed-tools {
+    transition-delay: 0s;
+  }
 }
 .ed > * {
   display: flex;
@@ -30,6 +68,15 @@ body.ed {
   body.ed {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     grid-template-rows: auto minmax(0, 1fr);
+  }
+  .ed-fold,
+  .ed-fold-tools,
+  .ed[data-tools='closed'] .ed-show-tools,
+  .ed[data-files='closed'] .ed-show-files {
+    display: none;
+  }
+  .ed:is([data-files='closed'], [data-tools='closed']) :is(.ed-posts, .ed-tools) {
+    visibility: visible;
   }
   .ed-nav {
     grid-column: 1 / -1;
@@ -79,9 +126,45 @@ body.ed {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 3rem;
-  padding: 0 1rem;
+  min-height: 3.25rem;
+  padding: 0 1.25rem;
   border-bottom: 1px solid var(--rule);
+}
+/* Icon buttons: the fold and unfold of the files column. */
+.ed-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-inline: -0.35rem;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--stone);
+  cursor: pointer;
+  transition: color 200ms var(--ease-out);
+}
+.ed-icon:hover {
+  color: var(--forest);
+}
+.ed-icon:focus-visible {
+  outline: 1px solid var(--forest);
+  outline-offset: 1px;
+}
+.ed:not([data-files='closed']) .ed-show-files {
+  display: none;
+}
+.ed-show-files {
+  margin-left: 0;
+}
+.ed-icon svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
 }
 .ed-title,
 .ed-tools h2 {
@@ -92,6 +175,9 @@ body.ed {
 }
 .ed-head .ed-btn {
   margin-left: auto;
+}
+.ed-head .ed-fold {
+  margin-left: 0.25rem;
 }
 
 .ed-btn {
@@ -122,17 +208,14 @@ body.ed {
   font-size: 0.75rem;
 }
 .ed-hint.is-error {
-  color: oklch(0.5 0.15 30);
-}
-.fx-dark .ed-hint.is-error {
-  color: oklch(0.75 0.13 30);
+  color: var(--alert);
 }
 
 /* Posts */
 .ed-new {
   display: grid;
   gap: 0.4rem;
-  padding: 0.75rem 1rem 1rem;
+  padding: 0.85rem 1.25rem 1.1rem;
   border-bottom: 1px solid var(--rule);
 }
 .ed-new[hidden] {
@@ -177,9 +260,9 @@ body.ed {
 .ed-list button {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 0.1rem 0.5rem;
+  gap: 0.25rem 0.5rem;
   width: 100%;
-  padding: 0.7rem 1rem;
+  padding: 0.9rem 1.25rem;
   border: 0;
   border-bottom: 1px solid var(--rule);
   background: none;
@@ -187,28 +270,32 @@ body.ed {
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color 200ms var(--ease-out);
+}
+.ed-list button:hover {
+  background: color-mix(in oklch, var(--forest) 4%, transparent);
 }
 .ed-list button:hover .ed-list-title,
 .ed-list button[aria-current='true'] .ed-list-title {
   color: var(--forest);
 }
 .ed-list button[aria-current='true'] {
-  box-shadow: inset 2px 0 var(--forest);
+  background: color-mix(in oklch, var(--forest) 9%, transparent);
 }
 .ed-list-title {
   font-family: var(--serif);
-  font-size: 1rem;
+  font-size: 1.125rem;
   line-height: 1.25;
 }
 .ed-list-meta {
   grid-column: 1 / -1;
   color: var(--stone);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 .ed-status {
   font-family: var(--sans);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -252,7 +339,22 @@ body.ed {
   caret-color: var(--forest);
 }
 .ed-source .cm-line {
-  padding: 0 1rem;
+  padding: 0 1.25rem 0 1rem;
+}
+/* Insert mode's caret: a blinking 2px line in the link color, readable on both papers. Normal mode
+   draws Vim's block (.cm-fat-cursor) instead. */
+.ed-source .cm-editor .cm-cursor,
+.ed-source .cm-editor .cm-dropCursor {
+  border-left: 2px solid var(--forest);
+}
+/* Hybrid numbers (editor.ts): the cursor's line shows its own number in ink. */
+.ed-source .cm-lineNumbers .cm-gutterElement {
+  min-width: 2.5ch;
+  padding: 0 0.6rem 0 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.ed-source .cm-lineNumbers .cm-activeLineGutter {
+  color: var(--ink);
 }
 .ed-source .cm-gutters {
   background: var(--paper);
@@ -295,22 +397,19 @@ body.ed {
 }
 /* Transcript review marks (client/review.ts), the same colours as the preview's. */
 .ed-source .cm-review-missed {
-  color: oklch(0.55 0.16 30);
-  text-decoration: line-through oklch(0.55 0.16 30 / 0.7);
+  color: var(--alert);
+  text-decoration: line-through color-mix(in oklch, var(--alert) 70%, transparent);
 }
 .ed-source .cm-review-changed {
-  text-decoration: underline wavy oklch(0.6 0.13 75);
+  text-decoration: underline wavy var(--caution);
   text-underline-offset: 0.25em;
 }
 .ed-source .cm-review-added {
   margin: 0 0.15em;
   padding: 0 0.25em;
   border-radius: 2px;
-  background: oklch(0.75 0.12 240 / 0.3);
+  background: color-mix(in oklch, var(--note) 30%, transparent);
   font-size: 0.85em;
-}
-.fx-dark .ed-source .cm-review-missed {
-  color: oklch(0.75 0.13 30);
 }
 
 /* Preview and diff */
@@ -337,11 +436,51 @@ body.ed {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ed-frame {
+/* The preview frame sits on a stage. Narrow is a phone's width, so the pages' 960px breakpoint gives
+   one column however wide the pane is; wide lays it out at a desktop width and scales it down to the
+   pane (layout.ts sets --scale). */
+.ed-stage {
+  position: relative;
   flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.ed-stage:has(> .ed-frame[hidden]) {
+  display: none;
+}
+.ed-frame {
+  position: absolute;
+  inset: 0 auto auto 0;
   width: 100%;
+  height: 100%;
   border: 0;
   background: var(--paper);
+}
+.ed-stage[data-width='narrow'] .ed-frame {
+  inset-inline: 0;
+  max-width: 390px;
+  margin-inline: auto;
+}
+.ed-stage[data-width='narrow'] {
+  background: color-mix(in oklch, var(--rule) 35%, var(--paper));
+}
+.ed-stage[data-width='wide'] .ed-frame {
+  width: calc(100% / var(--scale, 1));
+  height: calc(100% / var(--scale, 1));
+  transform: scale(var(--scale, 1));
+  transform-origin: 0 0;
+}
+.ed-widths {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.ed-widths .ed-icon {
+  margin-inline: 0;
+}
+.ed-widths .ed-icon[aria-pressed='true'] {
+  color: var(--ink);
+  background: color-mix(in oklch, var(--forest) 9%, transparent);
 }
 .ed-diff {
   flex: 1;
@@ -366,7 +505,7 @@ body.ed {
   background: color-mix(in oklch, var(--forest) 14%, transparent);
 }
 .ed-diff .del {
-  background: color-mix(in oklch, oklch(0.6 0.15 30) 14%, transparent);
+  background: color-mix(in oklch, var(--alert) 14%, transparent);
 }
 .ed-diff .hunk,
 .ed-diff .meta {
@@ -377,9 +516,29 @@ body.ed {
 .ed-tools {
   overflow-y: auto;
 }
-.ed-tools section {
-  padding: 1rem;
+.ed-tools > :is(section, details) {
+  flex: none;
+  padding: 1.25rem;
   border-bottom: 1px solid var(--rule);
+}
+/* History takes the column's spare height and scrolls inside it; the column itself scrolls only
+   once the other panels outgrow the window. */
+.ed-tools > .ed-history {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 14rem;
+  padding-bottom: 0;
+}
+.ed-history .ed-log {
+  flex: 1;
+  min-height: 0;
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
 }
 .ed-tools h2 {
   display: flex;
@@ -399,18 +558,15 @@ body.ed {
 }
 .ed-stats dd {
   margin: 0.1rem 0 0;
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
 }
 .ed-errors {
   margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
-  color: oklch(0.5 0.15 30);
+  color: var(--alert);
   font-size: 0.8125rem;
-}
-.fx-dark .ed-errors {
-  color: oklch(0.75 0.13 30);
 }
 .ed-errors li + li {
   margin-top: 0.3rem;
@@ -421,9 +577,10 @@ body.ed {
 }
 .ed-commit textarea {
   width: 100%;
-  padding: 0.4rem 0;
-  border: 0;
-  border-bottom: 1px solid var(--rule);
+  min-height: 4.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
   background: none;
   color: inherit;
   font: inherit;
@@ -436,13 +593,10 @@ body.ed {
 .ed-row {
   display: flex;
   gap: 0.5rem;
-  margin-top: 0.25rem;
+  margin-top: 0.4rem;
 }
 .ed-commit + .ed-hint {
   margin-top: 0.6rem;
-}
-.ed-history {
-  flex: 1;
 }
 .ed-log {
   margin: 0;
@@ -558,7 +712,7 @@ body.ed {
   font-variant-numeric: tabular-nums;
 }
 .ed-review [data-kind='missed'] .ed-review-text {
-  text-decoration: line-through oklch(0.55 0.16 30 / 0.7);
+  text-decoration: line-through color-mix(in oklch, var(--alert) 70%, transparent);
 }
 .ed-review [data-kind='added'] .ed-review-text::before {
   content: '+';
@@ -583,9 +737,215 @@ body.ed {
   margin: 0;
   color: var(--stone);
 }
-.ed-keys-title {
-  margin-top: 1.25rem !important;
+.ed-help {
+  padding-block: 0 !important;
+}
+.ed-help summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 1rem;
+  list-style: none;
+  cursor: pointer;
+}
+.ed-help summary::-webkit-details-marker {
+  display: none;
+}
+.ed-help summary::after {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: auto;
+  border-right: 1.5px solid var(--stone);
+  border-bottom: 1.5px solid var(--stone);
+  rotate: -45deg;
+}
+.ed-help[open] summary::after {
+  rotate: 45deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ed-help summary::after {
+    transition: rotate 200ms var(--ease-out);
+  }
+}
+.ed-help summary h2 {
+  margin: 0 !important;
+}
+.ed-help summary:hover h2,
+.ed-help summary:focus-visible h2 {
+  color: var(--forest);
+}
+.ed-help h3 {
+  margin: 0.25rem 0 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+.ed-help .ed-snippets + h3 {
+  margin-top: 1.25rem;
+}
+.ed-help > :last-child {
+  padding-bottom: 1.25rem;
 }
 .ed-check + .ed-check {
   margin-top: 0.3rem;
+}
+/* The link to the other collection's editor. */
+.ed-switch {
+  color: var(--stone);
+  font-size: 0.8125rem;
+}
+
+/* Sync: the Git panel's button and its popup (client/sync.ts). Hairlines on paper, no shadow. */
+.ed-sync-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+.ed-sync-btn svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ed-sync-counts {
+  font-variant-numeric: tabular-nums;
+  color: var(--stone);
+}
+.ed-sync-counts:empty {
+  display: none;
+}
+.ed-sync-btn:hover .ed-sync-counts {
+  color: inherit;
+}
+.ed-dialog {
+  width: min(38rem, calc(100vw - 2rem));
+  max-height: min(42rem, calc(100dvh - 4rem));
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+.ed-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+/* .ed > * gives every panel display: flex, which would show a closed dialog too. */
+.ed-dialog:not([open]) {
+  display: none;
+}
+.ed-dialog::backdrop {
+  background: color-mix(in oklch, var(--ink) 35%, transparent);
+}
+.ed-dialog-head,
+.ed-dialog-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+.ed-dialog-head {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--rule);
+}
+.ed-dialog-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+.ed-dialog-head .ed-hint {
+  margin-top: 0.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.ed-dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.25rem 1.25rem 1rem;
+}
+.ed-dialog-body h3 {
+  margin: 1rem 0 0.25rem;
+  color: var(--stone);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ed-sync-log > li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.ed-sync-log > li.ed-log-empty {
+  border-bottom: 0;
+}
+.ed-sync-files {
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--stone);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.ed-dialog-foot {
+  border-top: 1px solid var(--rule);
+}
+.ed-dialog-foot .ed-hint {
+  flex: 1;
+}
+.ed-dialog-foot .ed-hint.is-error {
+  color: var(--alert);
+}
+.ed-btn-primary:not(:disabled) {
+  border-color: var(--forest);
+  color: var(--forest);
+}
+/* The column scrolls once its panels outgrow the window; its header stays, like the other columns'. */
+.ed-tools > .ed-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--paper);
+}
+/* Folding: each column's contents keep their open width and the column clips them, so header and
+   body slide out together instead of squeezing. Files leave to the left, tools to the right. */
+@media (min-width: 1280px) {
+  .ed-posts {
+    overflow: hidden;
+    align-items: flex-end;
+  }
+  .ed-posts > * {
+    width: 100%;
+    min-width: 17rem;
+  }
+  .ed-tools {
+    overflow-x: hidden;
+  }
+  .ed-tools > * {
+    min-width: calc(19rem - 1px);
+  }
+  /* The contents also move out with their column, so a fold reads as a slide even where a browser
+     steps the grid change instead of easing it. */
+  .ed[data-files='closed'] .ed-posts > * {
+    translate: -100% 0;
+  }
+  .ed[data-tools='closed'] .ed-tools > * {
+    translate: 100% 0;
+  }
+}
+@media (min-width: 1280px) and (prefers-reduced-motion: no-preference) {
+  :is(.ed-posts, .ed-tools) > * {
+    transition: translate 260ms var(--ease-out);
+  }
 }

@@ -9,9 +9,11 @@ html {
   transition: background-color 500ms var(--ease-out), color 500ms var(--ease-out);
 }
 
-/* Changes into and out of pixel set the colors immediately and fade out the old background (fx.ts). */
-html.fx-snap {
-  transition: none;
+/* Changes into and out of pixel, and scheme changes under a running effect, set the colors
+   immediately (fx.ts): links and controls have color transitions of their own. */
+html.fx-snap,
+html.fx-snap * {
+  transition: none !important;
 }
 /* pixel.ts reads positions and colors once per draw, so under pixel they change without a transition. */
 .fx-pixel :is(.fx-target, .fx-target *) {
@@ -42,6 +44,7 @@ html.fx-dark {
   --ink: oklch(0.93 0.004 125);
   --stone: oklch(0.7 0.01 150);
   --rule: oklch(0.33 0.008 150);
+  --alert: oklch(0.75 0.13 30);
   color-scheme: dark;
 }
 
@@ -184,6 +187,22 @@ html.fx-dark {
 .fx-scatter .fx-ch {
   display: inline-block;
   will-change: transform;
+}
+/* A link's underline skips its letters, which are inline blocks, and stays under the spaces. Each
+   letter draws its own piece instead, so the line scatters with them. Keep in step with global.css. */
+.fx-scatter :is(.lede, .pages) a {
+  text-decoration-line: none;
+}
+.fx-scatter :is(.lede, .pages) a .fx-ch {
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 0.22em;
+}
+.fx-scatter :is(.lede, .pages) a:hover .fx-ch {
+  text-decoration-color: currentColor;
+}
+.fx-scatter :is(.lede, .pages) a.quiet .fx-ch {
+  text-decoration-style: dotted;
+  text-decoration-color: var(--stone);
 }
 /* Without these a drag scrolls, then the browser cancels the pointer and the letters stop. */
 .fx-scatter main {
