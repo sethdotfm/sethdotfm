@@ -3,8 +3,9 @@
    between their two places, everything else fades. During a cross-document transition the NEW page's
    CSS styles the pseudo-elements, so the landing page's rules here run on the way back and an inner
    page's on the way in. Blog page turns set html[data-turn] (turns.ts) and keep their own rules in
-   blog.css. Between two Credits pages the lockup holds still and the column rises, except that an
-   ongoing credit's card title and role fly to and from its page's heading and role. */
+   blog.css. The Credits column has no name of its own: Firefox stretches a snapshot taller than the
+   viewport, so it fades with the page. Between two Credits pages the lockup holds still, and an
+   ongoing credit's card title, role and start date fly to and from its page's own. */
 
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
@@ -33,15 +34,18 @@
 .rail-lockup span {
   view-transition-name: name;
 }
-.credits .flow {
-  view-transition-name: flow;
-}
-/* The names are per credit, inline (ongoing-<id>-title, -role); the class gives them one set of rules. */
+/* The names are per credit, inline (ongoing-<id>-title, -role, -since, -card); the classes give
+   them one set of rules. */
 .card-title,
 .card-role,
+.card-meta > span,
 .entry-page .entry-title,
-.entry-page .entry-role {
+.entry-page .entry-role,
+.entry-page .entry-since {
   view-transition-class: ongoing;
+}
+.credits a.card {
+  view-transition-class: ongoing-card;
 }
 /* Snapshot just the text, so scaling by height lines the glyphs up. */
 .card-title,
@@ -68,12 +72,15 @@
 ::view-transition-new(*.ongoing) {
   animation: page-take-over var(--page-time) linear both;
 }
-/* The other cards' names have no partner on the project page: they go and come with the column. */
-::view-transition-old(*.ongoing):only-child {
+/* Card frames, and the other cards' text, have no partner on the project page. They fade where they
+   stand, coming back in time for the flying text to land inside its frame rather than rising after it. */
+::view-transition-old(*.ongoing):only-child,
+::view-transition-old(*.ongoing-card) {
   animation: page-fade-out 260ms var(--ease-out) both;
 }
-::view-transition-new(*.ongoing):only-child {
-  animation: page-rise 640ms var(--ease-out) 300ms both;
+::view-transition-new(*.ongoing):only-child,
+::view-transition-new(*.ongoing-card) {
+  animation: page-fade-in 420ms var(--ease-out) 180ms both;
 }
 
 html:not([data-turn])::view-transition-group(mark),
@@ -126,20 +133,15 @@ html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition
 html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition-new(side) {
   animation: page-from-left 560ms var(--ease-out) 220ms both;
 }
-html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition-new(feed),
-html:has(> body.credits-page)::view-transition-new(flow) {
+html:has(> body:is(.blog-page, .credits-page)):not([data-turn])::view-transition-new(feed) {
   animation: page-rise 640ms var(--ease-out) 300ms both;
-}
-html:has(> body.credits-page)::view-transition-old(flow) {
-  animation: page-fade-out 260ms var(--ease-out) both;
 }
 
 /* An inner page to the landing page. */
 html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-old(side) {
   animation: page-to-left 300ms var(--ease-out) both;
 }
-html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-old(feed),
-html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-old(flow) {
+html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-old(feed) {
   animation: page-sink 300ms var(--ease-out) both;
 }
 html:not(:has(> body:is(.blog-page, .credits-page)))::view-transition-old(root) {

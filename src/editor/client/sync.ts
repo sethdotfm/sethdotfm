@@ -126,7 +126,7 @@ export function createSync({ isDirty, pulled, pushed }: Options) {
   });
   push.addEventListener('click', () => void run('push'));
   pull.addEventListener('click', () => void run('pull'));
-  req(dialog, '#sync-close').addEventListener('click', () => dialog.close());
+  // Close is a method="dialog" form; this covers backdrop clicks where closedby isn't supported.
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
   });

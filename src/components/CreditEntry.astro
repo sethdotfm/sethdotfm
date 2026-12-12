@@ -19,7 +19,8 @@ const { c, venue, under, page = false, body } = Astro.props;
 const Content = body === undefined ? (await render(c)).Content : null;
 const d = c.data;
 const notes = d.note || d.quote || d.links.length > 0;
-// On an ongoing credit's page the title and role are where its card on /credits lands (page-transition.css).
+// On an ongoing credit's page the title, role and start date are where its card on /credits lands
+// (page-transition.css).
 const morph = (part: string) => (page ? `view-transition-name: ongoing-${c.id}-${part}` : undefined);
 const Title = page ? 'h1' : 'h2';
 const venueIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15Zm0-6.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" /></svg>';
@@ -74,7 +75,7 @@ const clientIcon = '<svg class="entry-icon" viewBox="0 0 16 16" aria-hidden="tru
     )}
     {d.org && <span class="entry-org"><Fragment set:html={clientIcon} /><span class="visually-hidden">Client: </span>{d.org}</span>}
     {under && <a class="entry-org quiet" href={`/credits/${under.id}`}><Fragment set:html={underIcon} /><span class="visually-hidden">Part of </span>{under.data.title}</a>}
-    {d.ongoing && <span class="entry-org">{since(d.date)}</span>}
+    {d.ongoing && <span class="entry-org entry-since" style={morph('since')}>{since(d.date)}</span>}
   </p>
   {(d.image || d.video) && (
     <div class="entry-media">

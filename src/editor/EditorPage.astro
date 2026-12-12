@@ -165,13 +165,13 @@ const columns = (n: 1 | 2) =>
       </section>
     </aside>
 
-    <dialog class="ed-dialog" id="sync-dialog" aria-labelledby="sync-heading">
+    <dialog class="ed-dialog" id="sync-dialog" aria-labelledby="sync-heading" closedby="any">
       <header class="ed-dialog-head">
         <div>
           <h2 id="sync-heading">Sync</h2>
           <p id="sync-title" class="ed-hint"></p>
         </div>
-        <button type="button" class="ed-btn" id="sync-close">Close</button>
+        <form method="dialog"><button class="ed-btn" id="sync-close">Close</button></form>
       </header>
       <div class="ed-dialog-body">
         <h3 id="sync-ahead-head">To push</h3>

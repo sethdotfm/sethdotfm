@@ -11,7 +11,7 @@ const byId = new Map(all.map((c) => [c.id, c]));
 const ongoing = all.filter((c) => c.data.ongoing).reverse();
 const years = byYear(all.filter((c) => !c.data.ongoing));
 const { cv } = site;
-// The card's title and role fly into the project page's heading and role (page-transition.css).
+// The card's title, role and start date fly into the project page's own (page-transition.css).
 const morph = (id: string, part: string) => `view-transition-name: ongoing-${id}-${part}`;
 ---
 <CreditsShell title={`Credits · ${site.name}`} description={`Projects ${site.name} has worked on.`} rail="Credits index">
@@ -60,12 +60,12 @@ const morph = (id: string, part: string) => `view-transition-name: ongoing-${id}
             const related = relatedCount(relatedTo(all, c.id).length);
             return (
               <li>
-                <a class="card" href={`/credits/${c.id}`}>
+                <a class="card" href={`/credits/${c.id}`} style={morph(c.id, 'card')}>
                   <span class="card-title" style={morph(c.id, 'title')}>{c.data.title}</span>
                   <span class="card-role" style={morph(c.id, 'role')}>{c.data.role}</span>
                   {c.data.summary && <span class="card-summary">{c.data.summary}</span>}
                   <span class="card-meta">
-                    <span>{since(c.data.date)}</span>
+                    <span style={morph(c.id, 'since')}>{since(c.data.date)}</span>
                     {related && <span>{related}</span>}
                   </span>
                 </a>
