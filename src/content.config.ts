@@ -16,6 +16,8 @@ const blog = defineCollection({
     // A recording of the post read aloud: a path under public/ or a full URL. Its word timings
     // live at public/audio/<post id>.words.json (`npm run align`).
     audio: z.string().optional(),
+    // How much AI wrote: the badge in the spec strip (DESIGN.md, AI badges). Unset shows none.
+    written: z.enum(['hand', 'with-ai', 'ai']).optional(),
   }),
 });
 

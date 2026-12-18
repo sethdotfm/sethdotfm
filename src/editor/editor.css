@@ -561,6 +561,30 @@ body.ed[data-tools='closed'] {
   font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
 }
+.ed-field {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.9rem;
+}
+.ed-field[hidden] {
+  display: none;
+}
+.ed-field span {
+  color: var(--stone);
+  font-size: 0.75rem;
+}
+.ed-field select {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.ed-field select:focus-visible {
+  border-color: var(--forest);
+  outline: none;
+}
 .ed-errors {
   margin: 0.75rem 0 0;
   padding: 0;

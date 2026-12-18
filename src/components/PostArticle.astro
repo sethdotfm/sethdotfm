@@ -1,6 +1,12 @@
 ---
 import { clock } from '../scripts/blog/clock';
 import { isoDate, longDate, type Recording } from '../lib/blog';
+import byHand from '../../brand/ai-badge/written-by-hand.svg?url';
+import byHandSvg from '../../brand/ai-badge/written-by-hand.svg?raw';
+import withAi from '../../brand/ai-badge/written-with-ai.svg?url';
+import withAiSvg from '../../brand/ai-badge/written-with-ai.svg?raw';
+import byAi from '../../brand/ai-badge/written-by-ai.svg?url';
+import byAiSvg from '../../brand/ai-badge/written-by-ai.svg?raw';
 
 /** One post as the feed shows it: the header (title, dek, spec strip) over the rendered body. The
     blog and the dev-only editor preview (src/editor) both render it, so the preview cannot drift. */
@@ -15,9 +21,20 @@ interface Props {
   number?: number;
   /** The read-aloud recording, from `recording()` in src/lib/blog.ts. */
   audio?: Recording;
+  /** Front matter `written`: how much AI wrote the post. */
+  written?: 'hand' | 'with-ai' | 'ai';
   class?: string;
 }
-const { id, title, summary, date, tags, minutes, number, audio, class: className } = Astro.props;
+const { id, title, summary, date, tags, minutes, number, audio, written, class: className } = Astro.props;
+
+// The badges come from `npm run ai-badges`; sizes are read from the files so the strip doesn't shift.
+const size = (svg: string) => ({ width: +svg.match(/width="(\d+)"/)![1], height: +svg.match(/height="(\d+)"/)![1] });
+const BADGES = {
+  hand: { src: byHand, text: 'By hand', ...size(byHandSvg) },
+  'with-ai': { src: withAi, text: 'With AI', ...size(withAiSvg) },
+  ai: { src: byAi, text: 'By AI', ...size(byAiSvg) },
+};
+const badge = written && BADGES[written];
 ---
 <article id={id} class:list={['post', className]} data-title={title} aria-labelledby={`${id}-title`}>
   <header class="post-head">
@@ -38,6 +55,12 @@ const { id, title, summary, date, tags, minutes, number, audio, class: className
         <dt>Reading</dt>
         <dd>{minutes} min</dd>
       </div>
+      {badge && (
+        <div class="spec-written">
+          <dt>Written</dt>
+          <dd><img src={badge.src} width={badge.width} height={badge.height} alt={badge.text} /></dd>
+        </div>
+      )}
       {tags.length > 0 && (
         <div class="spec-tags">
           <dt>Tags</dt>

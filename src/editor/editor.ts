@@ -23,6 +23,7 @@ import { createHistory } from './client/history';
 import { createSync } from './client/sync';
 import { MAC, labelKeys } from './client/keys';
 import { createLayout } from './client/layout';
+import { setField } from './client/front-matter';
 import type { PreviewApi } from './preview';
 
 type PostRow = { id: string; title: string; date: string; draft: boolean; unlisted: boolean; status: string };
@@ -32,6 +33,7 @@ type Render = {
   minutes: number;
   draft: boolean;
   unlisted: boolean;
+  written: string | null;
   audio: { src: string; words: string; duration: number } | null;
   bodyOffset: number;
 };
@@ -71,6 +73,7 @@ export function initEditor() {
     chars: req<HTMLElement>(document, '#stat-chars'),
     minutes: req<HTMLElement>(document, '#stat-minutes'),
     visibility: req<HTMLElement>(document, '#stat-visibility'),
+    written: req<HTMLSelectElement>(document, '#written'),
     errors: req<HTMLUListElement>(document, '#errors'),
     gitStatus: req<HTMLElement>(document, '#git-status'),
     commitForm: req<HTMLFormElement>(document, '#commit-form'),
@@ -209,6 +212,8 @@ export function initEditor() {
       lastRender = out;
       els.minutes.textContent = `${out.minutes} min`;
       els.visibility.textContent = out.draft ? 'Draft' : out.unlisted ? 'Unlisted' : (document.body.dataset.shown ?? 'Listed');
+      // Follows the source, so typing the line by hand moves the select too; an invalid value reads as unset.
+      if (document.activeElement !== els.written) els.written.value = out.written ?? '';
       els.errors.replaceChildren(...out.errors.map((e) => Object.assign(document.createElement('li'), { textContent: e })));
       showRecording();
       if (out.audio?.words !== hadAudio) await loadTimings();
@@ -238,6 +243,10 @@ export function initEditor() {
     const api = previewApi();
     if (api) Object.assign(api.player, { wordSeek: els.playerSeek.checked, follow: els.playerFollow.checked });
   }
+  els.written.addEventListener('change', () => {
+    const change = setField(source(), 'written', els.written.value || null);
+    if (change) view.dispatch({ changes: change });
+  });
   els.playerSeek.addEventListener('change', setPlayer);
   els.playerFollow.addEventListener('change', setPlayer);
   els.frame.addEventListener('load', hookFrame);

@@ -111,6 +111,15 @@ const columns = (n: 1 | 2) =>
           <div><dt>Reading</dt><dd id="stat-minutes">–</dd></div>
           <div><dt>Visibility</dt><dd id="stat-visibility">–</dd></div>
         </dl>
+        <label class="ed-field" hidden={!k.written}>
+          <span>Written</span>
+          <select id="written" data-tip="Sets written in the front matter; the badge shows in the spec strip">
+            <option value="">Not set</option>
+            <option value="hand">By hand</option>
+            <option value="with-ai">With AI</option>
+            <option value="ai">By AI</option>
+          </select>
+        </label>
         <ul id="errors" class="ed-errors"></ul>
       </section>
       <section class="ed-recording" hidden={!k.recordings}>

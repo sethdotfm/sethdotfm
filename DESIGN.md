@@ -267,6 +267,7 @@ Components are plain elements with rules and type, not boxes.
 - **The S follows the same rule.** Drawn from the path at stroke 40 by hand and with AI. By AI it's a hand-set bitmap (8×12 flat, 11×17 large) with one cell per pixel, because a sampled one smears to grey at 12px. The bitmaps stand for the mark; they are not a redraw of it.
 - **AAA.** Text (#F0F2EF) on the fills is 9.55:1 on grey, 8.50:1 on forest and 14.81:1 on ink. A grid line under a letter drops that to 5.04:1 on forest, so every gridded word carries a 2px halo of its section's fill (`paint-order: stroke`), and the bitmap S sits on a plain plate. No grid pixel touches a letter at 1× or 2×. Narrower halos left a stray pixel or two at some sizes.
 - Square corners, no gradient or gloss, unlike shields.io's default.
+- **On posts.** A post's `written` front matter puts the flat badge in the spec strip after Reading, sitting on the values' line. Its `Written` label is visually hidden because the badge says it.
 
 ### Motion
 - **Write-on.** On load the S draws along its path: 1100ms, delay 150ms, ease-out `cubic-bezier(0.16, 1, 0.3, 1)`. The top serif stroke draws after, 520ms starting at 1000ms, eased in and out (`cubic-bezier(0.4, 0, 0.2, 1)`) because the short stroke would otherwise land in one frame. It crosses the main stroke, which hides more of it at heavy weights, so `src/scripts/serif-stroke.ts` retimes it at the current weight to hurry through the hidden part. Only the large specimen mark does this.
