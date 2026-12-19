@@ -1,4 +1,4 @@
-// Writes the "written by hand / with AI / by AI" badges to brand/ai-badge/. AGENTS.md says when to rerun.
+// Writes the "written by hand / with AI / by AI" badges to brand/ai-badge/ and public/badges/. AGENTS.md says when to rerun.
 // Rules behind the look are in DESIGN.md, AI badges.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import opentype from 'opentype.js';
@@ -92,13 +92,18 @@ function badge(state, st, id) {
     `<path d="${value.d}" fill="${C.text}"${halo(fill, state > 0)}/></svg>\n`;
 }
 
-mkdirSync('brand/ai-badge', { recursive: true });
+// public/badges/ is the stable seth.fm/badges/ URL that READMEs and PRs elsewhere link to.
+const DIRS = ['brand/ai-badge', 'public/badges'];
+for (const dir of DIRS) mkdirSync(dir, { recursive: true });
 const slug = ['by-hand', 'with-ai', 'by-ai'];
 for (const [name, st] of Object.entries(STYLES)) {
   for (const state of [0, 1, 2]) {
-    const file = `brand/ai-badge/written-${slug[state]}${name === 'flat' ? '' : '-large'}.svg`;
+    const base = `written-${slug[state]}${name === 'flat' ? '' : '-large'}.svg`;
     // Ids differ per file so several badges can sit inline on one page.
-    writeFileSync(file, badge(state, st, `ai-grid-${slug[state]}-${name}`));
-    console.log(file);
+    const svg = badge(state, st, `ai-grid-${slug[state]}-${name}`);
+    for (const dir of DIRS) {
+      writeFileSync(`${dir}/${base}`, svg);
+      console.log(`${dir}/${base}`);
+    }
   }
 }

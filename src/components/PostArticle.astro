@@ -1,11 +1,8 @@
 ---
 import { clock } from '../scripts/blog/clock';
 import { isoDate, longDate, type Recording } from '../lib/blog';
-import byHand from '../../brand/ai-badge/written-by-hand.svg?url';
 import byHandSvg from '../../brand/ai-badge/written-by-hand.svg?raw';
-import withAi from '../../brand/ai-badge/written-with-ai.svg?url';
 import withAiSvg from '../../brand/ai-badge/written-with-ai.svg?raw';
-import byAi from '../../brand/ai-badge/written-by-ai.svg?url';
 import byAiSvg from '../../brand/ai-badge/written-by-ai.svg?raw';
 
 /** One post as the feed shows it: the header (title, dek, spec strip) over the rendered body. The
@@ -28,11 +25,12 @@ interface Props {
 const { id, title, summary, date, tags, minutes, number, audio, written, class: className } = Astro.props;
 
 // The badges come from `npm run ai-badges`; sizes are read from the files so the strip doesn't shift.
+// src is the public/badges/ copy, the same URL other sites link to.
 const size = (svg: string) => ({ width: +svg.match(/width="(\d+)"/)![1], height: +svg.match(/height="(\d+)"/)![1] });
 const BADGES = {
-  hand: { src: byHand, text: 'By hand', ...size(byHandSvg) },
-  'with-ai': { src: withAi, text: 'With AI', ...size(withAiSvg) },
-  ai: { src: byAi, text: 'By AI', ...size(byAiSvg) },
+  hand: { src: '/badges/written-by-hand.svg', text: 'By hand', ...size(byHandSvg) },
+  'with-ai': { src: '/badges/written-with-ai.svg', text: 'With AI', ...size(withAiSvg) },
+  ai: { src: '/badges/written-by-ai.svg', text: 'By AI', ...size(byAiSvg) },
 };
 const badge = written && BADGES[written];
 ---
