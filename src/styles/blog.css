@@ -555,8 +555,12 @@ html[data-turn]::view-transition-new(side) {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.spec-written a,
 .spec-written img {
   display: block;
+}
+.spec-written a:focus-visible {
+  outline-offset: 2px;
 }
 /* Tags take the rest of the row and sit at its end, closing the strip. */
 .spec-tags {
