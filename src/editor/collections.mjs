@@ -80,7 +80,7 @@ export function createCollections({ root, server }) {
       }
       const { default: PostArticle } = await server.ssrLoadModule('/src/components/PostArticle.astro');
       const html = await container.renderToString(PostArticle, {
-        props: { id, title: data.title, summary: data.summary, date: data.date, tags: data.tags, minutes, number, audio, class: 'is-shown' },
+        props: { id, title: data.title, summary: data.summary, date: data.date, tags: data.tags, minutes, number, audio, written: data.written, class: 'is-shown' },
         slots: { default: body },
       });
       return { html, audio };

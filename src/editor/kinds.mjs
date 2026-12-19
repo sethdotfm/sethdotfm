@@ -12,6 +12,8 @@ export const KINDS = {
     commits: 'post',
     shown: 'Listed',
     recordings: true,
+    // The `written` front matter select (DESIGN.md, AI badges).
+    written: true,
   },
   credits: {
     dir: 'src/content/credits',
@@ -24,5 +26,6 @@ export const KINDS = {
     commits: 'credit and its pictures',
     shown: 'Published',
     recordings: false,
+    written: false,
   },
 };

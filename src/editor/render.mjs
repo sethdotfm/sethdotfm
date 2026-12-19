@@ -46,6 +46,7 @@ function parseLenient(schema, frontmatter, fallback, errors) {
  * @property {number} minutes
  * @property {boolean} draft
  * @property {boolean} unlisted  posts only; false for other collections
+ * @property {string | null} written  posts only: the front matter `written`, or null
  * @property {object | null} audio  a post's recording, as the player takes it
  * @property {number} bodyOffset  where the Markdown body starts in the source
  */
@@ -124,6 +125,6 @@ export function createRender({ server, getConfig }) {
     const minutes = readingMinutes(content);
     const container = await experimental_AstroContainer.create();
     const { html, audio = null } = await collection.present({ id, file, data, body, minutes, errors, container });
-    return { html, errors, minutes, draft: data.draft, unlisted: data.unlisted ?? false, audio, bodyOffset };
+    return { html, errors, minutes, draft: data.draft, unlisted: data.unlisted ?? false, written: data.written ?? null, audio, bodyOffset };
   };
 }
